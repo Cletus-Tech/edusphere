@@ -32,7 +32,7 @@ Future<void> main() async {
   runApp(
     ChangeNotifierProvider(
       create: (_) => ThemeProvider(),
-      child: const EduSphereApp(),
+      child: const LenoraApp(),
     ),
   );
 

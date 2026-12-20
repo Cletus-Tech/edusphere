@@ -1,136 +1,92 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import '../../core/constants/app_constants.dart';
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/utils/result.dart';
-import '../../models/user_model.dart';
 import '../audit/audit_log_service.dart';
-import 'firestore_service.dart';
 
-/// All authentication flows for EduSphere. Every public method returns a
-/// [Result] — UI code should never need a try/catch around a call here.
+/// Small app-facing identity adapter so existing UI code can keep using
+/// uid/displayName/photoURL while the backend moves from Firebase to Supabase.
+class LenoraAuthUser {
+  const LenoraAuthUser(this._user);
+  final User _user;
+
+  String get uid => _user.id;
+  String? get email => _user.email;
+  String? get displayName => _user.userMetadata?['full_name'] as String?;
+  String? get photoURL => _user.userMetadata?['avatar_url'] as String?;
+}
+
 class AuthService {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn();
-  final FirestoreService _firestoreService = FirestoreService();
+  GoTrueClient get _auth => Supabase.instance.client.auth;
 
-  User? get currentUser => _auth.currentUser;
-  Stream<User?> get authStateChanges => _auth.authStateChanges();
+  LenoraAuthUser? get currentUser {
+    final user = _auth.currentUser;
+    return user == null ? null : LenoraAuthUser(user);
+  }
 
-  Future<Result<User>> signInWithEmail({
+  Stream<LenoraAuthUser?> get authStateChanges =>
+      _auth.onAuthStateChange.map((state) =>
+          state.session == null ? null : LenoraAuthUser(state.session!.user));
+
+  Future<Result<LenoraAuthUser>> signInWithEmail({
     required String email,
     required String password,
   }) async {
     try {
-      final credential = await _auth.signInWithEmailAndPassword(
+      final response = await _auth.signInWithPassword(
         email: email.trim(),
         password: password,
       );
-      if (credential.user == null) {
+      final user = response.user;
+      if (user == null) {
         AuditLogService.instance.logFailedLogin(email: email.trim());
         return const Result.failure('Login failed. Please try again.');
       }
-      await ensureUserProfile(credential.user!);
-      AuditLogService.instance.logLogin(uid: credential.user!.uid);
-      return Result.success(credential.user!);
+      AuditLogService.instance.logLogin(uid: user.id);
+      return Result.success(LenoraAuthUser(user));
     } catch (e) {
       AuditLogService.instance.logFailedLogin(email: email.trim());
       return Result.failure(friendlyErrorMessage(e));
     }
   }
 
-  Future<Result<User>> registerWithEmail({
+  Future<Result<LenoraAuthUser>> registerWithEmail({
     required String fullName,
     required String email,
     required String password,
   }) async {
     try {
-      final credential = await _auth.createUserWithEmailAndPassword(
+      final response = await _auth.signUp(
         email: email.trim(),
         password: password,
+        data: {'full_name': fullName.trim()},
       );
-      final user = credential.user;
+      final user = response.user;
       if (user == null) {
         return const Result.failure('Registration failed. Please try again.');
       }
-      await user.updateDisplayName(fullName);
-
-      final profile = UserModel(
-        uid: user.uid,
-        fullName: fullName,
-        email: email.trim(),
-        createdAt: DateTime.now(),
-      );
-      final profileResult = await _firestoreService.set(
-        collection: AppConstants.usersCollection,
-        docId: user.uid,
-        data: profile.toMap(),
-      );
-      if (profileResult case Failure(:final message)) {
-        return Result.failure(
-          'Account created, but setting up your profile failed: $message',
+      // The Supabase project's on_auth_user_created trigger creates
+      // public.profiles from auth.users metadata; no client-side insert
+      // or privileged key is required here.
+      if (response.session == null) {
+        return const Result.failure(
+          'Your account was created. Check your email to confirm it, then sign in.',
         );
       }
-
-      return Result.success(user);
+      return Result.success(LenoraAuthUser(user));
     } catch (e) {
       return Result.failure(friendlyErrorMessage(e));
     }
   }
 
-  Future<void> ensureUserProfile(User user) async {
-    final existing = await _firestoreService.getDoc(
-      collection: AppConstants.usersCollection,
-      docId: user.uid,
-    );
-    if (existing case Success(:final data) when data != null) return;
-
-    final profile = UserModel(
-      uid: user.uid,
-      fullName: user.displayName ?? '',
-      email: user.email ?? '',
-      createdAt: DateTime.now(),
-    );
-    await _firestoreService.set(
-      collection: AppConstants.usersCollection,
-      docId: user.uid,
-      data: profile.toMap(),
-    );
-  }
-
-  Future<Result<User>> signInWithGoogle() async {
+  Future<Result<void>> signInWithGoogle() async {
     try {
-      final googleUser = await _googleSignIn.signIn();
-      if (googleUser == null) {
-        return const Result.failure('Google sign-in was cancelled.');
-      }
-      final googleAuth = await googleUser.authentication;
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
+      final started = await _auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: kIsWeb ? Uri.base.origin : 'com.cletustech.lenora://login-callback',
       );
-      final userCredential = await _auth.signInWithCredential(credential);
-      final user = userCredential.user;
-      if (user == null) {
-        return const Result.failure('Google sign-in failed.');
-      }
-
-      if (userCredential.additionalUserInfo?.isNewUser ?? false) {
-        final profile = UserModel(
-          uid: user.uid,
-          fullName: user.displayName ?? '',
-          email: user.email ?? '',
-          photoUrl: user.photoURL,
-          createdAt: DateTime.now(),
-        );
-        await _firestoreService.set(
-          collection: AppConstants.usersCollection,
-          docId: user.uid,
-          data: profile.toMap(),
-        );
-      }
-
-      AuditLogService.instance.logLogin(uid: user.uid);
-      return Result.success(user);
+      return started
+          ? const Result.success(null)
+          : const Result.failure('Google sign-in could not be started.');
     } catch (e) {
       return Result.failure(friendlyErrorMessage(e));
     }
@@ -138,10 +94,16 @@ class AuthService {
 
   Future<Result<void>> sendPasswordResetEmail(String email) async {
     try {
-      await _auth.sendPasswordResetEmail(email: email.trim());
+      await _auth.resetPasswordForEmail(
+        email.trim(),
+        redirectTo: kIsWeb ? Uri.base.origin : 'com.cletustech.lenora://reset-password',
+      );
       final uid = currentUser?.uid;
       if (uid != null) {
-        AuditLogService.instance.logPasswordResetRequested(uid: uid, email: email.trim());
+        AuditLogService.instance.logPasswordResetRequested(
+          uid: uid,
+          email: email.trim(),
+        );
       }
       return const Result.success(null);
     } catch (e) {
@@ -154,14 +116,14 @@ class AuthService {
     required String newPassword,
   }) async {
     final user = _auth.currentUser;
-    if (user == null || user.email == null) {
+    final email = user?.email;
+    if (user == null || email == null) {
       return const Result.failure('You need to be signed in to change your password.');
     }
     try {
-      final credential = EmailAuthProvider.credential(email: user.email!, password: currentPassword);
-      await user.reauthenticateWithCredential(credential);
-      await user.updatePassword(newPassword);
-      AuditLogService.instance.logPasswordChanged(uid: user.uid);
+      await _auth.signInWithPassword(email: email, password: currentPassword);
+      await _auth.updateUser(UserAttributes(password: newPassword));
+      AuditLogService.instance.logPasswordChanged(uid: user.id);
       return const Result.success(null);
     } catch (e) {
       return Result.failure(friendlyErrorMessage(e));
@@ -170,10 +132,7 @@ class AuthService {
 
   Future<void> signOut() async {
     final uid = currentUser?.uid;
-    await Future.wait([
-      _auth.signOut(),
-      _googleSignIn.signOut(),
-    ]);
+    await _auth.signOut();
     if (uid != null) AuditLogService.instance.logLogout(uid: uid);
   }
 }

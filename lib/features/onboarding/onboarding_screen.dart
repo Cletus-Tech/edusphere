@@ -26,14 +26,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
     OnboardingPageData(
       icon: Icons.groups_rounded,
-      title: 'Connect',
+      title: 'Learn together',
       description:
-          'Join a community of learners. Share notes, ask questions, and grow together with students across schools.',
+          'Build strong study habits with guided lessons, structured revision and tools that support your academic progress.',
       accent: AppColors.secondaryIndigo,
     ),
     OnboardingPageData(
       icon: Icons.trending_up_rounded,
-      title: 'Grow',
+      title: 'Achieve',
       description:
           'Track your progress, get AI-powered tutoring, and build the skills that take you from where you are to where you\'re going.',
       accent: AppColors.accentGreen,

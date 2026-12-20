@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
-import '../../services/firebase/auth_service.dart';
 import '../../theme/app_colors.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -32,10 +31,9 @@ class _SplashScreenState extends State<SplashScreen>
 
     Future.delayed(AppConstants.splashDuration, () {
       if (!mounted) return;
-      final isSignedIn = AuthService().currentUser != null;
-      Navigator.of(context).pushReplacementNamed(
-        isSignedIn ? AppRoutes.home : AppRoutes.onboarding,
-      );
+      // Always enter the new Lenora onboarding during the foundation preview.
+      // Do not send an existing Firebase session into the legacy EduSphere dashboard.
+      Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
     });
   }
 

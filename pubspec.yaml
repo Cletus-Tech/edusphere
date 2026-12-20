@@ -15,7 +15,7 @@ dependencies:
   provider: ^6.1.2
 
   # Backend migration: Supabase is the primary auth/database platform.
-  supabase_flutter: ^2.18.5
+  supabase_flutter: ^2.15.4
 
   # Legacy Firebase dependencies are retained temporarily for modules
   # whose repositories are still being migrated to Supabase.

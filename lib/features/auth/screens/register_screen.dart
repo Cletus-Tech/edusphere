@@ -53,7 +53,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     switch (result) {
       case Success():
-        AppSnackbar.success(context, 'Account created! Welcome to EduSphere.');
+        AppSnackbar.success(context, 'Account created! Welcome to Lenora.');
         Navigator.of(context).pushNamedAndRemoveUntil(
             AppRoutes.home, (route) => false);
       case Failure(:final message):
@@ -104,7 +104,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     style: AppTextStyles.displayLarge(textColor)),
                 const SizedBox(height: 8),
                 Text(
-                  'Join EduSphere and start learning today.',
+                  'Create your Lenora account and start learning today.',
                   style: AppTextStyles.bodyMedium(bodyColor),
                 ),
                 const SizedBox(height: 28),

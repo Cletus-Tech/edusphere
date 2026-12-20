@@ -1,11 +1,11 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'EduSphere';
+  static const String appName = 'Lenora';
   static const String ownerBrand = 'Cletus Tech';
-  static const String appTagline = 'Learn. Connect. Succeed.';
-  static const String welcomeTagline = 'Learn. Without Limits.';
-  static const String welcomeSubtitle = 'Your all-in-one educational ecosystem';
+  static const String appTagline = 'Learn. Grow. Achieve.';
+  static const String welcomeTagline = 'Learn. Grow. Achieve.';
+  static const String welcomeSubtitle = 'A smarter space for learning and academic growth';
 
   // Firestore collection names — centralized here so every service and
   // future feature (CBT, Community, Marketplace, Scholarships, etc.)

@@ -2,7 +2,7 @@ name: Build Lenora APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, rebrand/lenora-foundation ]
   workflow_dispatch: {}
 
 jobs:

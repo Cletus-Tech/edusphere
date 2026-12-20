@@ -1,6 +1,10 @@
-# EduSphere
+# Lenora
 
-**Learn. Connect. Succeed.**
+**Learn. Grow. Achieve.**
+
+A Cletus Tech education platform for learning, examination preparation and academic growth.
+
+> This repository is being transitioned from EduSphere to Lenora on the dedicated rebrand branch. Existing feature and backend work is being audited before migration; see `docs/LENORA_PHASE_0_REPOSITORY_AUDIT.md`.
 
 A premium educational ecosystem for university, polytechnic, and college
 students — with JAMB/WAEC/NECO prep, CBT practice, AI tutoring, and a

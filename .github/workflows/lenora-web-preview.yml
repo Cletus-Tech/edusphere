@@ -30,6 +30,9 @@ jobs:
       - name: Check out Lenora
         uses: actions/checkout@v4
 
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:

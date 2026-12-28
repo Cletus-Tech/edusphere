@@ -32,6 +32,23 @@ import '../../../theme/app_text_styles.dart';
 class AdminAppSettingsScreen extends StatelessWidget {
   const AdminAppSettingsScreen({super.key});
 
+  Future<void> _restoreAllSettings(BuildContext context) async {
+    final confirmed = await AppDialog.confirm(
+      context,
+      title: 'Restore all app settings?',
+      message: 'This restores branding, dashboard layout, upload limits, app configuration, CBT settings and existing feature flags to their defaults. It does not delete users, learning content, records or billboard slides.',
+      confirmLabel: 'Restore defaults',
+    );
+    if (confirmed != true) return;
+    try {
+      await AppSettingsRepository().restoreAdminDefaults();
+      BrandingService.instance.start();
+      if (context.mounted) AppSnackbar.success(context, 'All app settings restored to defaults.');
+    } catch (e) {
+      if (context.mounted) AppSnackbar.error(context, 'Could not restore app settings: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final uid = AuthService().currentUser?.uid;
@@ -41,6 +58,13 @@ class AdminAppSettingsScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('App Settings'),
+          actions: [
+            IconButton(
+              tooltip: 'Restore all app settings',
+              icon: const Icon(Icons.restart_alt_rounded),
+              onPressed: () => _restoreAllSettings(context),
+            ),
+          ],
           bottom: const TabBar(tabs: [
             Tab(text: 'Feature Flags'),
             Tab(text: 'Banners'),

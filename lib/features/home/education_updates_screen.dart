@@ -355,18 +355,29 @@ class _NewsCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.accentGreen.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: const Icon(
-                  Icons.campaign_rounded,
-                  color: AppColors.accentGreen,
-                  size: 21,
-                ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(11),
+                child: (item.imageUrl != null && item.imageUrl!.trim().isNotEmpty)
+                    ? Image.network(
+                        item.imageUrl!,
+                        width: 76,
+                        height: 76,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          width: 76,
+                          height: 76,
+                          color: AppColors.accentGreen.withOpacity(0.10),
+                          child: const Icon(Icons.image_not_supported_outlined,
+                            color: AppColors.accentGreen, size: 25),
+                        ),
+                      )
+                    : Container(
+                        width: 76,
+                        height: 76,
+                        color: AppColors.accentGreen.withOpacity(0.10),
+                        child: const Icon(Icons.newspaper_rounded,
+                          color: AppColors.accentGreen, size: 25),
+                      ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -385,10 +396,10 @@ class _NewsCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
-                            'NEWS FLASH',
+                            item.categoryLabel.toUpperCase(),
                             style: AppTextStyles.bodySmall(AppColors.accentGreen)
                                 .copyWith(
-                              fontSize: 9,
+                              fontSize: 8,
                               fontWeight: FontWeight.w800,
                               letterSpacing: .7,
                             ),

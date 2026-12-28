@@ -17,14 +17,10 @@ dependencies:
   # Backend migration: Supabase is the primary auth/database platform.
   supabase_flutter: ^2.15.4
 
-  # Legacy Firebase dependencies are retained temporarily for modules
-  # whose repositories are still being migrated to Supabase.
+  # Firebase remains only for FCM push notifications; app auth, database,
+  # and object storage are provided by Supabase.
   firebase_core: ^2.31.0
-  firebase_auth: ^4.19.5
-  cloud_firestore: ^4.17.3
-  firebase_storage: ^11.7.4
   firebase_messaging: ^14.9.2
-  google_sign_in: ^6.2.1
 
   # UI / UX
   google_fonts: ^6.2.1

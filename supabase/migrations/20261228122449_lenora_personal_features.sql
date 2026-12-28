@@ -57,7 +57,7 @@ create or replace function public.lenora_set_updated_at()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $$
 begin
   new.updated_at = timezone('utc', now());
   return new;
@@ -80,7 +80,7 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $$
   select auth.uid() is not null
     and exists (
       select 1

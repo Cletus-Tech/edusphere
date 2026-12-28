@@ -120,7 +120,7 @@ class _PersonalNotesScreenState extends State<PersonalNotesScreen> {
                 hintText: 'Search notes',
                 prefixIcon: Icon(Icons.search),
               ),
-              onChanged: (value) => setState(() => _query = value.trim().toLower()),
+              onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
             ),
           ),
           Expanded(

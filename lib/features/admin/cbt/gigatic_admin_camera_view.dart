@@ -13,7 +13,6 @@ class GigaticAdminCameraView extends StatefulWidget {
 }
 
 class _GigaticAdminCameraViewState extends State<GigaticAdminCameraView> {
-  static Future<void>? _initialization;
   Room? _room;
   VideoTrack? _track;
   Timer? _refresh;
@@ -24,8 +23,6 @@ class _GigaticAdminCameraViewState extends State<GigaticAdminCameraView> {
     if (_loading || _room != null) return;
     setState(() { _loading = true; _error = null; });
     try {
-      _initialization ??= LiveKitClient.initialize();
-      await _initialization;
       final response = await Supabase.instance.client.functions.invoke(
         'gigatic-cbt-proctoring',
         body: {'action': 'issue_livekit_token', 'session_id': widget.sessionId},
@@ -39,7 +36,7 @@ class _GigaticAdminCameraViewState extends State<GigaticAdminCameraView> {
         final participants = room.remoteParticipants.values;
         VideoTrack? found;
         for (final participant in participants) {
-          for (final publication in participant.videoTrackPublications.values) {
+          for (final publication in participant.videoTracks.values) {
             if (publication.track is VideoTrack) {
               found = publication.track as VideoTrack;
               break;

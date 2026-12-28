@@ -221,6 +221,27 @@ abstract class BaseRepository<T extends FirestoreModel> {
     }
   }
 
+
+  Future<Result<void>> updateFields(String id, Map<String, dynamic> fields) async {
+    try {
+      final current = await _client
+          .from('lenora_documents')
+          .select('data')
+          .eq('collection_name', collection)
+          .eq('document_id', id)
+          .maybeSingle();
+      if (current == null) return const Result.failure('The requested record was not found.');
+      final data = Map<String, dynamic>.from(current['data'] as Map)..addAll(fields);
+      await _client.from('lenora_documents').update({
+        'data': data,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('collection_name', collection).eq('document_id', id);
+      return const Result.success(null);
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
   Future<Result<void>> reorderSortOrder(List<String> orderedIds) async {
     try {
       for (var i = 0; i < orderedIds.length; i++) {

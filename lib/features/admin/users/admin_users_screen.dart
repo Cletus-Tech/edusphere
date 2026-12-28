@@ -5,6 +5,7 @@ import '../../../models/user_model.dart';
 import '../../../repositories/user_repository.dart';
 import '../../../services/firebase/auth_service.dart';
 import '../../../shared/widgets/app_avatar.dart';
+import 'admin_password_recovery_screen.dart';
 import '../../../shared/widgets/search_field.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
@@ -40,7 +41,16 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Users & Roles')),
+      appBar: AppBar(
+        title: const Text('Users & Roles'),
+        actions: [IconButton(
+          tooltip: 'Password recovery requests',
+          icon: const Icon(Icons.lock_reset_rounded),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => const AdminPasswordRecoveryScreen(),
+          )),
+        )],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -205,11 +215,7 @@ class _UserManagementSheetState extends State<_UserManagementSheet> {
                 icon: const Icon(Icons.restart_alt_rounded),
                 label: const Text('Reset this user’s preferences'),
               ),
-              OutlinedButton.icon(
-                onPressed: _saving ? null : () => _sendPasswordReset(context),
-                icon: const Icon(Icons.lock_reset_rounded),
-                label: const Text('Send password reset email'),
-              ),
+              
               const SizedBox(height: 20),
               Row(
                 children: [

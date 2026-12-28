@@ -4,6 +4,7 @@ import '../../services/firebase/auth_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
 import '../../theme/app_colors.dart';
+import '../../shared/widgets/lenora_brand_header.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -77,29 +78,8 @@ class _SplashScreenState extends State<SplashScreen>
                   scale: _logoScale,
                   child: Column(
                     children: [
-                      Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.school_rounded,
-                          color: Colors.white,
-                          size: 48,
-                        ),
-                      ),
+                      const LenoraBrandMark(height: 76, showTagline: true),
                       const SizedBox(height: 24),
-                      Text(
-                        AppConstants.appName,
-                        style: const TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 30,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
                       const SizedBox(height: 6),
                       Text(
                         AppConstants.welcomeTagline,

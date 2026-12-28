@@ -49,6 +49,10 @@ dependencies:
   package_info_plus: ^8.0.0
   device_info_plus: ^9.1.2
 
+dependency_overrides:
+  # 1.4.10 fixes the Dart-to-JS callback signatures that break the web build.
+  dart_webrtc: 1.4.10
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

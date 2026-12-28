@@ -233,8 +233,17 @@ class _BannerTile extends StatelessWidget {
               BannerModel(
                 bannerId: banner.bannerId,
                 imageUrl: banner.imageUrl,
+                mediaUrl: banner.mediaUrl,
+                mediaType: banner.mediaType,
                 title: banner.title,
+                subtitle: banner.subtitle,
                 deepLink: banner.deepLink,
+                textAnimation: banner.textAnimation,
+                transitionStyle: banner.transitionStyle,
+                colorPreset: banner.colorPreset,
+                textColor: banner.textColor,
+                overlayOpacity: banner.overlayOpacity,
+                durationSeconds: banner.durationSeconds,
                 order: banner.order,
                 isActive: value,
                 startsAt: banner.startsAt,
@@ -262,14 +271,24 @@ class _BannerEditorSheet extends StatefulWidget {
 
 class _BannerEditorSheetState extends State<_BannerEditorSheet> {
   final _titleController = TextEditingController();
+  final _subtitleController = TextEditingController();
   final _deepLinkController = TextEditingController();
   Uint8List? _imageBytes;
   String? _imageFileName;
+  Uint8List? _videoBytes;
+  String? _videoFileName;
+  String _mediaType = 'image';
+  String _textAnimation = 'fade';
+  String _transitionStyle = 'fade';
+  String _colorPreset = 'navy';
+  double _overlayOpacity = 0.42;
+  int _durationSeconds = 6;
   bool _saving = false;
 
   @override
   void dispose() {
     _titleController.dispose();
+    _subtitleController.dispose();
     _deepLinkController.dispose();
     super.dispose();
   }
@@ -278,84 +297,192 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
     final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
     if (picked == null) return;
     final file = picked.files.single;
-    final bytes = file.bytes;
-    if (bytes == null) {
-      AppSnackbar.error(context, 'Could not read the selected image. Please choose it again.');
+    if (file.bytes == null) {
+      AppSnackbar.error(context, 'Could not read the selected image. Choose it again.');
       return;
     }
     setState(() {
-      _imageBytes = bytes;
+      _imageBytes = file.bytes;
       _imageFileName = file.name;
     });
   }
 
+  Future<void> _pickVideo() async {
+    final picked = await FilePicker.platform.pickFiles(type: FileType.video, withData: true);
+    if (picked == null) return;
+    final file = picked.files.single;
+    if (file.bytes == null) {
+      AppSnackbar.error(context, 'Could not read the selected video. Choose it again.');
+      return;
+    }
+    setState(() {
+      _videoBytes = file.bytes;
+      _videoFileName = file.name;
+    });
+  }
+
+  Future<String?> _upload(Uint8List bytes, String name, String bannerId) async {
+    final result = await StorageService().uploadFile(
+      path: StoragePaths.appBanner(bannerId, name),
+      bytes: bytes,
+      fileName: name,
+    );
+    if (result case Success(data: final url)) return url;
+    if (result case Failure(message: final message)) {
+      if (mounted) AppSnackbar.error(context, message);
+    }
+    return null;
+  }
+
   Future<void> _save() async {
-    if (_imageBytes == null || _imageFileName == null) {
-      AppSnackbar.error(context, 'Choose an image for the banner first.');
+    if (_mediaType == 'image' && _imageBytes == null) {
+      AppSnackbar.error(context, 'Choose an image for this billboard slide.');
+      return;
+    }
+    if (_mediaType == 'video' && (_videoBytes == null || _imageBytes == null)) {
+      AppSnackbar.error(context, 'Choose a video and its poster image.');
+      return;
+    }
+    if (_mediaType == 'text' && _titleController.text.trim().isEmpty) {
+      AppSnackbar.error(context, 'Add a title for this text-only slide.');
       return;
     }
     setState(() => _saving = true);
-
     final bannerId = BannerRepository().newId();
-    final fileName = _imageFileName!;
-    final uploadResult = await StorageService().uploadFile(
-      path: StoragePaths.appBanner(bannerId, fileName),
-      bytes: _imageBytes!,
-      fileName: fileName,
-    );
-    if (!mounted) return;
-    if (uploadResult.isFailure) {
-      setState(() => _saving = false);
-      AppSnackbar.error(context, 'Could not upload the banner image.');
+    var imageUrl = '';
+    String? mediaUrl;
+    if (_imageBytes != null && _imageFileName != null) {
+      final uploaded = await _upload(_imageBytes!, _imageFileName!, bannerId);
+      if (uploaded == null) {
+        if (mounted) setState(() => _saving = false);
+        return;
+      }
+      imageUrl = uploaded;
+    }
+    if (_mediaType == 'video' && _videoBytes != null && _videoFileName != null) {
+      mediaUrl = await _upload(_videoBytes!, _videoFileName!, bannerId);
+      if (mediaUrl == null) {
+        if (mounted) setState(() => _saving = false);
+        return;
+      }
+    }
+    try {
+      await BannerRepository().saveBanner(BannerModel(
+        bannerId: bannerId,
+        imageUrl: imageUrl,
+        mediaUrl: mediaUrl,
+        mediaType: _mediaType,
+        title: _titleController.text.trim().isEmpty ? null : _titleController.text.trim(),
+        subtitle: _subtitleController.text.trim().isEmpty ? null : _subtitleController.text.trim(),
+        deepLink: _deepLinkController.text.trim().isEmpty ? null : _deepLinkController.text.trim(),
+        textAnimation: _textAnimation,
+        transitionStyle: _transitionStyle,
+        colorPreset: _colorPreset,
+        overlayOpacity: _overlayOpacity,
+        durationSeconds: _durationSeconds,
+      ));
+    } catch (e) {
+      if (mounted) AppSnackbar.error(context, 'Could not save billboard slide: $e');
+      if (mounted) setState(() => _saving = false);
       return;
     }
-    final imageUrl = (uploadResult as Success<String>).data;
-
-    await BannerRepository().saveBanner(BannerModel(
-      bannerId: bannerId,
-      imageUrl: imageUrl,
-      title: _titleController.text.trim().isEmpty ? null : _titleController.text.trim(),
-      deepLink: _deepLinkController.text.trim().isEmpty ? null : _deepLinkController.text.trim(),
-    ));
-
     if (!mounted) return;
-    setState(() => _saving = false);
     Navigator.of(context).pop();
+  }
+
+  Widget _choice(String label, String value, List<DropdownMenuItem<String>> items,
+      ValueChanged<String?> onChanged) {
+    return DropdownButtonFormField<String>(
+      value: value,
+      decoration: InputDecoration(labelText: label),
+      items: items,
+      onChanged: onChanged,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
+        left: 20, right: 20, top: 20,
         bottom: MediaQuery.of(context).viewInsets.bottom + 20,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('New Banner', style: AppTextStyles.headlineLarge(
-              Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary)),
-          const SizedBox(height: 16),
-          if (_imageBytes != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.memory(_imageBytes!, height: 120, width: double.infinity, fit: BoxFit.cover),
-            ),
-          TextButton.icon(
-            onPressed: _pickImage,
-            icon: const Icon(Icons.image_outlined),
-            label: Text(_imageBytes == null ? 'Choose image' : 'Change image'),
-          ),
-          const SizedBox(height: 8),
-          AppTextField(controller: _titleController, hintText: 'Title (optional)'),
-          const SizedBox(height: 12),
-          AppTextField(controller: _deepLinkController, hintText: 'Deep link / route (optional)'),
-          const SizedBox(height: 20),
-          PrimaryButton(label: 'Save banner', isLoading: _saving, onPressed: _save),
-        ],
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('New Billboard Slide', style: AppTextStyles.headlineLarge(
+                Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary)),
+            const SizedBox(height: 8),
+            Text('Build an image, video, or animated text promotion for the home dashboard.'),
+            const SizedBox(height: 14),
+            _choice('Slide content', _mediaType, const [
+              DropdownMenuItem(value: 'image', child: Text('Image billboard')),
+              DropdownMenuItem(value: 'video', child: Text('Video billboard')),
+              DropdownMenuItem(value: 'text', child: Text('Animated text only')),
+            ], (v) => setState(() => _mediaType = v ?? 'image')),
+            if (_imageBytes != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.memory(_imageBytes!, height: 120, width: double.infinity, fit: BoxFit.cover),
+                ),
+              ),
+            if (_mediaType != 'text')
+              TextButton.icon(
+                onPressed: _pickImage,
+                icon: const Icon(Icons.image_outlined),
+                label: Text(_imageBytes == null
+                    ? (_mediaType == 'video' ? 'Choose video poster image' : 'Choose billboard image')
+                    : 'Change poster / image'),
+              ),
+            if (_mediaType == 'video')
+              TextButton.icon(
+                onPressed: _pickVideo,
+                icon: const Icon(Icons.video_library_outlined),
+                label: Text(_videoFileName ?? 'Choose video file'),
+              ),
+            const SizedBox(height: 8),
+            AppTextField(controller: _titleController, hintText: 'Headline / title'),
+            const SizedBox(height: 12),
+            AppTextField(controller: _subtitleController, hintText: 'Supporting text (optional)'),
+            const SizedBox(height: 12),
+            AppTextField(controller: _deepLinkController, hintText: 'Button destination / route (optional)'),
+            const SizedBox(height: 12),
+            _choice('Text entrance effect', _textAnimation, const [
+              DropdownMenuItem(value: 'fade', child: Text('Fade in')),
+              DropdownMenuItem(value: 'slide', child: Text('Slide in')),
+              DropdownMenuItem(value: 'scale', child: Text('Zoom in')),
+              DropdownMenuItem(value: 'type', child: Text('Typing effect')),
+            ], (v) => setState(() => _textAnimation = v ?? 'fade')),
+            const SizedBox(height: 12),
+            _choice('Slide transition', _transitionStyle, const [
+              DropdownMenuItem(value: 'fade', child: Text('Cross fade')),
+              DropdownMenuItem(value: 'slide', child: Text('Slide')),
+              DropdownMenuItem(value: 'scale', child: Text('Zoom')),
+            ], (v) => setState(() => _transitionStyle = v ?? 'fade')),
+            const SizedBox(height: 12),
+            _choice('Color grading', _colorPreset, const [
+              DropdownMenuItem(value: 'navy', child: Text('Midnight navy')),
+              DropdownMenuItem(value: 'ocean', child: Text('Ocean blue')),
+              DropdownMenuItem(value: 'emerald', child: Text('Emerald green')),
+              DropdownMenuItem(value: 'royal', child: Text('Royal purple')),
+              DropdownMenuItem(value: 'sunset', child: Text('Warm sunset')),
+              DropdownMenuItem(value: 'mono', child: Text('Monochrome')),
+            ], (v) => setState(() => _colorPreset = v ?? 'navy')),
+            const SizedBox(height: 8),
+            Text('Overlay strength: ${(_overlayOpacity * 100).round()}%'),
+            Slider(value: _overlayOpacity, min: 0, max: 0.9,
+                onChanged: (v) => setState(() => _overlayOpacity = v)),
+            Text('Slide duration: $_durationSeconds seconds'),
+            Slider(value: _durationSeconds.toDouble(), min: 3, max: 30, divisions: 27,
+                onChanged: (v) => setState(() => _durationSeconds = v.round())),
+            const SizedBox(height: 16),
+            PrimaryButton(label: 'Publish billboard slide', isLoading: _saving, onPressed: _save),
+          ],
+        ),
       ),
     );
   }

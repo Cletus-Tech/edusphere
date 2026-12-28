@@ -104,7 +104,17 @@ class UserRepository {
 
   Future<Result<void>> save(UserModel user) async {
     try {
-      await _client.from('profiles').update(_toRow(user)).eq('id', user.uid);
+      final updated = await _client
+          .from('profiles')
+          .update(_toRow(user))
+          .eq('id', user.uid)
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        return const Result.failure(
+          'Your profile could not be saved. Please sign in again or contact the administrator if this continues.',
+        );
+      }
       return const Result.success(null);
     } catch (e) {
       return resultFailureFrom(e);

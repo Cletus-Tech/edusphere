@@ -1,7 +1,8 @@
 import 'dart:async';
 
 
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, debugPrint;
+import 'package:flutter/foundation.dart'
+    show debugPrint, defaultTargetPlatform, kDebugMode, kIsWeb, TargetPlatform;
 
 import '../../core/constants/app_constants.dart';
 import '../../core/enums/audit_action_type.dart';

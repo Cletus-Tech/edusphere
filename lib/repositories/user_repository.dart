@@ -139,6 +139,21 @@ class UserRepository {
     }
   }
 
+  /// Restores only user-customizable preferences to Lenora defaults.
+  /// Identity, academic records, roles, premium status and account state are preserved.
+  Future<Result<void>> resetUserPreferences(String uid) async {
+    try {
+      await _client.from('profiles').update({
+        'preferences': <String, dynamic>{},
+        'notification_settings': <String, dynamic>{'push': true, 'email': true},
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', uid);
+      return const Result.success(null);
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
   Future<Result<void>> updateNotificationSettings({
     required String uid,
     required Map<String, dynamic> notificationSettings,

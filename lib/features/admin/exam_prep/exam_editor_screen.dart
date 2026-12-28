@@ -45,6 +45,8 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
 
   late ExamType _type;
   late bool _isActive;
+  late String _audienceSegment;
+  String? _examTrack;
   late CalculatorType _calculatorType;
   late bool _negativeMarkingEnabled;
   late bool _shuffleQuestions;
@@ -84,6 +86,8 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
 
     _type = e?.type ?? ExamType.cbt;
     _isActive = e?.isActive ?? true;
+    _audienceSegment = e?.audienceSegment ?? 'all';
+    _examTrack = e?.examTrack;
     _calculatorType = e?.calculatorType ?? CalculatorType.none;
     _negativeMarkingEnabled = e?.negativeMarkingEnabled ?? false;
     _shuffleQuestions = e?.shuffleQuestions ?? false;
@@ -234,6 +238,8 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
       type: _type,
       courseId: _selectedCourseId,
       subjectId: _selectedSubjectId,
+      audienceSegment: _audienceSegment,
+      examTrack: _audienceSegment == 'prevarsity' ? _examTrack : null,
       year: _yearController.text.trim().isEmpty ? null : int.tryParse(_yearController.text.trim()),
       paper: _paperController.text.trim().isEmpty ? null : _paperController.text.trim(),
       durationMinutes: int.tryParse(_durationController.text.trim()) ?? 60,
@@ -353,6 +359,44 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
               AppTextField(controller: _yearController, hintText: 'Year, e.g. 2024 (WAEC/NECO only)'),
               const SizedBox(height: 12),
               AppTextField(controller: _paperController, hintText: 'Paper, e.g. Paper 1 (WAEC/NECO only)'),
+              const SizedBox(height: 12),
+              const SizedBox(height: 20),
+              const SectionHeader(title: 'Student audience'),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _audienceSegment,
+                decoration: const InputDecoration(
+                  labelText: 'Who can access this exam?',
+                  helperText: 'Separate pre-varsity learners from university students.',
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'all', child: Text('Everyone')),
+                  DropdownMenuItem(value: 'prevarsity', child: Text('Pre-varsity only')),
+                  DropdownMenuItem(value: 'university', child: Text('University only')),
+                ],
+                onChanged: (value) => setState(() {
+                  _audienceSegment = value ?? 'all';
+                  if (_audienceSegment != 'prevarsity') _examTrack = null;
+                }),
+              ),
+              if (_audienceSegment == 'prevarsity') ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  value: _examTrack,
+                  decoration: const InputDecoration(labelText: 'Examination track (optional)'),
+                  items: const [
+                    DropdownMenuItem<String?>(value: null, child: Text('All pre-varsity tracks')),
+                    DropdownMenuItem<String?>(value: 'WAEC', child: Text('WAEC')),
+                    DropdownMenuItem<String?>(value: 'NECO', child: Text('NECO')),
+                    DropdownMenuItem<String?>(value: 'JAMB', child: Text('JAMB / UTME')),
+                    DropdownMenuItem<String?>(value: 'NABTEB', child: Text('NABTEB')),
+                    DropdownMenuItem<String?>(value: 'IJMB', child: Text('IJMB')),
+                    DropdownMenuItem<String?>(value: 'JUPEB', child: Text('JUPEB')),
+                    DropdownMenuItem<String?>(value: 'POST_UTME', child: Text('Post-UTME')),
+                  ],
+                  onChanged: (value) => setState(() => _examTrack = value),
+                ),
+              ],
               const SizedBox(height: 12),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,

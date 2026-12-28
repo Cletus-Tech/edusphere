@@ -94,6 +94,14 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
   Future<void> _save() async {
     final user = _user;
     if (user == null) return;
+    if (_educationStage == null) {
+      AppSnackbar.error(context, 'Choose your education pathway first.');
+      return;
+    }
+    if (_educationStage == 'prevarsity' && _examTrack == null) {
+      AppSnackbar.error(context, 'Choose your main examination first.');
+      return;
+    }
     setState(() => _saving = true);
 
     final updated = UserModel(

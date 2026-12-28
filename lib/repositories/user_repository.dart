@@ -9,6 +9,22 @@ import '../services/audit/audit_log_service.dart';
 class UserRepository {
   final SupabaseClient _client = Supabase.instance.client;
 
+  UserRole _fromDatabaseRole(String value) => switch (value) {
+        'super_admin' => UserRole.superAdmin,
+        'instructor' => UserRole.lecturer,
+        'creator' => UserRole.contentCreator,
+        _ => UserRole.fromId(value),
+      };
+
+  String _toDatabaseRole(UserRole value) => switch (value) {
+        UserRole.superAdmin => 'super_admin',
+        UserRole.institutionAdmin => 'admin',
+        UserRole.lecturer || UserRole.teacher => 'instructor',
+        UserRole.contentCreator => 'creator',
+        UserRole.parent || UserRole.guest => 'student',
+        _ => value.id,
+      };
+
   UserModel fromMap(Map<String, dynamic> row, String id) => UserModel.fromMap({
         'fullName': row['full_name'],
         'email': row['email'],
@@ -17,8 +33,8 @@ class UserRepository {
         'course': row['course'],
         'createdAt': row['created_at'],
         'roles': row['roles'] is List && (row['roles'] as List).isNotEmpty
-            ? row['roles']
-            : [row['role'] ?? 'student'],
+            ? (row['roles'] as List).map((role) => _fromDatabaseRole(role.toString()).id).toList()
+            : [_fromDatabaseRole((row['role'] ?? 'student').toString()).id],
         'institutionId': row['institution_id'],
         'facultyId': row['faculty_id'],
         'departmentId': row['department_id'],
@@ -40,7 +56,7 @@ class UserRepository {
         'avatar_url': user.photoUrl,
         'school': user.school,
         'course': user.course,
-        'role': user.roles.isEmpty ? UserRole.student.id : user.roles.first.id,
+        'role': _toDatabaseRole(user.roles.isEmpty ? UserRole.student : user.roles.first),
         'roles': user.roles.map((role) => role.id).toList(),
         'institution_id': user.institutionId,
         'faculty_id': user.facultyId,

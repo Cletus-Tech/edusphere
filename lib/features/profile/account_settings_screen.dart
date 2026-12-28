@@ -60,9 +60,12 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
           });
           return;
         }
+        final storedPush = profile.notificationSettings['push'] as bool? ?? false;
+        final deviceAllowsPush = storedPush &&
+            await MessagingService.instance.hasPushPermission();
+        if (!mounted) return;
         setState(() {
-          _pushNotifications =
-              profile.notificationSettings['push'] as bool? ?? true;
+          _pushNotifications = deviceAllowsPush;
           _emailNotifications =
               profile.notificationSettings['email'] as bool? ?? true;
           _loading = false;
@@ -111,7 +114,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     if (!mounted) return;
     switch (result) {
       case Success():
-        setState(() { _pushNotifications = true; _emailNotifications = true; });
+        setState(() { _pushNotifications = false; _emailNotifications = true; });
         AppSnackbar.success(context, 'Your preferences have been restored.');
       case Failure(message: final message):
         AppSnackbar.error(context, message);

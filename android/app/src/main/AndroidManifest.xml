@@ -3,6 +3,8 @@
     <!-- Core connectivity for Supabase and push notifications -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
     <!-- firebase_messaging (push notifications) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>

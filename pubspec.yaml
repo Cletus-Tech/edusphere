@@ -47,7 +47,7 @@ dependencies:
   image: ^4.5.4
   uuid: ^4.4.0
   package_info_plus: ^8.0.0
-  device_info_plus: ^9.1.2
+  device_info_plus: ^11.3.0
 
 dependency_overrides:
   # 0.12.12 contains the Android embedding fix required by Flutter 3.29+.

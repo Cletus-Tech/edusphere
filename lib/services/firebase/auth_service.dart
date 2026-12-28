@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/utils/result.dart';
 import '../audit/audit_log_service.dart';
 
@@ -24,8 +25,25 @@ class AuthService {
   }
 
   Stream<LenoraAuthUser?> get authStateChanges =>
-      _auth.onAuthStateChange.map((state) =>
-          state.session == null ? null : LenoraAuthUser(state.session!.user));
+      _auth.onAuthStateChange.asyncMap((state) async {
+        final session = state.session;
+        if (session == null) return null;
+        // Google OAuth returns to the app asynchronously. Apply the
+        // pathway selected on the registration screen once the profile
+        // exists, including when email confirmation is not involved.
+        final preferences = await SharedPreferences.getInstance();
+        final stage = preferences.getString('lenora_pending_education_stage');
+        if (stage != null) {
+          final exam = preferences.getString('lenora_pending_exam_track');
+          await Supabase.instance.client.from('profiles').update({
+            'education_stage': stage,
+            'exam_track': exam,
+          }).eq('id', session.user.id);
+          await preferences.remove('lenora_pending_education_stage');
+          await preferences.remove('lenora_pending_exam_track');
+        }
+        return LenoraAuthUser(session.user);
+      });
 
   Future<Result<LenoraAuthUser>> signInWithEmail({
     required String email,
@@ -88,8 +106,20 @@ class AuthService {
     }
   }
 
-  Future<Result<void>> signInWithGoogle() async {
+  Future<Result<void>> signInWithGoogle({
+    String? educationStage,
+    String? examTrack,
+  }) async {
     try {
+      if (educationStage != null) {
+        final preferences = await SharedPreferences.getInstance();
+        await preferences.setString('lenora_pending_education_stage', educationStage);
+        if (examTrack != null) {
+          await preferences.setString('lenora_pending_exam_track', examTrack);
+        } else {
+          await preferences.remove('lenora_pending_exam_track');
+        }
+      }
       final started = await _auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: kIsWeb ? Uri.base.origin : 'com.cletustech.lenora://login-callback',

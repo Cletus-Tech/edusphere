@@ -65,33 +65,112 @@ class _NewsCard extends StatelessWidget {
   final AcademicNewsModel item;
   final VoidCallback onTap;
   const _NewsCard({required this.item, required this.onTap});
+
   @override
   Widget build(BuildContext context) {
-    final textColor = Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary;
-    final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
-    return CustomCard(onTap: onTap, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(width: 46, height: 46,
-        decoration: BoxDecoration(color: AppColors.accentGreen.withOpacity(0.12), borderRadius: BorderRadius.circular(12)),
-        child: const Icon(Icons.newspaper_rounded, color: AppColors.accentGreen)),
-      const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Flexible(child: Text(item.categoryLabel.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodySmall(AppColors.accentGreen).copyWith(fontWeight: FontWeight.w700, letterSpacing: .5))),
-          const Spacer(), Text(item.relativeDate, style: AppTextStyles.bodySmall(bodyColor)),
-        ]),
-        const SizedBox(height: 5),
-        Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTextStyles.titleMedium(textColor)),
-        const SizedBox(height: 4),
-        Text(item.summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTextStyles.bodySmall(bodyColor)),
-        if ((item.sourceName ?? '').isNotEmpty) ...[
-          const SizedBox(height: 7),
-          Text('Source: ' + item.sourceName!, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodySmall(bodyColor).copyWith(fontWeight: FontWeight.w600)),
-        ],
-      ])),
-      Icon(Icons.chevron_right_rounded, color: bodyColor),
-    ]));
+    final textColor = Theme.of(context).textTheme.headlineLarge?.color ??
+        AppColors.textPrimary;
+    final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ??
+        AppColors.textSecondary;
+
+    return Material(
+      color: Theme.of(context).cardColor,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Theme.of(context).dividerColor.withOpacity(0.45),
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.accentGreen.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(
+                  Icons.campaign_rounded,
+                  color: AppColors.accentGreen,
+                  size: 21,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentGreen.withOpacity(0.10),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            'NEWS FLASH',
+                            style: AppTextStyles.bodySmall(AppColors.accentGreen)
+                                .copyWith(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: .7,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          item.relativeDate,
+                          style: AppTextStyles.bodySmall(bodyColor).copyWith(
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.titleMedium(textColor).copyWith(
+                        fontSize: 14,
+                        height: 1.3,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      'Tap to read the full update',
+                      style: AppTextStyles.bodySmall(bodyColor).copyWith(
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: bodyColor.withOpacity(0.7),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

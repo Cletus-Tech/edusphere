@@ -474,7 +474,14 @@ class _BillboardSlide extends StatelessWidget {
                     minimumSize: const Size(0, 36),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                   ),
-                  onPressed: onLearnMore,
+                  onPressed: () {
+                    final destination = banner.deepLink;
+                    if (destination != null && AppRoutes.routes.containsKey(destination)) {
+                      Navigator.of(context).pushNamed(destination);
+                    } else {
+                      onLearnMore();
+                    }
+                  },
                   child: const Text('Explore'),
                 ),
               ],

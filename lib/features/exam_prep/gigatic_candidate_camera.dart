@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:livekit_client/livekit_client.dart';
+import 'package:image/image.dart' as img;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/exam_prep/malpractice_incident_screen.dart';
@@ -206,9 +207,38 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
         byteData.lengthInBytes,
       );
 
+      final decodedFrame = img.decodePng(pngBytes);
+      if (decodedFrame == null || decodedFrame.width < 240 || decodedFrame.height < 120) {
+        throw StateError('The camera preview frame is incomplete.');
+      }
+      var brightnessTotal = 0.0;
+      var sampleCount = 0;
+      final xStep = (decodedFrame.width ~/ 24).clamp(1, decodedFrame.width);
+      final yStep = (decodedFrame.height ~/ 16).clamp(1, decodedFrame.height);
+      for (var y = 0; y < decodedFrame.height; y += yStep) {
+        for (var x = 0; x < decodedFrame.width; x += xStep) {
+          final pixel = decodedFrame.getPixel(x, y);
+          brightnessTotal += (pixel.r.toDouble() + pixel.g.toDouble() + pixel.b.toDouble()) / 3;
+          sampleCount++;
+        }
+      }
+      final meanBrightness = sampleCount == 0 ? 0 : brightnessTotal / sampleCount;
+      if (meanBrightness < 12) {
+        _missingSince = null;
+        _missingSamples = 0;
+        if (mounted) {
+          setState(() {
+            _error = 'Camera image is too dark or blank for reliable face checks. Improve the lighting and keep your face visible.';
+          });
+        }
+        _notifyReady(false);
+        return;
+      }
+
       final faceCount = await _faceDetector.detectPng(pngBytes);
       if (!mounted || _violationLocked) return;
       _lastFaceCount = faceCount;
+      if (_error != null) setState(() => _error = null);
 
       if (faceCount == 0) {
         _missingSince ??= DateTime.now();

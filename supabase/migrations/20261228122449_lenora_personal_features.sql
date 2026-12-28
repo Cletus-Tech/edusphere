@@ -57,7 +57,7 @@ create or replace function public.lenora_set_updated_at()
 returns trigger
 language plpgsql
 set search_path = public
-as $$
+as $$$
 begin
   new.updated_at = timezone('utc', now());
   return new;
@@ -96,7 +96,7 @@ as $
           ]::text[]
         )
     );
-$;
+$$;
 
 -- This helper is used only by authenticated RLS policies.
 revoke all on function public.is_lenora_admin() from public;

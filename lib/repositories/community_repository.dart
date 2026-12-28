@@ -35,6 +35,7 @@ class PostRepository extends BaseRepository<PostModel> {
       communityId: post.communityId,
       text: post.text,
       imageUrls: post.imageUrls,
+      audienceSegment: post.audienceSegment,
       createdAt: post.createdAt,
     );
     final result = await save(withId);

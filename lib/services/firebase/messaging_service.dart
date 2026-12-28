@@ -49,7 +49,6 @@ class MessagingService {
     FirebaseMessaging.onMessageOpenedApp.listen((_) => _openNotifications());
 
     _tokenSubscription = _messaging.onTokenRefresh.listen((token) async {
-      _lastToken = token;
       final uid = Supabase.instance.client.auth.currentUser?.id;
       if (uid != null) await _saveToken(uid, token);
     });
@@ -72,6 +71,16 @@ class MessagingService {
     }
     final uid = Supabase.instance.client.auth.currentUser?.id;
     if (uid != null) await _registerIfAlreadyAllowed(uid);
+  }
+
+  Future<bool> hasPushPermission() async {
+    try {
+      final settings = await _messaging.getNotificationSettings();
+      return settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Requests permission only when the user explicitly enables push in settings.
@@ -107,7 +116,7 @@ class MessagingService {
         .eq('id', uid)
         .maybeSingle();
     final preferences = profile?['notification_settings'] as Map<String, dynamic>? ?? {};
-    if (preferences['push'] == false) {
+    if (preferences['push'] != true) {
       await _removeCurrentRegistration();
       return;
     }

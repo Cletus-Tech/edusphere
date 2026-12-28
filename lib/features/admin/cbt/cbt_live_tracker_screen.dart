@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'gigatic_admin_camera_view.dart';
+import 'cbt_malpractice_incidents_screen.dart';
 import '../../../core/enums/content_type.dart';
 import '../../../models/app_settings_models.dart';
 import '../../../models/exam_model.dart';
@@ -68,6 +70,8 @@ class CbtLiveTrackerScreen extends StatelessWidget {
               return ListView(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
                 children: [
+                  const _MalpracticeAlertBanner(),
+                  const SizedBox(height: 12),
                   Text(
                     'Candidate activity updates as exam sessions auto-save.',
                     style: AppTextStyles.bodySmall(
@@ -259,6 +263,52 @@ class _Meta extends StatelessWidget {
         const SizedBox(height: 2),
         Text(value, style: AppTextStyles.bodyMedium(AppColors.textPrimary)),
       ],
+    );
+  }
+}
+
+
+/// Live alert banner shown while an administrator is monitoring candidates.
+class _MalpracticeAlertBanner extends StatelessWidget {
+  const _MalpracticeAlertBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: Supabase.instance.client
+          .from('lenora_cbt_malpractice_incidents')
+          .stream(primaryKey: ['id'])
+          .order('detected_at', ascending: false),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) return const SizedBox.shrink();
+        final unresolved = snapshot.data!.where((incident) {
+          final status = incident['status']?.toString() ?? 'pending_review';
+          return status != 'cleared' && status != 'confirmed';
+        }).length;
+        if (unresolved == 0) return const SizedBox.shrink();
+        return Card(
+          color: Theme.of(context).colorScheme.errorContainer,
+          child: ListTile(
+            leading: Icon(Icons.notification_important, color: Theme.of(context).colorScheme.onErrorContainer),
+            title: Text(
+              '$unresolved malpractice alert${unresolved == 1 ? '' : 's'} need review',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onErrorContainer,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            subtitle: Text(
+              'A candidate camera/face-visibility incident has been reported.',
+              style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+            ),
+            trailing: Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onErrorContainer),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const CbtMalpracticeIncidentsScreen()),
+            ),
+          ),
+        );
+      },
     );
   }
 }

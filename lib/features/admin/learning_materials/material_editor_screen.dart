@@ -18,6 +18,7 @@ import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/secondary_button.dart';
+import '../../../shared/widgets/searchable_course_picker.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
@@ -165,12 +166,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   }
 
   Future<void> _pickCourse() async {
-    // Stage 4.5: subjects (WAEC/NECO/JAMB) reuse CourseModel but live in
-    // a separate `subjects` collection — merged in here so admins can
-    // attach a material to a subject, not only a university course.
-    final coursesResult = await CourseRepository().getWhere(query: (q) => q, limit: 50);
-    final subjectsResult = await SubjectRepository().getWhere(query: (q) => q, limit: 50);
+    final coursesResult = await CourseRepository().getWhere(query: (q) => q, limit: 100);
+    final subjectsResult = await SubjectRepository().getWhere(query: (q) => q, limit: 100);
     if (!mounted) return;
+
     final courses = switch (coursesResult) {
       Success(data: final data) => data,
       Failure() => const <CourseModel>[],
@@ -179,41 +178,34 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       Success(data: final data) => data,
       Failure() => const <CourseModel>[],
     };
-    final list = [...courses, ...subjects];
-    final picked = await AppBottomSheet.show<CourseModel>(
-      context,
-      child: SizedBox(
-        height: 400,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Select a Course or Subject', style: AppTextStyles.titleMedium(AppColors.textPrimary)),
-            const SizedBox(height: 12),
-            Expanded(
-              child: list.isEmpty
-                  ? const EmptyView(message: 'No courses or subjects found yet.')
-                  : ListView.builder(
-                      itemCount: list.length,
-                      itemBuilder: (context, i) => ListTile(
-                        title: Text(list[i].title),
-                        subtitle: Text(
-                          '${list[i].code.isEmpty ? "" : "${list[i].code} — "}'
-                          '${i < courses.length ? "Course" : "Subject"}',
-                        ),
-                        onTap: () => Navigator.pop(context, list[i]),
-                      ),
-                    ),
-            ),
-          ],
-        ),
-      ),
+
+    final courseRepository = CourseRepository();
+    final picked = await showSearchableCoursePicker(
+      context: context,
+      title: 'Choose a Course or Subject',
+      records: [...courses, ...subjects],
+      selectedId: _courseId,
+      createLabel: 'Add as a new course',
+      createRecord: (title) async {
+        final record = CourseModel(
+          courseId: courseRepository.newId(),
+          title: title,
+        );
+        final saved = await courseRepository.save(record);
+        return switch (saved) {
+          Success() => Result.success(record),
+          Failure(message: final message) => Result.failure(message),
+        };
+      },
     );
-    if (picked != null) {
-      setState(() {
-        _courseId = picked.courseId;
-        _courseController.text = '${picked.code} — ${picked.title}';
-      });
-    }
+
+    if (picked == null || !mounted) return;
+    setState(() {
+      _courseId = picked.courseId;
+      _courseController.text = picked.code.isEmpty
+          ? picked.title
+          : picked.code + ' — ' + picked.title;
+    });
   }
 
   Future<void> _pickAndUploadFile() async {

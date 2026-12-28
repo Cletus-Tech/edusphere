@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app.dart';
+import '../../core/routes/app_routes.dart';
 import '../../features/home/notifications_screen.dart';
 
 /// Firebase Cloud Messaging is only the delivery transport. Notification
@@ -44,13 +45,13 @@ class MessagingService {
           content: Text(body.isEmpty ? title : '$title: $body'),
           action: SnackBarAction(
             label: 'VIEW',
-            onPressed: _openNotifications,
+            onPressed: () => _openMessageTarget(message),
           ),
         ),
       );
     });
 
-    FirebaseMessaging.onMessageOpenedApp.listen((_) => _openNotifications());
+    FirebaseMessaging.onMessageOpenedApp.listen(_openMessageTarget);
 
     _tokenSubscription = _messaging.onTokenRefresh.listen((token) async {
       final uid = Supabase.instance.client.auth.currentUser?.id;
@@ -72,7 +73,7 @@ class MessagingService {
     try {
       final initialMessage = await _messaging.getInitialMessage();
       if (initialMessage != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _openNotifications());
+        WidgetsBinding.instance.addPostFrameCallback((_) => _openMessageTarget(initialMessage));
       }
     } catch (error) {
       if (kDebugMode) debugPrint('Could not inspect the initial push message: $error');
@@ -186,6 +187,17 @@ class MessagingService {
     }
     _registeredUid = null;
     _lastToken = null;
+  }
+
+  void _openMessageTarget(RemoteMessage message) {
+    final destination = message.data['href']?.toString();
+    final navigator = rootNavigatorKey.currentState;
+    if (navigator == null) return;
+    if (destination != null && AppRoutes.routes.containsKey(destination)) {
+      navigator.pushNamed(destination);
+      return;
+    }
+    _openNotifications();
   }
 
   void _openNotifications() {

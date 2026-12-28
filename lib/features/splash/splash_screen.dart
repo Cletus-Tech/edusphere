@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../services/firebase/auth_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
 import '../../theme/app_colors.dart';
@@ -31,9 +33,18 @@ class _SplashScreenState extends State<SplashScreen>
 
     Future.delayed(AppConstants.splashDuration, () {
       if (!mounted) return;
-      // Always enter the new Lenora onboarding during the foundation preview.
-      // Do not send an existing Firebase session into a legacy dashboard.
-      Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
+      // Restore the user's journey instead of replaying onboarding on every launch.
+      final preferences = await SharedPreferences.getInstance();
+      final hasCompletedOnboarding =
+          preferences.getBool('lenora_onboarding_completed') ?? false;
+      final isSignedIn = AuthService().currentUser != null;
+      if (!mounted) return;
+      final destination = isSignedIn
+          ? AppRoutes.home
+          : hasCompletedOnboarding
+              ? AppRoutes.login
+              : AppRoutes.onboarding;
+      Navigator.of(context).pushReplacementNamed(destination);
     });
   }
 

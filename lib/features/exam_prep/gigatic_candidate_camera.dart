@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../models/app_settings_models.dart';
+import '../../repositories/settings_repository.dart';
 
 /// Publishes the candidate's camera to the private LiveKit room for this exam.
 /// Camera starts only after the candidate explicitly agrees.
@@ -79,6 +81,16 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
 
   @override
   Widget build(BuildContext context) {
+    return StreamBuilder<CbtSettingsModel>(
+      stream: AppSettingsRepository().watchCbtSettings(),
+      builder: (context, snapshot) {
+        if (!(snapshot.data?.gigaticCbtEnabled ?? false)) return const SizedBox.shrink();
+        return _buildCameraPanel(context);
+      },
+    );
+  }
+
+  Widget _buildCameraPanel(BuildContext context) {
     if (_room == null) {
       return Card(
         margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),

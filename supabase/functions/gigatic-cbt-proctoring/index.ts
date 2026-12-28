@@ -158,7 +158,7 @@ Deno.serve(async (request: Request) => {
       }
       const { data: incident, error } = await adminClient.from("lenora_cbt_malpractice_incidents")
         .select("id, candidate_id, status").eq("id", incidentId).maybeSingle();
-      if (error || !incident || incident.candidate_id !== userId || !(["pending_review", "under_review"].includes(incident.status))) {
+      if (error || !incident || incident.candidate_id !== userId) {
         return json({ error: "This incident form is unavailable." }, 404);
       }
       const { error: updateError } = await adminClient.from("lenora_cbt_malpractice_incidents")

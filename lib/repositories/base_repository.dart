@@ -135,6 +135,19 @@ abstract class BaseRepository<T extends FirestoreModel> {
 
   T fromMap(Map<String, dynamic> map, String id);
 
+  /// Convert model payloads to values accepted by PostgREST's JSON encoder.
+  /// Dart's jsonEncode does not serialize DateTime values by default, and
+  /// several legacy Firestore-shaped models expose DateTime fields directly.
+  /// Normalize recursively so bulk imports and ordinary saves behave alike.
+  dynamic _jsonSafe(dynamic value) {
+    if (value is DateTime) return value.toUtc().toIso8601String();
+    if (value is Map) {
+      return value.map((key, nested) => MapEntry(key.toString(), _jsonSafe(nested)));
+    }
+    if (value is Iterable) return value.map(_jsonSafe).toList();
+    return value;
+  }
+
   Future<Result<void>> save(T model) async {
     try {
       final user = _client.auth.currentUser;
@@ -143,7 +156,7 @@ abstract class BaseRepository<T extends FirestoreModel> {
         'collection_name': collection,
         'document_id': model.id,
         'owner_id': user.id,
-        'data': model.toMap(),
+        'data': _jsonSafe(model.toMap()),
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }, onConflict: 'collection_name,document_id');
       return const Result.success(null);

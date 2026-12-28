@@ -1,90 +1,243 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import '../core/errors/app_exception.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:uuid/uuid.dart';
+
 import '../core/utils/result.dart';
 import '../models/firestore_model.dart';
-import '../services/firebase/firestore_service.dart';
 
-/// Generic CRUD over one Firestore collection for a given model type.
-/// Feature repositories extend this instead of talking to
-/// [FirestoreService] (or `FirebaseFirestore.instance`) directly, so
-/// business logic never lives inside UI widgets — per the Stage 1.2
-/// "Repository Pattern" requirement.
+/// Small Firestore-query-shaped adapter used by the existing repositories
+/// while their collection/document data is moved onto PostgreSQL JSONB.
+class SupabaseCollectionQuery {
+  final List<({String field, String op, dynamic value})> filters = [];
+  final List<({String field, bool descending})> ordering = [];
+  final List<dynamic> _startAt = [];
+  final List<dynamic> _endAt = [];
+
+  SupabaseCollectionQuery where(
+    String field, {
+    dynamic isEqualTo,
+    dynamic isGreaterThan,
+    dynamic isGreaterThanOrEqualTo,
+    dynamic isLessThan,
+    dynamic isLessThanOrEqualTo,
+    List<dynamic>? whereIn,
+    dynamic arrayContains,
+  }) {
+    if (isEqualTo != null) filters.add((field: field, op: 'eq', value: isEqualTo));
+    if (isGreaterThan != null) filters.add((field: field, op: 'gt', value: isGreaterThan));
+    if (isGreaterThanOrEqualTo != null) filters.add((field: field, op: 'gte', value: isGreaterThanOrEqualTo));
+    if (isLessThan != null) filters.add((field: field, op: 'lt', value: isLessThan));
+    if (isLessThanOrEqualTo != null) filters.add((field: field, op: 'lte', value: isLessThanOrEqualTo));
+    if (whereIn != null) filters.add((field: field, op: 'in', value: whereIn));
+    if (arrayContains != null) filters.add((field: field, op: 'contains', value: arrayContains));
+    return this;
+  }
+
+  SupabaseCollectionQuery orderBy(String field, {bool descending = false}) {
+    ordering.add((field: field, descending: descending));
+    return this;
+  }
+
+  SupabaseCollectionQuery startAt(List<dynamic> values) {
+    _startAt
+      ..clear()
+      ..addAll(values);
+    return this;
+  }
+
+  SupabaseCollectionQuery endAt(List<dynamic> values) {
+    _endAt
+      ..clear()
+      ..addAll(values);
+    return this;
+  }
+
+  bool matches(Map<String, dynamic> row) {
+    final data = Map<String, dynamic>.from(row['data'] as Map? ?? const {});
+    for (final filter in filters) {
+      final actual = data[filter.field];
+      final expected = filter.value;
+      final comparison = _compare(actual, expected);
+      switch (filter.op) {
+        case 'eq':
+          if (!_same(actual, expected)) return false;
+        case 'gt':
+          if (comparison <= 0) return false;
+        case 'gte':
+          if (comparison < 0) return false;
+        case 'lt':
+          if (comparison >= 0) return false;
+        case 'lte':
+          if (comparison > 0) return false;
+        case 'in':
+          if (!(expected as List).any((value) => _same(actual, value))) return false;
+        case 'contains':
+          if (actual is! List || !actual.any((value) => _same(value, expected))) return false;
+      }
+    }
+    if (_startAt.isNotEmpty) {
+      final field = ordering.isEmpty ? null : ordering.first.field;
+      if (field != null && _compare(data[field], _startAt.first) < 0) return false;
+    }
+    if (_endAt.isNotEmpty) {
+      final field = ordering.isEmpty ? null : ordering.first.field;
+      if (field != null && _compare(data[field], _endAt.first) > 0) return false;
+    }
+    return true;
+  }
+
+  List<Map<String, dynamic>> sortAndLimit(List<Map<String, dynamic>> rows, int? limit) {
+    final result = rows.where(matches).toList();
+    if (ordering.isNotEmpty) {
+      result.sort((a, b) {
+        final left = Map<String, dynamic>.from(a['data'] as Map? ?? const {});
+        final right = Map<String, dynamic>.from(b['data'] as Map? ?? const {});
+        for (final order in ordering) {
+          final value = _compare(left[order.field], right[order.field]);
+          if (value != 0) return order.descending ? -value : value;
+        }
+        return 0;
+      });
+    }
+    return limit == null ? result : result.take(limit).toList();
+  }
+
+  static bool _same(dynamic a, dynamic b) => _normalize(a) == _normalize(b);
+  static dynamic _normalize(dynamic value) =>
+      value is DateTime ? value.toUtc().toIso8601String() : value;
+
+  static int _compare(dynamic a, dynamic b) {
+    final left = _normalize(a);
+    final right = _normalize(b);
+    if (left == null && right == null) return 0;
+    if (left == null) return -1;
+    if (right == null) return 1;
+    if (left is num && right is num) return left.compareTo(right);
+    return left.toString().compareTo(right.toString());
+  }
+}
+
+/// Supabase-backed collection repository. Each legacy collection maps to
+/// a scoped row set in public.lenora_documents; model payloads remain JSONB
+/// while ownership and access are enforced by PostgreSQL RLS.
 abstract class BaseRepository<T extends FirestoreModel> {
   BaseRepository(this.collection);
 
   final String collection;
-  final FirestoreService _firestoreService = FirestoreService();
-  FirebaseFirestore get _db => FirebaseFirestore.instance;
+  final SupabaseClient _client = Supabase.instance.client;
 
-  /// Rehydrates a model from a raw Firestore map. Implemented by each
-  /// concrete repository since only it knows its model's `fromMap`.
   T fromMap(Map<String, dynamic> map, String id);
 
-  Future<Result<void>> save(T model) => _firestoreService.set(
-        collection: collection,
-        docId: model.id,
-        data: model.toMap(),
-      );
-
-  Future<Result<T?>> getById(String id) async {
-    final result = await _firestoreService.getDoc(collection: collection, docId: id);
-    return switch (result) {
-      Success(data: final data) => Result.success(data == null ? null : fromMap(data, id)),
-      Failure(message: final message) => Result.failure(message),
-    };
-  }
-
-  Stream<T?> streamById(String id) {
-    return _firestoreService.streamDoc(collection: collection, docId: id).map(
-          (snap) => snap.exists ? fromMap(snap.data()!, snap.id) : null,
-        );
-  }
-
-  Stream<List<T>> streamCollection({
-    Query<Map<String, dynamic>> Function(Query<Map<String, dynamic>>)? query,
-    int? limit,
-  }) {
-    return _firestoreService
-        .streamCollection(collection: collection, query: query, limit: limit)
-        .map((snap) => snap.docs.map((d) => fromMap(d.data(), d.id)).toList());
-  }
-
-  Future<Result<List<T>>> getWhere({
-    required Query<Map<String, dynamic>> Function(Query<Map<String, dynamic>>) query,
-    int? limit,
-  }) async {
+  Future<Result<void>> save(T model) async {
     try {
-      Query<Map<String, dynamic>> ref = _db.collection(collection);
-      ref = query(ref);
-      if (limit != null) ref = ref.limit(limit);
-      final snapshot = await ref.get();
-      return Result.success(snapshot.docs.map((d) => fromMap(d.data(), d.id)).toList());
-    } catch (e) {
-      return resultFailureFrom(e);
-    }
-  }
-
-  Future<Result<void>> delete(String id) => _firestoreService.delete(collection: collection, docId: id);
-
-  /// Batch-writes `sortOrder: index` for every id in [orderedIds] (its
-  /// position in the list becomes its new sort position). Generic here
-  /// rather than duplicated per-repository so any collection with a
-  /// `sortOrder` field — Creator Profile's skills/achievements/documents/
-  /// projects (Stage 6.3 Part 2 §9) today, others later — can reuse it.
-  Future<Result<void>> reorderSortOrder(List<String> orderedIds) async {
-    try {
-      final batch = _db.batch();
-      for (var i = 0; i < orderedIds.length; i++) {
-        batch.update(_db.collection(collection).doc(orderedIds[i]), {'sortOrder': i});
-      }
-      await batch.commit();
+      final user = _client.auth.currentUser;
+      if (user == null) return const Result.failure('Sign in to save this item.');
+      await _client.from('lenora_documents').upsert({
+        'collection_name': collection,
+        'document_id': model.id,
+        'owner_id': user.id,
+        'data': model.toMap(),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }, onConflict: 'collection_name,document_id');
       return const Result.success(null);
     } catch (e) {
       return resultFailureFrom(e);
     }
   }
 
-  /// Auto-generates a Firestore-assigned id, useful for `add`-style
-  /// creates (posts, comments, reports, ai_history, ...).
-  String newId() => _db.collection(collection).doc().id;
+  Future<Result<T?>> getById(String id) async {
+    try {
+      final row = await _client
+          .from('lenora_documents')
+          .select('data,document_id')
+          .eq('collection_name', collection)
+          .eq('document_id', id)
+          .maybeSingle();
+      if (row == null) return const Result.success(null);
+      return Result.success(fromMap(Map<String, dynamic>.from(row['data'] as Map), id));
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
+  Stream<T?> streamById(String id) => _client
+      .from('lenora_documents')
+      .stream(primaryKey: ['collection_name', 'document_id'])
+      .eq('collection_name', collection)
+      .eq('document_id', id)
+      .map((rows) => rows.isEmpty
+          ? null
+          : fromMap(Map<String, dynamic>.from(rows.first['data'] as Map), id));
+
+  Stream<List<T>> streamCollection({
+    SupabaseCollectionQuery Function(SupabaseCollectionQuery)? query,
+    int? limit,
+  }) {
+    final spec = query?.call(SupabaseCollectionQuery()) ?? SupabaseCollectionQuery();
+    return _client
+        .from('lenora_documents')
+        .stream(primaryKey: ['collection_name', 'document_id'])
+        .eq('collection_name', collection)
+        .map((rows) => spec
+            .sortAndLimit(rows, limit)
+            .map((row) => fromMap(
+                  Map<String, dynamic>.from(row['data'] as Map? ?? const {}),
+                  row['document_id'] as String,
+                ))
+            .toList());
+  }
+
+  Future<Result<List<T>>> getWhere({
+    required SupabaseCollectionQuery Function(SupabaseCollectionQuery) query,
+    int? limit,
+  }) async {
+    try {
+      final spec = query(SupabaseCollectionQuery());
+      final rows = await _client
+          .from('lenora_documents')
+          .select('data,document_id')
+          .eq('collection_name', collection);
+      return Result.success(spec
+          .sortAndLimit(List<Map<String, dynamic>>.from(rows), limit)
+          .map((row) => fromMap(
+                Map<String, dynamic>.from(row['data'] as Map? ?? const {}),
+                row['document_id'] as String,
+              ))
+          .toList());
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
+  Future<Result<void>> delete(String id) async {
+    try {
+      await _client
+          .from('lenora_documents')
+          .delete()
+          .eq('collection_name', collection)
+          .eq('document_id', id);
+      return const Result.success(null);
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
+  Future<Result<void>> reorderSortOrder(List<String> orderedIds) async {
+    try {
+      for (var i = 0; i < orderedIds.length; i++) {
+        final existing = await getById(orderedIds[i]);
+        if (existing case Success(data: final model) when model != null) {
+          final data = model.toMap()..['sortOrder'] = i;
+          await _client.from('lenora_documents').update({
+            'data': data,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          }).eq('collection_name', collection).eq('document_id', orderedIds[i]);
+        }
+      }
+      return const Result.success(null);
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
+  String newId() => const Uuid().v4();
 }

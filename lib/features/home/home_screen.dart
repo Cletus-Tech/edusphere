@@ -219,8 +219,8 @@ class _NotificationBell extends StatelessWidget {
     return StreamBuilder<List<NotificationModel>>(
       stream: NotificationRepository().watchByUser(id),
       builder: (context, snapshot) {
-        final hasUnread = snapshot.data?.any((n) => !n.isRead) ?? false;
-        return AppBadge(showDot: hasUnread, child: button);
+        final unreadCount = snapshot.data?.where((n) => !n.isRead).length ?? 0;
+        return AppBadge(count: unreadCount, child: button);
       },
     );
   }

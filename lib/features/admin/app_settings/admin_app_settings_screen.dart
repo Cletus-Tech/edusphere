@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/storage_paths.dart';
 import '../../../core/enums/user_role.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/utils/logo_background_remover.dart';
 import '../../../models/app_settings_models.dart';
 import '../../../models/user_model.dart';
 import '../../../repositories/settings_repository.dart';
@@ -98,16 +99,27 @@ class _BrandingTab extends StatefulWidget {
 class _BrandingTabState extends State<_BrandingTab> {
   final _title = TextEditingController();
   final _tagline = TextEditingController();
+  final _displayTitle = TextEditingController();
+  final _displaySubtitle = TextEditingController();
   bool _hydrated = false;
   bool _saving = false;
+  bool _displayEnabled = false;
   Uint8List? _logoBytes;
   String? _logoName;
   String? _logoUrl;
+  Uint8List? _displayImageBytes;
+  String? _displayImageName;
+  String? _displayImageUrl;
+  String _displayBackground = '#102747';
+  String _displayTextColor = '#FFFFFF';
+  String _displayAnimation = 'fade';
 
   @override
   void dispose() {
     _title.dispose();
     _tagline.dispose();
+    _displayTitle.dispose();
+    _displaySubtitle.dispose();
     super.dispose();
   }
 
@@ -125,17 +137,53 @@ class _BrandingTabState extends State<_BrandingTab> {
     });
   }
 
+  Future<void> _pickDisplayImage() async {
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+    if (picked == null) return;
+    final file = picked.files.single;
+    if (file.bytes == null) {
+      AppSnackbar.error(context, 'Could not read that display image.');
+      return;
+    }
+    setState(() {
+      _displayImageBytes = file.bytes;
+      _displayImageName = file.name;
+    });
+  }
+
   Future<void> _save(BrandingSettingsModel current) async {
     setState(() => _saving = true);
     var logoUrl = _logoUrl ?? current.logoUrl;
-    if (_logoBytes != null && _logoName != null) {
+    var displayImageUrl = _displayImageUrl ?? current.brandDisplayImageUrl;
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    if (_logoBytes != null) {
+      // Edge-connected flat backgrounds are made transparent. Interior
+      // white logo details are preserved; complex/photo backgrounds need
+      // a dedicated AI background-removal service.
+      final transparentPng = LogoBackgroundRemover.removeFlatBackground(_logoBytes!);
       final result = await StorageService().uploadFile(
-        path: 'banners/branding/${DateTime.now().millisecondsSinceEpoch}_$_logoName',
-        bytes: _logoBytes!,
-        fileName: _logoName!,
+        path: 'banners/branding/${stamp}_logo.png',
+        bytes: transparentPng,
+        fileName: 'lenora_logo.png',
       );
       if (result case Success(data: final url)) {
         logoUrl = url;
+      } else if (result case Failure(message: final message)) {
+        if (mounted) {
+          setState(() => _saving = false);
+          AppSnackbar.error(context, message);
+        }
+        return;
+      }
+    }
+    if (_displayImageBytes != null && _displayImageName != null) {
+      final result = await StorageService().uploadFile(
+        path: 'banners/branding/${stamp}_display_${_displayImageName!}',
+        bytes: _displayImageBytes!,
+        fileName: _displayImageName!,
+      );
+      if (result case Success(data: final url)) {
+        displayImageUrl = url;
       } else if (result case Failure(message: final message)) {
         if (mounted) {
           setState(() => _saving = false);
@@ -154,25 +202,42 @@ class _BrandingTabState extends State<_BrandingTab> {
         secondaryColorHex: current.secondaryColorHex,
         accentColorHex: current.accentColorHex,
         announcementBannerIds: current.announcementBannerIds,
+        brandDisplayEnabled: _displayEnabled,
+        brandDisplayTitle: _displayTitle.text.trim(),
+        brandDisplaySubtitle: _displaySubtitle.text.trim(),
+        brandDisplayImageUrl: displayImageUrl,
+        brandDisplayBackgroundHex: _displayBackground,
+        brandDisplayTextColorHex: _displayTextColor,
+        brandDisplayAnimation: _displayAnimation,
       ));
     } catch (e) {
       if (mounted) AppSnackbar.error(context, 'Could not save branding: $e');
+      if (mounted) setState(() => _saving = false);
+      return;
     }
     if (!mounted) return;
     setState(() => _saving = false);
-    AppSnackbar.success(context, 'Branding updated across the app.');
+    AppSnackbar.success(context, 'App identity and dynamic display updated.');
   }
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<BrandingSettingsModel>(
       stream: BrandingService.instance.watch(),
+      initialData: BrandingService.instance.current,
       builder: (context, snapshot) {
         final branding = snapshot.data ?? BrandingService.instance.current;
         if (!_hydrated) {
           _title.text = branding.appTitle;
           _tagline.text = branding.tagline;
           _logoUrl = branding.logoUrl;
+          _displayTitle.text = branding.brandDisplayTitle;
+          _displaySubtitle.text = branding.brandDisplaySubtitle;
+          _displayImageUrl = branding.brandDisplayImageUrl;
+          _displayEnabled = branding.brandDisplayEnabled;
+          _displayBackground = branding.brandDisplayBackgroundHex;
+          _displayTextColor = branding.brandDisplayTextColorHex;
+          _displayAnimation = branding.brandDisplayAnimation;
           _hydrated = true;
         }
         return ListView(
@@ -185,24 +250,84 @@ class _BrandingTabState extends State<_BrandingTab> {
                     Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary)),
                 const SizedBox(height: 8),
                 if (_logoBytes != null)
-                  Image.memory(_logoBytes!, height: 90, fit: BoxFit.contain)
+                  const Text('New logo selected — plain edge background will be made transparent on save.')
                 else if ((_logoUrl ?? '').isNotEmpty)
-                  Image.network(_logoUrl!, height: 90, fit: BoxFit.contain,
+                  Image.network(_logoUrl!, height: 76, fit: BoxFit.contain,
                       errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, size: 42))
                 else
                   const LenoraBrandMark(height: 54, showTagline: true),
                 TextButton.icon(
                   onPressed: _pickLogo,
                   icon: const Icon(Icons.upload_file_rounded),
-                  label: Text(_logoBytes == null ? 'Upload logo' : 'Change logo'),
+                  label: Text(_logoBytes == null ? 'Upload logo (auto-remove plain background)' : 'Change logo'),
                 ),
                 const SizedBox(height: 8),
                 AppTextField(controller: _title, hintText: 'App name'),
                 const SizedBox(height: 12),
                 AppTextField(controller: _tagline, hintText: 'Tagline'),
                 const SizedBox(height: 16),
+                const Divider(),
+                Text('Dynamic identity display', style: AppTextStyles.titleMedium(
+                    Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary)),
+                const SizedBox(height: 4),
+                const Text('Create a seasonal strip or announcement below the logo. Changes appear across the app without another APK.'),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show dynamic display'),
+                  value: _displayEnabled,
+                  onChanged: (value) => setState(() => _displayEnabled = value),
+                ),
+                AppTextField(controller: _displayTitle, hintText: 'Display headline (e.g. Merry Christmas)'),
+                const SizedBox(height: 10),
+                AppTextField(controller: _displaySubtitle, hintText: 'Supporting message (optional)'),
+                const SizedBox(height: 8),
+                if (_displayImageBytes != null)
+                  Image.memory(_displayImageBytes!, height: 100, width: double.infinity, fit: BoxFit.cover)
+                else if ((_displayImageUrl ?? '').isNotEmpty)
+                  Image.network(_displayImageUrl!, height: 100, width: double.infinity, fit: BoxFit.cover),
+                TextButton.icon(
+                  onPressed: _pickDisplayImage,
+                  icon: const Icon(Icons.image_outlined),
+                  label: Text(_displayImageBytes == null ? 'Upload display background' : 'Change display background'),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: _displayBackground,
+                  decoration: const InputDecoration(labelText: 'Display background colour'),
+                  items: const [
+                    DropdownMenuItem(value: '#102747', child: Text('Midnight navy')),
+                    DropdownMenuItem(value: '#0B6B57', child: Text('Evergreen / Christmas')),
+                    DropdownMenuItem(value: '#6B2338', child: Text('Burgundy')),
+                    DropdownMenuItem(value: '#4B3478', child: Text('Royal purple')),
+                    DropdownMenuItem(value: '#F2E8D5', child: Text('Warm ivory')),
+                  ],
+                  onChanged: (value) => setState(() => _displayBackground = value ?? '#102747'),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: _displayTextColor,
+                  decoration: const InputDecoration(labelText: 'Display text colour'),
+                  items: const [
+                    DropdownMenuItem(value: '#FFFFFF', child: Text('White')),
+                    DropdownMenuItem(value: '#FFD166', child: Text('Gold')),
+                    DropdownMenuItem(value: '#102747', child: Text('Navy')),
+                  ],
+                  onChanged: (value) => setState(() => _displayTextColor = value ?? '#FFFFFF'),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: _displayAnimation,
+                  decoration: const InputDecoration(labelText: 'Display transition'),
+                  items: const [
+                    DropdownMenuItem(value: 'fade', child: Text('Fade')),
+                    DropdownMenuItem(value: 'slide', child: Text('Slide')),
+                    DropdownMenuItem(value: 'zoom', child: Text('Zoom')),
+                  ],
+                  onChanged: (value) => setState(() => _displayAnimation = value ?? 'fade'),
+                ),
+                const SizedBox(height: 16),
                 PrimaryButton(
-                  label: 'Save branding',
+                  label: 'Save branding and display',
                   isLoading: _saving,
                   onPressed: () => _save(branding),
                 ),

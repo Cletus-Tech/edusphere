@@ -230,8 +230,17 @@ class DashboardCardConfig extends Equatable {
 class BannerModel extends Equatable implements FirestoreModel {
   final String bannerId;
   final String imageUrl;
+  final String? mediaUrl;
+  final String mediaType;
   final String? title;
+  final String? subtitle;
   final String? deepLink;
+  final String textAnimation;
+  final String transitionStyle;
+  final String colorPreset;
+  final String textColor;
+  final double overlayOpacity;
+  final int durationSeconds;
   final int order;
   final bool isActive;
   final DateTime? startsAt;
@@ -240,8 +249,17 @@ class BannerModel extends Equatable implements FirestoreModel {
   const BannerModel({
     required this.bannerId,
     required this.imageUrl,
+    this.mediaUrl,
+    this.mediaType = 'image',
     this.title,
+    this.subtitle,
     this.deepLink,
+    this.textAnimation = 'fade',
+    this.transitionStyle = 'fade',
+    this.colorPreset = 'navy',
+    this.textColor = '#FFFFFF',
+    this.overlayOpacity = 0.35,
+    this.durationSeconds = 6,
     this.order = 0,
     this.isActive = true,
     this.startsAt,
@@ -252,8 +270,17 @@ class BannerModel extends Equatable implements FirestoreModel {
     return BannerModel(
       bannerId: bannerId,
       imageUrl: map['imageUrl'] as String? ?? '',
+      mediaUrl: map['mediaUrl'] as String?,
+      mediaType: map['mediaType'] as String? ?? 'image',
       title: map['title'] as String?,
+      subtitle: map['subtitle'] as String?,
       deepLink: map['deepLink'] as String?,
+      textAnimation: map['textAnimation'] as String? ?? 'fade',
+      transitionStyle: map['transitionStyle'] as String? ?? 'fade',
+      colorPreset: map['colorPreset'] as String? ?? 'navy',
+      textColor: map['textColor'] as String? ?? '#FFFFFF',
+      overlayOpacity: (map['overlayOpacity'] as num?)?.toDouble() ?? 0.35,
+      durationSeconds: map['durationSeconds'] as int? ?? 6,
       order: map['order'] as int? ?? 0,
       isActive: map['isActive'] as bool? ?? true,
       startsAt: FirestoreConvert.dateTimeOrNull(map['startsAt']),
@@ -264,16 +291,23 @@ class BannerModel extends Equatable implements FirestoreModel {
   @override
   Map<String, dynamic> toMap() => {
         'imageUrl': imageUrl,
+        'mediaUrl': mediaUrl,
+        'mediaType': mediaType,
         'title': title,
+        'subtitle': subtitle,
         'deepLink': deepLink,
+        'textAnimation': textAnimation,
+        'transitionStyle': transitionStyle,
+        'colorPreset': colorPreset,
+        'textColor': textColor,
+        'overlayOpacity': overlayOpacity,
+        'durationSeconds': durationSeconds,
         'order': order,
         'isActive': isActive,
         'startsAt': startsAt == null ? null : FirestoreConvert.toTimestamp(startsAt!),
         'endsAt': endsAt == null ? null : FirestoreConvert.toTimestamp(endsAt!),
       };
 
-  /// Whether this banner should currently display, honoring optional
-  /// scheduling windows.
   bool get isCurrentlyActive {
     if (!isActive) return false;
     final now = DateTime.now();
@@ -286,7 +320,11 @@ class BannerModel extends Equatable implements FirestoreModel {
   String get id => bannerId;
 
   @override
-  List<Object?> get props => [bannerId, imageUrl, isActive, order];
+  List<Object?> get props => [
+        bannerId, imageUrl, mediaUrl, mediaType, title, subtitle,
+        textAnimation, transitionStyle, colorPreset, textColor,
+        overlayOpacity, durationSeconds, isActive, order,
+      ];
 }
 
 /// `settings/app_config` — a singleton document for global app-level

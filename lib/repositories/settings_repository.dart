@@ -74,8 +74,8 @@ class BannerRepository {
         'deepLink': row['deep_link'],
         'order': row['display_order'],
         'isActive': row['is_active'],
-        'startsAt': row['starts_at'],
-        'endsAt': row['ends_at'],
+        'startsAt': row['starts_at'] == null ? null : DateTime.tryParse(row['starts_at'] as String),
+        'endsAt': row['ends_at'] == null ? null : DateTime.tryParse(row['ends_at'] as String),
       }, row['banner_id'] as String);
 
   Future<void> saveBanner(BannerModel banner, {BannerModel? previous}) async {

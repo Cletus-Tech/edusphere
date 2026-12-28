@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../core/enums/content_type.dart';
+import '../../../models/app_settings_models.dart';
 import '../../../models/exam_model.dart';
 import '../../../models/exam_session_model.dart';
 import '../../../repositories/learning_repository.dart';
+import '../../../repositories/settings_repository.dart';
 import '../../../shared/widgets/custom_card.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
@@ -19,9 +21,24 @@ class CbtLiveTrackerScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Live CBT Tracker')),
-      body: StreamBuilder<List<ExamSessionModel>>(
-        stream: ExamSessionRepository().watchActiveSessionsForAdmin(),
-        builder: (context, sessionSnapshot) {
+      body: StreamBuilder<CbtSettingsModel>(
+        stream: AppSettingsRepository().watchCbtSettings(),
+        builder: (context, settingsSnapshot) {
+          if (settingsSnapshot.connectionState == ConnectionState.waiting) {
+            return const LoadingView();
+          }
+          if (settingsSnapshot.hasError) {
+            return const ErrorView(message: 'Could not load Gigatic CBT settings.');
+          }
+          if (!(settingsSnapshot.data?.gigaticCbtEnabled ?? false)) {
+            return const EmptyView(
+              message: 'Gigatic CBT is currently disabled by the administrator.',
+              icon: Icons.lock_outline_rounded,
+            );
+          }
+          return StreamBuilder<List<ExamSessionModel>>(
+            stream: ExamSessionRepository().watchActiveSessionsForAdmin(),
+            builder: (context, sessionSnapshot) {
           if (sessionSnapshot.connectionState == ConnectionState.waiting) {
             return const LoadingView();
           }
@@ -84,6 +101,8 @@ class CbtLiveTrackerScreen extends StatelessWidget {
                     ),
                 ],
               );
+            },
+          );
             },
           );
         },

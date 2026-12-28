@@ -134,6 +134,7 @@ class _UserManagementSheet extends StatefulWidget {
 class _UserManagementSheetState extends State<_UserManagementSheet> {
   late Set<UserRole> _selectedRoles = {...widget.user.roles};
   bool _saving = false;
+  late bool _isPremium = widget.user.isPremium;
 
   // Best-effort: the signed-in admin's own roles aren't passed in, but
   // whoever can reach this screen came through the admin dashboard's
@@ -189,6 +190,14 @@ class _UserManagementSheetState extends State<_UserManagementSheet> {
                   );
                 }).toList(),
               ),
+              const SizedBox(height: 12),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Premium membership'),
+                subtitle: const Text('Allows this account to download materials when downloads are enabled by the content admin.'),
+                value: _isPremium,
+                onChanged: canEscalate ? (value) => setState(() => _isPremium = value) : null,
+              ),
               const SizedBox(height: 20),
               Row(
                 children: [
@@ -223,15 +232,20 @@ class _UserManagementSheetState extends State<_UserManagementSheet> {
       return;
     }
     setState(() => _saving = true);
-    final result = await UserRepository().replaceRoles(widget.user, _selectedRoles);
+    final roleResult = await UserRepository().replaceRoles(widget.user, _selectedRoles);
+    if (roleResult.isFailure) {
+      if (context.mounted) AppSnackbar.error(context, 'Could not update roles.');
+      return;
+    }
+    final premiumResult = await UserRepository().setPremium(widget.user, _isPremium);
     if (!context.mounted) return;
     setState(() => _saving = false);
-    if (result.isFailure) {
-      AppSnackbar.error(context, 'Could not update roles.');
+    if (premiumResult.isFailure) {
+      AppSnackbar.error(context, 'Roles were saved, but premium status could not be updated.');
       return;
     }
     Navigator.of(context).pop();
-    AppSnackbar.success(context, 'Roles updated.');
+    AppSnackbar.success(context, 'User access settings updated.');
   }
 
   Future<void> _toggleSuspend(BuildContext context) async {

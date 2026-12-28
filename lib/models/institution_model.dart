@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
 import '../core/enums/institution_type.dart';
 import 'firestore_model.dart';
@@ -60,7 +59,7 @@ class InstitutionModel extends Equatable implements FirestoreModel {
         'isActive': isActive,
         'enabledFeatures': enabledFeatures,
         'metadata': metadata,
-        'createdAt': Timestamp.fromDate(createdAt),
+        'createdAt': createdAt,
       };
 
   @override

@@ -279,9 +279,9 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
         final missingFor = DateTime.now().difference(_missingSince!);
         _notifyReady(false);
         if (mounted) setState(() {});
-        // Require multiple consecutive checks over a sustained interval.
+        // Require two consecutive clear-frame checks before enforcing.
         // A single dark/blurred frame is never enough to flag a candidate.
-        if (_missingSamples >= 3 && missingFor >= const Duration(seconds: 4)) {
+        if (_missingSamples >= 2 && missingFor >= const Duration(milliseconds: 1500)) {
           await _reportFaceAbsence(missingFor);
         }
       } else {

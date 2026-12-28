@@ -138,8 +138,8 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Enable Gigatic CBT'),
                 subtitle: const Text(
-                  'Master switch for the advanced CBT experience across all CBT sections. '
-                  'When off, students continue using the standard CBT.',
+                  'Master switch for Gigatic CBT tools. When off, the standard CBT '
+                  'remains available and live monitoring is disabled.',
                 ),
                 value: _gigaticCbtEnabled,
                 onChanged: (v) => setState(() => _gigaticCbtEnabled = v),

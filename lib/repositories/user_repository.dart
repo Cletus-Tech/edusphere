@@ -43,6 +43,9 @@ class UserRepository {
         'institutionType': row['institution_type'],
         'semesterId': row['semester_id'],
         'programme': row['programme'],
+        'educationStage': row['education_stage'],
+        'examTrack': row['exam_track'],
+        'isPremium': row['is_premium'],
         'preferences': row['preferences'],
         'notificationSettings': row['notification_settings'],
         'isVerified': row['is_verified'],
@@ -66,6 +69,9 @@ class UserRepository {
         'institution_type': user.institutionType,
         'semester_id': user.semesterId,
         'programme': user.programme,
+        'education_stage': user.educationStage,
+        'exam_track': user.examTrack,
+        'is_premium': user.isPremium,
         'preferences': user.preferences,
         'notification_settings': user.notificationSettings,
         'is_verified': user.isVerified,
@@ -142,6 +148,18 @@ class UserRepository {
         'notification_settings': notificationSettings,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', uid);
+      return const Result.success(null);
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
+  Future<Result<void>> setPremium(UserModel user, bool enabled) async {
+    try {
+      await _client.from('profiles').update({
+        'is_premium': enabled,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', user.uid);
       return const Result.success(null);
     } catch (e) {
       return resultFailureFrom(e);

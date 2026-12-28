@@ -51,8 +51,13 @@ Deno.serve(async (request: Request) => {
 
     const session = sessionRow.data as Record<string, unknown>;
     const isCandidate = sessionRow.owner_id === userId && session.userId === userId;
-    const { data: profile } = await adminClient.from("profiles").select("role").eq("id", userId).maybeSingle();
-    const isAdmin = ["admin", "super_admin"].includes(String(profile?.role ?? ""));
+    const { data: profile } = await adminClient.from("profiles").select("role, roles").eq("id", userId).maybeSingle();
+    const profileRoles = new Set([
+      profile?.role ?? "",
+      ...(Array.isArray(profile?.roles) ? profile.roles : []),
+    ]);
+    const isAdmin = ["super_admin", "admin", "moderator", "institution_admin"]
+      .some((role) => profileRoles.has(role));
     if (!isCandidate && !isAdmin) return json({ error: "You are not authorised to access this exam session." }, 403);
 
     if (action === "report_face_absence") {

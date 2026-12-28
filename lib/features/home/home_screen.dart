@@ -145,6 +145,9 @@ class HomeScreen extends StatelessWidget {
     final textColor = Theme.of(context).textTheme.headlineLarge?.color ??
         AppColors.textPrimary;
     final user = AuthService().currentUser;
+    final newsAudience = isAdmin
+        ? null
+        : (educationStage == 'university' ? 'tertiary' : educationStage);
     final firstName = (user?.displayName?.split(' ').first.isNotEmpty ?? false)
         ? user!.displayName!.split(' ').first
         : 'there';
@@ -179,22 +182,18 @@ class HomeScreen extends StatelessWidget {
               onActionTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => EducationUpdatesScreen(
-                    audience: isAdmin
-                        ? null
-                        : (educationStage == 'university'
-                            ? 'tertiary'
-                            : educationStage),
+                    audience: newsAudience,
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 10),
             EducationUpdatesPreview(
-              audience: isAdmin ? null : educationStage,
+              audience: newsAudience,
               onSeeAll: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => EducationUpdatesScreen(
-                    audience: isAdmin ? null : educationStage,
+                    audience: newsAudience,
                   ),
                 ),
               ),

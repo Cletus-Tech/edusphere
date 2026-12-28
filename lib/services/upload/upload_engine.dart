@@ -125,13 +125,11 @@ class UploadEngine {
   }
 
   void resume(String taskId) {
-    {
-      // Resume a paused queued task.
-      if (_tasks[taskId]?.status == UploadStatus.paused) {
-        _update(taskId, (t) => t.copyWith(status: UploadStatus.queued));
-      }
-      unawaited(_processQueue());
+    // Resume a paused queued task.
+    if (_tasks[taskId]?.status == UploadStatus.paused) {
+      _update(taskId, (t) => t.copyWith(status: UploadStatus.queued));
     }
+    unawaited(_processQueue());
   }
 
   Future<void> cancel(String taskId) async {

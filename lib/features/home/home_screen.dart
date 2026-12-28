@@ -294,14 +294,12 @@ class _BillboardCarousel extends StatefulWidget {
 }
 
 class _BillboardCarouselState extends State<_BillboardCarousel> {
-  late final PageController _pageController;
   Timer? _rotationTimer;
   int _index = 0;
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController();
     _scheduleRotation();
   }
 
@@ -311,7 +309,6 @@ class _BillboardCarouselState extends State<_BillboardCarousel> {
     if (oldWidget.banners.map((b) => b.bannerId).join('|') !=
         widget.banners.map((b) => b.bannerId).join('|')) {
       _index = 0;
-      if (_pageController.hasClients) _pageController.jumpToPage(0);
     }
     _scheduleRotation();
   }
@@ -321,14 +318,8 @@ class _BillboardCarouselState extends State<_BillboardCarousel> {
     if (widget.banners.length < 2) return;
     final seconds = widget.banners[_index.clamp(0, widget.banners.length - 1)].durationSeconds;
     _rotationTimer = Timer(Duration(seconds: seconds), () {
-      if (!mounted || !_pageController.hasClients) return;
-      final next = (_index + 1) % widget.banners.length;
-      _pageController.animateToPage(
-        next,
-        duration: const Duration(milliseconds: 650),
-        curve: Curves.easeInOutCubic,
-      );
-      setState(() => _index = next);
+      if (!mounted) return;
+      setState(() => _index = (_index + 1) % widget.banners.length);
       _scheduleRotation();
     });
   }
@@ -336,27 +327,42 @@ class _BillboardCarouselState extends State<_BillboardCarousel> {
   @override
   void dispose() {
     _rotationTimer?.cancel();
-    _pageController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final banner = widget.banners[_index.clamp(0, widget.banners.length - 1)];
     return Column(children: [
       SizedBox(
         height: 204,
+        width: double.infinity,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: PageView.builder(
-            controller: _pageController,
-            itemCount: widget.banners.length,
-            onPageChanged: (index) {
-              setState(() => _index = index);
-              _scheduleRotation();
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 750),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) {
+              switch (banner.transitionStyle) {
+                case 'slide':
+                  return SlideTransition(
+                    position: Tween<Offset>(begin: const Offset(.18, 0), end: Offset.zero)
+                        .animate(animation),
+                    child: FadeTransition(opacity: animation, child: child),
+                  );
+                case 'scale':
+                  return ScaleTransition(
+                    scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+                    child: FadeTransition(opacity: animation, child: child),
+                  );
+                default:
+                  return FadeTransition(opacity: animation, child: child);
+              }
             },
-            itemBuilder: (context, index) => _BillboardSlide(
-              key: ValueKey(widget.banners[index].bannerId),
-              banner: widget.banners[index],
+            child: _BillboardSlide(
+              key: ValueKey(banner.bannerId),
+              banner: banner,
               onLearnMore: widget.onLearnMore,
             ),
           ),
@@ -366,14 +372,20 @@ class _BillboardCarouselState extends State<_BillboardCarousel> {
         const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(widget.banners.length, (i) => AnimatedContainer(
-            duration: const Duration(milliseconds: 250),
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            width: i == _index ? 22 : 7,
-            height: 7,
-            decoration: BoxDecoration(
-              color: i == _index ? AppColors.primaryBlue : Colors.grey.withOpacity(0.5),
-              borderRadius: BorderRadius.circular(10),
+          children: List.generate(widget.banners.length, (i) => GestureDetector(
+            onTap: () {
+              setState(() => _index = i);
+              _scheduleRotation();
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              width: i == _index ? 22 : 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: i == _index ? AppColors.primaryBlue : Colors.grey.withOpacity(0.5),
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
           )),
         ),

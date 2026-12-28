@@ -178,7 +178,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     });
 
     if (result.isFailure) {
-      AppSnackbar.error(context, 'Could not publish your post. Please try again.');
+      AppSnackbar.error(context, 'Could not publish your post: ${result is Failure ? result.message : 'Please try again.'}');
       return;
     }
 

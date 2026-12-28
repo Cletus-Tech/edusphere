@@ -35,12 +35,16 @@ class AuthService {
         final stage = preferences.getString('lenora_pending_education_stage');
         if (stage != null) {
           final exam = preferences.getString('lenora_pending_exam_track');
-          await Supabase.instance.client.from('profiles').update({
-            'education_stage': stage,
-            'exam_track': exam,
-          }).eq('id', session.user.id);
-          await preferences.remove('lenora_pending_education_stage');
-          await preferences.remove('lenora_pending_exam_track');
+          try {
+            await Supabase.instance.client.from('profiles').update({
+              'education_stage': stage,
+              'exam_track': exam,
+            }).eq('id', session.user.id);
+            await preferences.remove('lenora_pending_education_stage');
+            await preferences.remove('lenora_pending_exam_track');
+          } catch (_) {
+            // Do not block authentication if the profile update must be retried.
+          }
         }
         return LenoraAuthUser(session.user);
       });

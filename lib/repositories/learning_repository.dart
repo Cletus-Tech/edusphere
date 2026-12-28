@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/storage_paths.dart';
 import '../core/enums/audit_action_type.dart';
@@ -315,7 +314,7 @@ class ExamRepository extends BaseRepository<ExamModel> {
   }) {
     return streamCollection(
       query: (q) {
-        Query<Map<String, dynamic>> filtered = q.where('type', isEqualTo: typeId).where('isActive', isEqualTo: true);
+        SupabaseCollectionQuery filtered = q.where('type', isEqualTo: typeId).where('isActive', isEqualTo: true);
         if (year != null) filtered = filtered.where('year', isEqualTo: year);
         if (paper != null) filtered = filtered.where('paper', isEqualTo: paper);
         if (subjectIds != null && subjectIds.isNotEmpty) {

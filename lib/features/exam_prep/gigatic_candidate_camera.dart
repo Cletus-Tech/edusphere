@@ -268,6 +268,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
         _missingSince ??= DateTime.now();
         _missingSamples += 1;
         final missingFor = DateTime.now().difference(_missingSince!);
+        _notifyReady(false);
         if (mounted) setState(() {});
         // Require multiple consecutive checks over a sustained interval.
         // A single dark/blurred frame is never enough to flag a candidate.

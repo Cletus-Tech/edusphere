@@ -230,6 +230,7 @@ Deno.serve(async (request: Request) => {
         canPublish: isCandidate,
         canSubscribe: isAdmin,
         canPublishData: false,
+        ...(isCandidate ? { canPublishSources: [TrackSource.CAMERA] } : {}),
       });
       return json({ url: livekitUrl, token: await token.toJwt(), room_name: roomName, role: isAdmin ? "admin" : "candidate" });
     }

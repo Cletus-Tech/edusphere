@@ -153,13 +153,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
           height: 620,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(14),
-            child: PdfViewer.uri(
-              Uri.parse(url),
-              params: const PdfViewerParams(
-                margin: 12,
-                backgroundColor: Color(0xFF202A3B),
-              ),
-            ),
+            child: PdfViewer.uri(Uri.parse(url)),
           ),
         );
       case LearningMaterialType.video:

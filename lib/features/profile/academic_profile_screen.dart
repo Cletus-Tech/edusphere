@@ -41,6 +41,8 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
   bool _loading = true;
   bool _saving = false;
 
+  String? _educationStage;
+  String? _examTrack;
   InstitutionType? _institutionType;
   String? _institutionId;
   String? _facultyId;
@@ -69,6 +71,8 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
     };
     setState(() {
       _user = user;
+      _educationStage = user?.educationStage;
+      _examTrack = user?.examTrack;
       _institutionType =
           user?.institutionType != null ? InstitutionType.fromId(user!.institutionType!) : null;
       _institutionId = user?.institutionId;
@@ -108,6 +112,9 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
       institutionType: _institutionType?.id,
       semesterId: _semesterId,
       programme: _programmeController.text.trim().isEmpty ? null : _programmeController.text.trim(),
+      educationStage: _educationStage,
+      examTrack: _examTrack,
+      isPremium: user.isPremium,
       preferences: user.preferences,
       notificationSettings: user.notificationSettings,
       isVerified: user.isVerified,
@@ -146,7 +153,57 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  Text('Institution Type', style: AppTextStyles.bodySmall(bodyColor)),
+                  Text('Education Pathway', style: AppTextStyles.bodySmall(bodyColor)),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    value: _educationStage,
+                    isExpanded: true,
+                    hint: const Text('Choose pre-varsity or university'),
+                    decoration: const InputDecoration(
+                      helperText: 'Pre-varsity is for learners preparing for entry into higher education. University is for students already enrolled in a tertiary institution.',
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'prevarsity', child: Text('Pre-varsity')),
+                      DropdownMenuItem(value: 'university', child: Text('University')),
+                    ],
+                    onChanged: (value) => setState(() {
+                      _educationStage = value;
+                      if (value == 'prevarsity') {
+                        _examTrack ??= 'JAMB';
+                        _institutionType = null;
+                        _institutionId = null;
+                        _facultyId = null;
+                        _departmentId = null;
+                        _levelId = null;
+                        _semesterId = null;
+                      } else {
+                        _examTrack = null;
+                      }
+                    }),
+                  ),
+                  if (_educationStage == 'prevarsity') ...[
+                    const SizedBox(height: 16),
+                    Text('Main Examination', style: AppTextStyles.bodySmall(bodyColor)),
+                    const SizedBox(height: 6),
+                    DropdownButtonFormField<String>(
+                      value: _examTrack,
+                      isExpanded: true,
+                      hint: const Text('Choose examination'),
+                      items: const [
+                        DropdownMenuItem(value: 'WAEC', child: Text('WAEC')),
+                        DropdownMenuItem(value: 'NECO', child: Text('NECO')),
+                        DropdownMenuItem(value: 'JAMB', child: Text('JAMB / UTME')),
+                        DropdownMenuItem(value: 'NABTEB', child: Text('NABTEB')),
+                        DropdownMenuItem(value: 'IJMB', child: Text('IJMB')),
+                        DropdownMenuItem(value: 'JUPEB', child: Text('JUPEB')),
+                        DropdownMenuItem(value: 'POST_UTME', child: Text('Post-UTME')),
+                      ],
+                      onChanged: (value) => setState(() => _examTrack = value),
+                    ),
+                  ],
+                  if (_educationStage == 'university' || _educationStage == null) ...[
+                    const SizedBox(height: 20),
+                    Text('Institution Type', style: AppTextStyles.bodySmall(bodyColor)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<InstitutionType>(
                     value: _institutionType,
@@ -166,7 +223,7 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  if (_institutionType != null) ...[
+                  if (_educationStage != 'prevarsity' && _institutionType != null) ...[
                     Text('Institution', style: AppTextStyles.bodySmall(bodyColor)),
                     const SizedBox(height: 6),
                     StreamBuilder<List<InstitutionModel>>(
@@ -296,12 +353,14 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
                     const SizedBox(height: 16),
                   ],
 
-                  Text('Programme (optional)', style: AppTextStyles.bodySmall(bodyColor)),
+                  if (_educationStage == 'university' || _educationStage == null) ...[
+                    Text('Programme (optional)', style: AppTextStyles.bodySmall(bodyColor)),
                   const SizedBox(height: 6),
-                  AppTextField(
-                    controller: _programmeController,
-                    hintText: 'e.g. B.Eng, HND, ND',
-                  ),
+                    AppTextField(
+                      controller: _programmeController,
+                      hintText: 'e.g. B.Eng, HND, ND',
+                    ),
+                  ],
                   const SizedBox(height: 28),
 
                   PrimaryButton(

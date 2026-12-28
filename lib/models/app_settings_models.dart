@@ -89,6 +89,13 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
   final String? secondaryColorHex;
   final String? accentColorHex;
   final List<String> announcementBannerIds;
+  final bool brandDisplayEnabled;
+  final String brandDisplayTitle;
+  final String brandDisplaySubtitle;
+  final String? brandDisplayImageUrl;
+  final String brandDisplayBackgroundHex;
+  final String brandDisplayTextColorHex;
+  final String brandDisplayAnimation;
 
   const BrandingSettingsModel({
     this.appTitle = 'Lenora',
@@ -99,6 +106,13 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
     this.secondaryColorHex,
     this.accentColorHex,
     this.announcementBannerIds = const [],
+    this.brandDisplayEnabled = false,
+    this.brandDisplayTitle = '',
+    this.brandDisplaySubtitle = '',
+    this.brandDisplayImageUrl,
+    this.brandDisplayBackgroundHex = '#102747',
+    this.brandDisplayTextColorHex = '#FFFFFF',
+    this.brandDisplayAnimation = 'fade',
   });
 
   factory BrandingSettingsModel.fromMap(Map<String, dynamic> map) {
@@ -111,6 +125,13 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
       secondaryColorHex: map['secondaryColorHex'] as String?,
       accentColorHex: map['accentColorHex'] as String?,
       announcementBannerIds: FirestoreConvert.stringList(map['announcementBannerIds']),
+      brandDisplayEnabled: map['brandDisplayEnabled'] as bool? ?? false,
+      brandDisplayTitle: map['brandDisplayTitle'] as String? ?? '',
+      brandDisplaySubtitle: map['brandDisplaySubtitle'] as String? ?? '',
+      brandDisplayImageUrl: map['brandDisplayImageUrl'] as String?,
+      brandDisplayBackgroundHex: map['brandDisplayBackgroundHex'] as String? ?? '#102747',
+      brandDisplayTextColorHex: map['brandDisplayTextColorHex'] as String? ?? '#FFFFFF',
+      brandDisplayAnimation: map['brandDisplayAnimation'] as String? ?? 'fade',
     );
   }
 
@@ -124,13 +145,24 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
         'secondaryColorHex': secondaryColorHex,
         'accentColorHex': accentColorHex,
         'announcementBannerIds': announcementBannerIds,
+        'brandDisplayEnabled': brandDisplayEnabled,
+        'brandDisplayTitle': brandDisplayTitle,
+        'brandDisplaySubtitle': brandDisplaySubtitle,
+        'brandDisplayImageUrl': brandDisplayImageUrl,
+        'brandDisplayBackgroundHex': brandDisplayBackgroundHex,
+        'brandDisplayTextColorHex': brandDisplayTextColorHex,
+        'brandDisplayAnimation': brandDisplayAnimation,
       };
 
   @override
   String get id => 'branding';
 
   @override
-  List<Object?> get props => [appTitle, tagline, primaryColorHex];
+  List<Object?> get props => [
+    appTitle, tagline, logoUrl, brandDisplayEnabled, brandDisplayTitle,
+    brandDisplaySubtitle, brandDisplayImageUrl, brandDisplayBackgroundHex,
+    brandDisplayTextColorHex, brandDisplayAnimation,
+  ];
 }
 
 /// `settings/dashboard` — a singleton document driving the entire home

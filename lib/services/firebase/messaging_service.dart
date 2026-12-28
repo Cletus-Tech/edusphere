@@ -212,6 +212,10 @@ class MessagingService {
   }
 
   void _openMessageTarget(RemoteMessage message) {
+    final notificationId = message.data['notification_id']?.toString();
+    if (notificationId != null && notificationId.isNotEmpty) {
+      unawaited(_markNotificationRead(notificationId));
+    }
     final destination = message.data['href']?.toString();
     final navigator = rootNavigatorKey.currentState;
     if (navigator == null) return;
@@ -220,6 +224,20 @@ class MessagingService {
       return;
     }
     _openNotifications();
+  }
+
+  Future<void> _markNotificationRead(String notificationId) async {
+    final uid = Supabase.instance.client.auth.currentUser?.id;
+    if (uid == null) return;
+    try {
+      await Supabase.instance.client
+          .from('lenora_notifications')
+          .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+          .eq('id', notificationId)
+          .eq('user_id', uid);
+    } catch (error) {
+      if (kDebugMode) debugPrint('Could not mark opened push notification as read: $error');
+    }
   }
 
   void _openNotifications() {

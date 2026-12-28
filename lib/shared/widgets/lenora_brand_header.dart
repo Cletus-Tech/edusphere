@@ -211,7 +211,18 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
     _motion = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2600),
-    )..repeat(reverse: true);
+    )..repeat(reverse: widget.animation != 'marquee');
+  }
+
+  @override
+  void didUpdateWidget(covariant _BrandDisplayPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation) {
+      _motion
+        ..stop()
+        ..value = 0
+        ..repeat(reverse: widget.animation != 'marquee');
+    }
   }
 
   @override
@@ -241,7 +252,9 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
         builder: (context, child) {
           final t = _motion.value;
           final offset = switch (widget.animation) {
-            'marquee' => Offset(-.42 + .84 * t, 0),
+            // A true ticker: travel in one direction, leave the clipped
+            // display, then restart from the opposite edge.
+            'marquee' => Offset(1 - (2 * t), 0),
             'bounce' => Offset(0, -.10 * (1 - (2 * t - 1).abs())),
             'slide' => Offset(-.12 + .24 * t, 0),
             _ => Offset.zero,
@@ -250,20 +263,27 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
           final opacity = widget.animation == 'fade' ? .68 + (.32 * t) : 1.0;
           final angle = widget.animation == 'sway' ? -.018 + (.036 * t) : 0.0;
           return ClipRect(
-            child: Center(
-              child: Transform.translate(
-                offset: Offset(offset.dx * 120, offset.dy * 45),
-                child: Transform.rotate(
-                  angle: angle,
-                  child: Transform.scale(
-                    scale: scale,
-                    child: Opacity(
-                      opacity: opacity,
-                      child: child,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final horizontalTravel = widget.animation == 'marquee'
+                    ? constraints.maxWidth
+                    : offset.dx * 120;
+                return Center(
+                  child: Transform.translate(
+                    offset: Offset(horizontalTravel, offset.dy * 45),
+                    child: Transform.rotate(
+                      angle: angle,
+                      child: Transform.scale(
+                        scale: scale,
+                        child: Opacity(
+                          opacity: opacity,
+                          child: child,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           );
         },

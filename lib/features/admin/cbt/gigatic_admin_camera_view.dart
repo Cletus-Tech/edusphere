@@ -36,7 +36,7 @@ class _GigaticAdminCameraViewState extends State<GigaticAdminCameraView> {
         final participants = room.remoteParticipants.values;
         VideoTrack? found;
         for (final participant in participants) {
-          for (final publication in participant.videoTracks.values) {
+          for (final publication in participant.videoTrackPublications.values) {
             if (publication.track is VideoTrack) {
               found = publication.track as VideoTrack;
               break;

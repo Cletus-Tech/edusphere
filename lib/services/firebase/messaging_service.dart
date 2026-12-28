@@ -1,31 +1,162 @@
+import 'dart:async';
+
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Push notification setup. Kept minimal for Stage 1 — wires up
-/// permission requests and the device token, ready for feature modules
-/// (course reminders, community replies, exam alerts) to hook into
-/// later without touching this file's structure.
+import '../../app.dart';
+import '../../features/home/notifications_screen.dart';
+
+/// Firebase Cloud Messaging is only the delivery transport. Notification
+/// history, read state and user identity remain in Supabase.
 class MessagingService {
+  MessagingService._();
+  static final MessagingService instance = MessagingService._();
+
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
+  StreamSubscription<AuthState>? _authSubscription;
+  StreamSubscription<String>? _tokenSubscription;
+  String? _registeredUid;
+  String? _lastToken;
+  bool _initialized = false;
 
-  /// Callback invoked whenever a push arrives while the app is in the
-  /// foreground. Feature modules register a handler here (e.g. to show
-  /// an in-app banner) instead of this service owning any UI.
-  void Function(RemoteMessage message)? onForegroundMessage;
+  Future<void> initialize() async {
+    if (_initialized) return;
+    _initialized = true;
 
-  Future<NotificationSettings> initialize() async {
-    final settings = await _messaging.requestPermission(
+    await _messaging.setForegroundNotificationPresentationOptions(
       alert: true,
       badge: true,
       sound: true,
     );
 
     FirebaseMessaging.onMessage.listen((message) {
-      onForegroundMessage?.call(message);
+      final title = message.notification?.title ?? 'Lenora update';
+      final body = message.notification?.body ?? '';
+      rootScaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(body.isEmpty ? title : '$title: $body'),
+          action: SnackBarAction(
+            label: 'VIEW',
+            onPressed: _openNotifications,
+          ),
+        ),
+      );
     });
 
-    return settings;
+    FirebaseMessaging.onMessageOpenedApp.listen((_) => _openNotifications());
+
+    _tokenSubscription = _messaging.onTokenRefresh.listen((token) async {
+      _lastToken = token;
+      final uid = Supabase.instance.client.auth.currentUser?.id;
+      if (uid != null) await _saveToken(uid, token);
+    });
+
+    _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) async {
+      final nextUid = state.session?.user.id;
+      if (nextUid == null) {
+        await _removeCurrentRegistration();
+        return;
+      }
+      if (_registeredUid != null && _registeredUid != nextUid) {
+        await _removeCurrentRegistration();
+      }
+      await _registerIfAlreadyAllowed(nextUid);
+    });
+
+    final initialMessage = await _messaging.getInitialMessage();
+    if (initialMessage != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openNotifications());
+    }
+    final uid = Supabase.instance.client.auth.currentUser?.id;
+    if (uid != null) await _registerIfAlreadyAllowed(uid);
   }
 
-  Future<String?> getToken() => _messaging.getToken();
-}
+  /// Requests permission only when the user explicitly enables push in settings.
+  Future<bool> enablePushNotifications() async {
+    if (kIsWeb || defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.linux ||
+        defaultTargetPlatform == TargetPlatform.macOS) {
+      return false;
+    }
+    final settings = await _messaging.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+    final allowed = settings.authorizationStatus == AuthorizationStatus.authorized ||
+        settings.authorizationStatus == AuthorizationStatus.provisional;
+    if (!allowed) return false;
+    final uid = Supabase.instance.client.auth.currentUser?.id;
+    if (uid == null) return false;
+    final token = await _messaging.getToken();
+    if (token == null || token.isEmpty) return false;
+    await _saveToken(uid, token);
+    return true;
+  }
 
+  Future<void> disablePushNotifications() => _removeCurrentRegistration();
+
+  Future<void> _registerIfAlreadyAllowed(String uid) async {
+    if (kIsWeb) return;
+    final settings = await _messaging.getNotificationSettings();
+    final allowed = settings.authorizationStatus == AuthorizationStatus.authorized ||
+        settings.authorizationStatus == AuthorizationStatus.provisional;
+    if (!allowed) return;
+    final token = await _messaging.getToken();
+    if (token != null && token.isNotEmpty) await _saveToken(uid, token);
+  }
+
+  Future<void> _saveToken(String uid, String token) async {
+    if (kIsWeb) return;
+    final platform = switch (defaultTargetPlatform) {
+      TargetPlatform.android => 'android',
+      TargetPlatform.iOS => 'ios',
+      _ => null,
+    };
+    if (platform == null) return;
+    final now = DateTime.now().toUtc().toIso8601String();
+    await Supabase.instance.client.from('lenora_device_tokens').upsert({
+      'user_id': uid,
+      'token': token,
+      'platform': platform,
+      'updated_at': now,
+      'last_seen_at': now,
+    }, onConflict: 'token');
+    _registeredUid = uid;
+    _lastToken = token;
+  }
+
+  Future<void> _removeCurrentRegistration() async {
+    final uid = _registeredUid;
+    final token = _lastToken;
+    if (uid != null && token != null) {
+      try {
+        await Supabase.instance.client
+            .from('lenora_device_tokens')
+            .delete()
+            .eq('user_id', uid)
+            .eq('token', token);
+      } catch (error) {
+        if (kDebugMode) debugPrint('Could not unregister Lenora push token: $error');
+      }
+    }
+    _registeredUid = null;
+    _lastToken = null;
+  }
+
+  void _openNotifications() {
+    final navigator = rootNavigatorKey.currentState;
+    if (navigator == null) return;
+    navigator.push(
+      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+    );
+  }
+
+  Future<void> dispose() async {
+    await _authSubscription?.cancel();
+    await _tokenSubscription?.cancel();
+    _initialized = false;
+  }
+}

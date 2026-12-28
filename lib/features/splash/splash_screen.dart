@@ -20,6 +20,7 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _controller;
   late final Animation<double> _logoScale;
   late final Animation<double> _fadeIn;
+  late final AnimationController _illustrationController;
 
   @override
   void initState() {
@@ -33,6 +34,10 @@ class _SplashScreenState extends State<SplashScreen>
     );
     _fadeIn = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
     _controller.forward();
+    _illustrationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3200),
+    )..repeat(reverse: true);
 
     Future.delayed(AppConstants.splashDuration, () async {
       if (!mounted) return;
@@ -54,6 +59,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void dispose() {
     _controller.dispose();
+    _illustrationController.dispose();
     super.dispose();
   }
 
@@ -78,7 +84,19 @@ class _SplashScreenState extends State<SplashScreen>
                 opacity: _fadeIn,
                 child: ScaleTransition(
                   scale: _logoScale,
-                  child: Column(
+                  child: AnimatedBuilder(
+                    animation: _illustrationController,
+                    builder: (context, child) {
+                      final t = _illustrationController.value;
+                      return Transform.translate(
+                        offset: Offset(0, -4 * (1 - (2 * t - 1).abs())),
+                        child: Transform.rotate(
+                          angle: -.012 + (.024 * t),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: Column(
                     children: [
                       StreamBuilder<BrandingSettingsModel>(
                         stream: BrandingService.instance.watch(),
@@ -108,6 +126,7 @@ class _SplashScreenState extends State<SplashScreen>
                         ),
                       ),
                     ],
+                  ),
                   ),
                 ),
               ),

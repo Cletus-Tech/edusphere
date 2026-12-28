@@ -30,8 +30,6 @@ class AuthService {
   Future<Result<LenoraAuthUser>> signInWithEmail({
     required String email,
     required String password,
-    required String educationStage,
-    String? examTrack,
   }) async {
     try {
       final response = await _auth.signInWithPassword(
@@ -44,10 +42,6 @@ class AuthService {
         return const Result.failure('Login failed. Please try again.');
       }
       AuditLogService.instance.logLogin(uid: user.id);
-      await Supabase.instance.client.from('profiles').update({
-        'education_stage': educationStage,
-        'exam_track': examTrack,
-      }).eq('id', user.id);
       return Result.success(LenoraAuthUser(user));
     } catch (e) {
       AuditLogService.instance.logFailedLogin(email: email.trim());
@@ -59,6 +53,8 @@ class AuthService {
     required String fullName,
     required String email,
     required String password,
+    required String educationStage,
+    String? examTrack,
   }) async {
     try {
       final response = await _auth.signUp(
@@ -78,6 +74,10 @@ class AuthService {
           'Your account was created. Check your email to confirm it, then sign in.',
         );
       }
+      await Supabase.instance.client.from('profiles').update({
+        'education_stage': educationStage,
+        'exam_track': examTrack,
+      }).eq('id', user.id);
       return Result.success(LenoraAuthUser(user));
     } catch (e) {
       return Result.failure(friendlyErrorMessage(e));

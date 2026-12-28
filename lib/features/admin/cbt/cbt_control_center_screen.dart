@@ -13,6 +13,7 @@ import '../exam_prep/exam_manager_screen.dart';
 import '../exam_prep/question_data_repair_screen.dart';
 import 'cbt_attempt_management_screen.dart';
 import 'cbt_live_tracker_screen.dart';
+import 'cbt_malpractice_incidents_screen.dart';
 import 'cbt_settings_screen.dart';
 
 /// Stage CBT-3 — "CBT Management" entry point inside the Admin
@@ -125,6 +126,29 @@ class CbtControlCenterScreen extends StatelessWidget {
                   MaterialPageRoute(
                     builder: (_) => enabled
                         ? const CbtLiveTrackerScreen()
+                        : const CbtSettingsScreen(),
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          StreamBuilder<CbtSettingsModel>(
+            stream: AppSettingsRepository().watchCbtSettings(),
+            builder: (context, snapshot) {
+              final enabled = snapshot.data?.gigaticCbtEnabled ?? false;
+              return _SectionTile(
+                icon: Icons.warning_amber_rounded,
+                accent: enabled ? AppColors.error : AppColors.textSecondary,
+                title: 'Malpractice Alerts',
+                description: enabled
+                    ? 'Review real-time face-visibility incidents and candidate explanations.'
+                    : 'Enable Gigatic CBT to receive proctoring incident alerts.',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => enabled
+                        ? const CbtMalpracticeIncidentsScreen()
                         : const CbtSettingsScreen(),
                   ),
                 ),

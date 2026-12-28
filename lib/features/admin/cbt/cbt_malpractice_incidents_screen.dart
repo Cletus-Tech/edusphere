@@ -1,0 +1,146 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Real-time administrator queue for candidate face-visibility incidents.
+/// The database RLS policies restrict this stream to admins and candidates
+/// can only read their own incident records.
+class CbtMalpracticeIncidentsScreen extends StatelessWidget {
+  const CbtMalpracticeIncidentsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final client = Supabase.instance.client;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Malpractice Alerts')),
+      body: StreamBuilder<List<Map<String, dynamic>>>(
+        stream: client
+            .from('lenora_cbt_malpractice_incidents')
+            .stream(primaryKey: ['id'])
+            .order('detected_at', ascending: false),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(child: Text('Could not load malpractice alerts.'));
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final incidents = snapshot.data!;
+          if (incidents.isEmpty) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('No malpractice incidents have been reported. New alerts will appear here in real time.'),
+              ),
+            );
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: incidents.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, index) => _IncidentCard(
+              incident: incidents[index],
+              client: client,
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _IncidentCard extends StatelessWidget {
+  final Map<String, dynamic> incident;
+  final SupabaseClient client;
+
+  const _IncidentCard({required this.incident, required this.client});
+
+  Future<void> _setStatus(BuildContext context, String status) async {
+    try {
+      await client.from('lenora_cbt_malpractice_incidents').update({
+        'status': status,
+        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
+        'reviewed_by': client.auth.currentUser?.id,
+      }).eq('id', incident['id'] as String);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Incident review updated.')),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not update this incident.')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final details = incident['details'] is Map
+        ? Map<String, dynamic>.from(incident['details'] as Map)
+        : <String, dynamic>{};
+    final explanation = (incident['candidate_explanation'] as String?)?.trim();
+    final status = incident['status'] as String? ?? 'pending_review';
+    final date = DateTime.tryParse(incident['detected_at']?.toString() ?? '')?.toLocal();
+    final candidate = incident['candidate_id']?.toString() ?? 'Unknown';
+    final candidateShort = candidate.length > 10 ? candidate.substring(0, 10) : candidate;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.warning_amber_rounded, color: Colors.deepOrange),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text('Face not detected', style: TextStyle(fontWeight: FontWeight.w700)),
+                ),
+                Chip(label: Text(status.replaceAll('_', ' '))),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text('Candidate: $candidateShort'),
+            Text('Exam: ${incident['exam_id'] ?? '—'}'),
+            Text('Session: ${incident['session_id'] ?? '—'}'),
+            Text('Detected: ${date?.toString() ?? 'Unknown time'}'),
+            Text('Evidence: ${details['face_count'] ?? 'not supplied'} face(s); ${details['detection_source'] ?? 'device detector'}'),
+            const SizedBox(height: 12),
+            Text(
+              explanation == null || explanation.isEmpty
+                  ? 'Candidate explanation: not yet submitted.'
+                  : 'Candidate explanation: $explanation',
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: status == 'under_review' ? null : () => _setStatus(context, 'under_review'),
+                  child: const Text('Review'),
+                ),
+                OutlinedButton(
+                  onPressed: status == 'cleared' ? null : () => _setStatus(context, 'cleared'),
+                  child: const Text('Clear'),
+                ),
+                FilledButton(
+                  onPressed: status == 'confirmed' ? null : () => _setStatus(context, 'confirmed'),
+                  child: const Text('Confirm'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'AI/camera alerts are evidence for review, not a final finding by themselves.',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

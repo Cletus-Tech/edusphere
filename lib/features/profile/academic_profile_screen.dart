@@ -44,6 +44,12 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
 
   String? _educationStage;
   String? _examTrack;
+  final Set<String> _examTracks = <String>{};
+  static const Map<String, String> _availableExams = {
+    'WAEC': 'WAEC', 'NECO': 'NECO', 'JAMB': 'JAMB / UTME',
+    'NABTEB': 'NABTEB', 'IJMB': 'IJMB', 'JUPEB': 'JUPEB',
+    'POST_UTME': 'Post-UTME',
+  };
   InstitutionType? _institutionType;
   String? _institutionId;
   String? _facultyId;
@@ -74,6 +80,13 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
       _user = user;
       _educationStage = user?.educationStage;
       _examTrack = user?.examTrack;
+      _examTracks
+        ..clear()
+        ..addAll(
+          (user?.preferences['examTracks'] as List?)
+                  ?.map((value) => value.toString()) ??
+              (user?.examTrack == null ? const <String>[] : [user!.examTrack!]),
+        );
       _institutionType =
           user?.institutionType != null ? InstitutionType.fromId(user!.institutionType!) : null;
       _institutionId = user?.institutionId;
@@ -99,7 +112,7 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
       AppSnackbar.error(context, 'Choose your education pathway first.');
       return;
     }
-    if (_educationStage == 'prevarsity' && _examTrack == null) {
+    if (_educationStage == 'prevarsity' && _examTracks.isEmpty) {
       AppSnackbar.error(context, 'Choose your main examination first.');
       return;
     }
@@ -122,9 +135,14 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
       semesterId: _semesterId,
       programme: _programmeController.text.trim().isEmpty ? null : _programmeController.text.trim(),
       educationStage: _educationStage,
-      examTrack: _examTrack,
+      examTrack: _educationStage == 'prevarsity' ? _examTracks.first : null,
       isPremium: user.isPremium,
-      preferences: user.preferences,
+      preferences: {
+        ...user.preferences,
+        'examTracks': _educationStage == 'prevarsity'
+            ? _availableExams.keys.where(_examTracks.contains).toList()
+            : <String>[],
+      },
       notificationSettings: user.notificationSettings,
       isVerified: user.isVerified,
       isSuspended: user.isSuspended,
@@ -172,9 +190,17 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
                     value: _educationStage,
                     isExpanded: true,
                     hint: const Text('Choose pre-varsity or university'),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: AppColors.darkSurface,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: Colors.white.withOpacity(.10)),
+                      ),
                       helperText: 'Pre-varsity is for learners preparing for entry into higher education. University is for students already enrolled in a tertiary institution.',
                     ),
+                    dropdownColor: AppColors.darkSurface,
                     items: const [
                       DropdownMenuItem(value: 'prevarsity', child: Text('Pre-varsity')),
                       DropdownMenuItem(value: 'university', child: Text('University')),
@@ -198,20 +224,44 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
                     const SizedBox(height: 16),
                     Text('Main Examination', style: AppTextStyles.bodySmall(bodyColor)),
                     const SizedBox(height: 6),
-                    DropdownButtonFormField<String>(
-                      value: _examTrack,
-                      isExpanded: true,
-                      hint: const Text('Choose examination'),
-                      items: const [
-                        DropdownMenuItem(value: 'WAEC', child: Text('WAEC')),
-                        DropdownMenuItem(value: 'NECO', child: Text('NECO')),
-                        DropdownMenuItem(value: 'JAMB', child: Text('JAMB / UTME')),
-                        DropdownMenuItem(value: 'NABTEB', child: Text('NABTEB')),
-                        DropdownMenuItem(value: 'IJMB', child: Text('IJMB')),
-                        DropdownMenuItem(value: 'JUPEB', child: Text('JUPEB')),
-                        DropdownMenuItem(value: 'POST_UTME', child: Text('Post-UTME')),
-                      ],
-                      onChanged: (value) => setState(() => _examTrack = value),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.darkSurface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.white.withOpacity(.10)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Select one or more examinations',
+                            style: TextStyle(fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 8),
+                          ..._availableExams.entries.map((entry) => CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            activeColor: AppColors.primaryGreen,
+                            title: Text(entry.value),
+                            value: _examTracks.contains(entry.key),
+                            onChanged: (checked) => setState(() {
+                              if (checked == true) {
+                                _examTracks.add(entry.key);
+                              } else {
+                                _examTracks.remove(entry.key);
+                              }
+                              _examTrack = _examTracks.isEmpty ? null : _examTracks.first;
+                            }),
+                          )),
+                          const SizedBox(height: 4),
+                          Text(
+                            _examTracks.isEmpty
+                                ? 'Choose at least one examination.'
+                                : '${_examTracks.length} examination(s) selected',
+                            style: AppTextStyles.bodySmall(bodyColor),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                   if (_educationStage == 'university') ...[

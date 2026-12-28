@@ -94,14 +94,31 @@ class _Preview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final type = material.type;
-    if (material.thumbnailUrl != null && material.thumbnailUrl!.isNotEmpty) {
-      return Image.network(
-        material.thumbnailUrl!,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => _fallback(type),
-      );
-    }
-    return _fallback(type);
+    final hasThumbnail = material.thumbnailUrl != null && material.thumbnailUrl!.isNotEmpty;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (hasThumbnail)
+          Image.network(
+            material.thumbnailUrl!,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => _fallback(type),
+          )
+        else
+          _fallback(type),
+        if (type == LearningMaterialType.video)
+          Center(
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: const BoxDecoration(
+                color: Colors.black54,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 30),
+            ),
+          ),
+      ],
+    );
   }
 
   Widget _fallback(LearningMaterialType type) {

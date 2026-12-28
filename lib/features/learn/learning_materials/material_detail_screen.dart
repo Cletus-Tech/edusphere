@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../../core/enums/learning_material_type.dart';
 import '../../../core/utils/format_utils.dart';
 import '../../../core/utils/url_launcher_adapter.dart';
 import '../../../models/learning_material_model.dart';
 import '../../../repositories/learning_material_repository.dart';
+import '../../../repositories/personal_feature_repository.dart';
 import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -50,6 +53,14 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
     }
     if (widget.material.type != LearningMaterialType.link) {
       _repository.incrementDownload(widget.material.materialId, title: widget.material.title);
+      unawaited(
+        PersonalFeatureRepository().recordDownload(
+          title: widget.material.title,
+          fileType: widget.material.type.label,
+          storagePath: widget.material.fileUrl,
+          downloadUrl: widget.material.fileUrl,
+        ),
+      );
     }
   }
 

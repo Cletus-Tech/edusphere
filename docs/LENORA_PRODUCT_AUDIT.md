@@ -90,8 +90,12 @@ still need runtime and backend verification:
 
 No migration files were found. Personal-name and avatar updates now use the
 existing `profiles` columns referenced by `UserRepository`; this source change
-does not add a schema migration. The Supabase schema/policies still need to be
-captured and reviewed before adding or applying migrations for academic
+does not add a schema migration. An additive migration
+`supabase/migrations/20261228122449_lenora_personal_features.sql` now defines
+personal notes, downloads, certificates and support requests with RLS policies.
+It has not been applied or live-tested. The Supabase schema/policies still need
+to be captured and reviewed before applying migrations or adding further
+changes for academic
 records, downloads, notes, certificates, support requests, assignments/
 submissions, CBT administration, reports, and upload history. The app
 currently references tables including `lenora_documents`,

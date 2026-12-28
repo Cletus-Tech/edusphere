@@ -18,6 +18,11 @@ import '../admin/admin_dashboard_screen.dart';
 import '../about/about_lenora_screen.dart';
 import 'academic_profile_screen.dart';
 import 'personal_information_screen.dart';
+import 'personal_downloads_screen.dart';
+import 'personal_notes_screen.dart';
+import 'personal_certificates_screen.dart';
+import 'help_support_screen.dart';
+import 'account_settings_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -90,11 +95,66 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 _divider(),
                 _ProfileTile(
+                  icon: Icons.download_outlined,
+                  label: 'My Downloads',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PersonalDownloadsScreen(),
+                    ),
+                  ),
+                ),
+                _divider(),
+                _ProfileTile(
+                  icon: Icons.note_outlined,
+                  label: 'My Notes',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PersonalNotesScreen(),
+                    ),
+                  ),
+                ),
+                _divider(),
+                _ProfileTile(
+                  icon: Icons.workspace_premium_outlined,
+                  label: 'My Certificates',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PersonalCertificatesScreen(),
+                    ),
+                  ),
+                ),
+                _divider(),
+                _ProfileTile(
                   icon: Icons.account_tree_outlined,
                   label: 'Academic Profile',
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const AcademicProfileScreen()),
+                  ),
+                ),
+                _divider(),
+                _ProfileTile(
+                  icon: Icons.lock_outline,
+                  label: 'Account & Security',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AccountSettingsScreen(),
+                    ),
+                  ),
+                ),
+                _divider(),
+                _ProfileTile(
+                  icon: Icons.help_outline,
+                  label: 'Help & Support',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const HelpSupportScreen(),
+                    ),
                   ),
                 ),
                 _divider(),

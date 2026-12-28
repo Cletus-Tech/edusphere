@@ -133,6 +133,21 @@ class UserRepository {
     }
   }
 
+  Future<Result<void>> updateNotificationSettings({
+    required String uid,
+    required Map<String, dynamic> notificationSettings,
+  }) async {
+    try {
+      await _client.from('profiles').update({
+        'notification_settings': notificationSettings,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', uid);
+      return const Result.success(null);
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
   Future<Result<void>> replaceRoles(UserModel user, Set<UserRole> newRoles) async {
     final result = await save(user.copyWith(roles: newRoles));
     if (result.isSuccess) {

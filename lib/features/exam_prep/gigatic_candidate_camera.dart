@@ -1,83 +1,310 @@
 import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../features/exam_prep/malpractice_incident_screen.dart';
 import '../../models/app_settings_models.dart';
 import '../../repositories/settings_repository.dart';
+import '../../services/cbt/gigatic_face_detector.dart';
+import '../../services/cbt/gigatic_proctoring_service.dart';
 
-/// Publishes the candidate's camera to the private LiveKit room for this exam.
-/// Camera starts only after the candidate explicitly agrees.
+/// Publishes the candidate's camera to a private LiveKit exam room and checks
+/// the rendered camera stream for face visibility. The ML Kit check analyses
+/// snapshots of the same preview that is published; it does not open a second
+/// camera session.
 class GigaticCandidateCamera extends StatefulWidget {
   final String sessionId;
-  const GigaticCandidateCamera({super.key, required this.sessionId});
+  final ValueChanged<bool>? onRequiredChanged;
+  final ValueChanged<bool>? onReadyChanged;
+
+  const GigaticCandidateCamera({
+    super.key,
+    required this.sessionId,
+    this.onRequiredChanged,
+    this.onReadyChanged,
+  });
 
   @override
   State<GigaticCandidateCamera> createState() => _GigaticCandidateCameraState();
 }
 
 class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
+  final GlobalKey _previewKey = GlobalKey();
+  final GigaticFaceDetector _faceDetector = GigaticFaceDetector();
+  final GigaticProctoringService _proctoring = GigaticProctoringService();
+
   Room? _room;
   VideoTrack? _track;
+  Timer? _monitorTimer;
   bool _starting = false;
+  bool _checkingFrame = false;
+  bool _reporting = false;
+  bool _requiredReported = false;
+  bool _readyReported = false;
+  bool _violationLocked = false;
+  int _missingSamples = 0;
+  DateTime? _missingSince;
   String? _error;
+  String? _reportError;
+  int? _lastFaceCount;
+
+  void _notifyRequired(bool required) {
+    if (_requiredReported == required) return;
+    _requiredReported = required;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onRequiredChanged?.call(required);
+    });
+  }
+
+  void _notifyReady(bool ready) {
+    if (_readyReported == ready) return;
+    _readyReported = ready;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onReadyChanged?.call(ready);
+    });
+  }
 
   Future<void> _start() async {
-    if (_starting || _room != null) return;
-    setState(() { _starting = true; _error = null; });
+    if (_starting || _room != null || _violationLocked) return;
+    if (!_faceDetector.isSupported) {
+      setState(() {
+        _error = 'Face verification is not supported on this device. Use the Lenora Android or iOS app for this supervised exam.';
+      });
+      _notifyReady(false);
+      return;
+    }
+
+    setState(() {
+      _starting = true;
+      _error = null;
+      _reportError = null;
+    });
+    _notifyReady(false);
+
+    Room? room;
     try {
       final agree = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
+        builder: (dialogContext) => AlertDialog(
           title: const Text('Camera monitoring required'),
           content: const Text(
-            'This exam uses Gigatic CBT camera monitoring. Your camera will remain active during the exam and authorised exam administrators may view the live feed. The feed is used for supervision and is not recorded by Lenora.',
+            'This supervised exam requires your camera to remain active and your face to stay visible. Authorised exam administrators can view the live camera feed. Lenora does not record the feed. Face checks run on this device; temporary camera or lighting problems are not treated as proof of cheating.',
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel exam')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Agree and continue')),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel exam'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Agree and continue'),
+            ),
           ],
         ),
       );
+
       if (agree != true) {
-        if (mounted) setState(() { _starting = false; _error = 'Camera permission is required for this supervised exam.'; });
+        if (mounted) {
+          setState(() {
+            _starting = false;
+            _error = 'Camera consent is required. The supervised exam has not started.';
+          });
+        }
         return;
       }
+
       final response = await Supabase.instance.client.functions.invoke(
         'gigatic-cbt-proctoring',
         body: {'action': 'issue_livekit_token', 'session_id': widget.sessionId},
       );
+      if (response.status < 200 || response.status >= 300 || response.data is! Map) {
+        final data = response.data;
+        final message = data is Map ? data['error']?.toString() : null;
+        throw Exception(message ?? 'The secure camera service did not issue access.');
+      }
       final data = Map<String, dynamic>.from(response.data as Map);
-      final room = Room();
+      room = Room();
       await room.connect(data['url'] as String, data['token'] as String);
       final localParticipant = room.localParticipant;
       if (localParticipant == null) {
         throw StateError('The camera participant could not be initialized.');
       }
       await localParticipant.setCameraEnabled(true);
-      final publications = localParticipant.videoTrackPublications;
-      final publication = publications.isEmpty ? null : publications.first;
-      if (publication?.track is VideoTrack) _track = publication!.track as VideoTrack;
+
+      VideoTrack? localTrack;
+      for (final publication in localParticipant.videoTrackPublications) {
+        final publishedTrack = publication.track;
+        if (publishedTrack is VideoTrack) {
+          localTrack = publishedTrack;
+          break;
+        }
+      }
+
       if (!mounted) {
         await room.disconnect();
         return;
       }
-      setState(() { _room = room; _starting = false; });
-    } catch (error) {
-      if (mounted) setState(() {
+      setState(() {
+        _room = room;
+        _track = localTrack;
         _starting = false;
-        _error = 'Camera could not start: ${error.toString()}';
       });
+      _monitorTimer?.cancel();
+      _monitorTimer = Timer.periodic(
+        const Duration(milliseconds: 1800),
+        (_) => unawaited(_monitorCamera()),
+      );
+      await _monitorCamera();
+    } catch (error) {
+      await room?.disconnect();
+      if (mounted) {
+        setState(() {
+          _starting = false;
+          _room = null;
+          _track = null;
+          _error = 'Camera could not start: ${error.toString().replaceFirst('Exception: ', '')}';
+        });
+      }
+      _notifyReady(false);
+    }
+  }
+
+  Future<void> _monitorCamera() async {
+    if (!mounted || _checkingFrame || _reporting || _violationLocked || _room == null) return;
+    _checkingFrame = true;
+    try {
+      if (_track == null) {
+        final participant = _room?.localParticipant;
+        for (final publication in participant?.videoTrackPublications ?? const []) {
+          final candidateTrack = publication.track;
+          if (candidateTrack is VideoTrack) {
+            if (mounted) setState(() => _track = candidateTrack);
+            _notifyReady(true);
+            break;
+          }
+        }
+      }
+
+      final boundaryContext = _previewKey.currentContext;
+      final renderObject = boundaryContext?.findRenderObject();
+      if (_track == null || renderObject is! RenderRepaintBoundary || !renderObject.hasSize) {
+        return;
+      }
+
+      final ui.Image frame = await renderObject.toImage(pixelRatio: 0.75);
+      final byteData = await frame.toByteData(format: ui.ImageByteFormat.png);
+      frame.dispose();
+      if (byteData == null) return;
+      final Uint8List pngBytes = byteData.buffer.asUint8List(
+        byteData.offsetInBytes,
+        byteData.lengthInBytes,
+      );
+
+      final faceCount = await _faceDetector.detectPng(pngBytes);
+      if (!mounted || _violationLocked) return;
+      _lastFaceCount = faceCount;
+
+      if (faceCount == 0) {
+        _missingSince ??= DateTime.now();
+        _missingSamples += 1;
+        final missingFor = DateTime.now().difference(_missingSince!);
+        if (mounted) setState(() {});
+        // Require multiple consecutive checks over a sustained interval.
+        // A single dark/blurred frame is never enough to flag a candidate.
+        if (_missingSamples >= 3 && missingFor >= const Duration(seconds: 4)) {
+          await _reportFaceAbsence(missingFor);
+        }
+      } else {
+        if (_missingSince != null || _missingSamples != 0) {
+          setState(() {
+            _missingSince = null;
+            _missingSamples = 0;
+          });
+        }
+        _notifyReady(true);
+      }
+    } catch (error) {
+      // Detector/preview failures are technical faults, not malpractice.
+      if (mounted) {
+        setState(() {
+          _error = 'Face verification is temporarily unavailable. Keep the camera open while Lenora retries.';
+        });
+      }
+    } finally {
+      _checkingFrame = false;
+    }
+  }
+
+  Future<void> _reportFaceAbsence([Duration? missingFor]) async {
+    if (_reporting || _violationLocked || !mounted) return;
+    setState(() {
+      _reporting = true;
+      _violationLocked = true;
+      _reportError = null;
+    });
+    _monitorTimer?.cancel();
+    _notifyReady(false);
+
+    try {
+      final incidentId = await _proctoring.reportFaceAbsence(
+        sessionId: widget.sessionId,
+        evidence: {
+          'face_count': _lastFaceCount ?? 0,
+          'detection_source': 'livekit_preview_frame_mlkit',
+          'missing_duration_seconds': missingFor?.inSeconds ?? 4,
+          'consecutive_missing_checks': _missingSamples,
+          'classification': 'suspected_malpractice',
+        },
+      );
+      if (!mounted) return;
+      await _stopCamera();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => MalpracticeIncidentScreen(
+            sessionId: widget.sessionId,
+            incidentId: incidentId,
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _reporting = false;
+          _reportError = 'The incident could not reach the secure server. Your exam remains locked. Check your connection and retry.';
+        });
+      }
+    }
+  }
+
+  Future<void> _stopCamera() async {
+    _monitorTimer?.cancel();
+    _monitorTimer = null;
+    final room = _room;
+    _room = null;
+    _track = null;
+    if (room != null) {
+      try {
+        await room.localParticipant?.setCameraEnabled(false);
+      } catch (_) {}
+      await room.disconnect();
     }
   }
 
   @override
   void dispose() {
+    _monitorTimer?.cancel();
     final room = _room;
     if (room != null) {
-      room.localParticipant?.setCameraEnabled(false);
-      room.disconnect();
+      unawaited(room.localParticipant?.setCameraEnabled(false) ?? Future<void>.value());
+      unawaited(room.disconnect());
     }
+    unawaited(_faceDetector.close());
     super.dispose();
   }
 
@@ -86,7 +313,28 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
     return StreamBuilder<CbtSettingsModel>(
       stream: AppSettingsRepository().watchCbtSettings(),
       builder: (context, snapshot) {
-        if (!(snapshot.data?.gigaticCbtEnabled ?? false)) return const SizedBox.shrink();
+        if (!snapshot.hasData) {
+          _notifyRequired(true);
+          return const Card(
+            margin: EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Padding(
+              padding: EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                  SizedBox(width: 10),
+                  Expanded(child: Text('Verifying supervised exam requirements…')),
+                ],
+              ),
+            ),
+          );
+        }
+        final enabled = snapshot.data!.gigaticCbtEnabled;
+        _notifyRequired(enabled);
+        if (!enabled) {
+          _notifyReady(true);
+          return const SizedBox.shrink();
+        }
         return _buildCameraPanel(context);
       },
     );
@@ -98,38 +346,105 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
         margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [Icon(Icons.videocam_outlined), SizedBox(width: 8), Text('Gigatic camera supervision')]),
-            const SizedBox(height: 8),
-            const Text('Your camera must remain on and your face visible throughout this supervised exam.'),
-            if (_error != null) ...[
-              const SizedBox(height: 6),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.videocam_outlined),
+                  SizedBox(width: 8),
+                  Text('Gigatic camera supervision'),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text('Your camera and face verification must be active before you can answer exam questions.'),
+              if (_error != null) ...[
+                const SizedBox(height: 6),
+                Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              ],
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _starting || !_faceDetector.isSupported ? null : _start,
+                  child: _starting
+                      ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Text('Enable camera and start supervised exam'),
+                ),
+              ),
             ],
-            const SizedBox(height: 8),
-            SizedBox(width: double.infinity, child: FilledButton(
-              onPressed: _starting ? null : _start,
-              child: _starting ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Enable camera and continue'),
-            )),
-          ]),
+          ),
         ),
       );
     }
+
+    final missing = _missingSince != null;
+    final missingSeconds = missing ? DateTime.now().difference(_missingSince!).inSeconds : 0;
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Padding(
         padding: const EdgeInsets.all(8),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [Icon(Icons.videocam, color: Colors.green), SizedBox(width: 8), Text('Camera active · supervised exam')]),
-          const SizedBox(height: 8),
-          if (_track != null)
-            SizedBox(height: 150, width: double.infinity, child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: VideoTrackRenderer(_track!),
-            ))
-          else
-            const SizedBox(height: 70, child: Center(child: Text('Camera connected; preview is initializing.'))),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.videocam, color: missing ? Colors.deepOrange : Colors.green),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    missing ? 'Face not detected — keep your face visible' : 'Camera active · face verification running',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (_reporting) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (_track != null)
+              RepaintBoundary(
+                key: _previewKey,
+                child: SizedBox(
+                  height: 150,
+                  width: double.infinity,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: VideoTrackRenderer(_track!, fit: VideoViewFit.cover),
+                  ),
+                ),
+              )
+            else
+              const SizedBox(height: 70, child: Center(child: Text('Camera connected; starting video…'))),
+            if (missing && !_violationLocked) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Face visibility warning: ${missingSeconds}s. Restore your face in the camera view.',
+                style: const TextStyle(color: Colors.deepOrange),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 6),
+              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ],
+            if (_reportError != null) ...[
+              const SizedBox(height: 8),
+              Text(_reportError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _reporting ? null : () => _reportFaceAbsence(),
+                  child: const Text('Retry secure incident submission'),
+                ),
+              ),
+            ],
+            if (_violationLocked && _reportError == null)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text('Exam locked. Recording the incident and notifying administrators…'),
+              ),
+          ],
+        ),
       ),
     );
   }

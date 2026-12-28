@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app.dart';
@@ -100,6 +101,16 @@ class MessagingService {
 
   Future<void> _registerIfAlreadyAllowed(String uid) async {
     if (kIsWeb) return;
+    final profile = await Supabase.instance.client
+        .from('profiles')
+        .select('notification_settings')
+        .eq('id', uid)
+        .maybeSingle();
+    final preferences = profile?['notification_settings'] as Map<String, dynamic>? ?? {};
+    if (preferences['push'] == false) {
+      await _removeCurrentRegistration();
+      return;
+    }
     final settings = await _messaging.getNotificationSettings();
     final allowed = settings.authorizationStatus == AuthorizationStatus.authorized ||
         settings.authorizationStatus == AuthorizationStatus.provisional;
@@ -116,6 +127,15 @@ class MessagingService {
       _ => null,
     };
     if (platform == null) return;
+    final previousToken = _lastToken;
+    final previousUid = _registeredUid;
+    if (previousToken != null && previousToken != token && previousUid == uid) {
+      await Supabase.instance.client
+          .from('lenora_device_tokens')
+          .delete()
+          .eq('user_id', uid)
+          .eq('token', previousToken);
+    }
     final now = DateTime.now().toUtc().toIso8601String();
     await Supabase.instance.client.from('lenora_device_tokens').upsert({
       'user_id': uid,

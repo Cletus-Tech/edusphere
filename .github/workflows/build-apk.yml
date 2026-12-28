@@ -19,6 +19,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+          flutter-version: '3.24.0'
 
       - name: Remove incomplete gradle wrapper so Flutter regenerates it
         run: rm -f android/gradlew android/gradlew.bat android/gradle/wrapper/gradle-wrapper.jar

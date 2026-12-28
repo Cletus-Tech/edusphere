@@ -65,7 +65,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Lenora needs access to your photo library so you can attach images to learning materials and assignments.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Lenora needs access to your camera so you can capture and attach photos to learning materials and assignments.</string>
+	<string>Lenora uses the camera to capture learning-material photos and, when you choose a supervised exam, to provide a live proctoring feed and on-device face-visibility checks.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Lenora needs access to your microphone so you can record and attach audio to learning materials.</string>
 

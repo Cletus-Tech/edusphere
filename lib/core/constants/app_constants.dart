@@ -7,7 +7,7 @@ class AppConstants {
   static const String welcomeTagline = 'Learn. Grow. Achieve.';
   static const String welcomeSubtitle = 'A smarter space for learning and academic growth';
 
-  // Firestore collection names — centralized here so every service and
+  // Supabase document collection names — centralized here so every service and
   // future feature (CBT, Community, Marketplace, Scholarships, etc.)
   // references the same source of truth instead of hardcoding strings.
   // Stage 1 (kept for backward compatibility — do not rename, several

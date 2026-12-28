@@ -491,6 +491,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
         body: SafeArea(
           child: Column(
             children: [
+              GigaticCandidateCamera(sessionId: session.sessionId),
               _QuestionNavigator(
                 questions: _questions,
                 currentIndex: _currentIndex,

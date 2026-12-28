@@ -16,6 +16,7 @@ import '../../../shared/dialogs/app_dialog.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/custom_card.dart';
 import '../../../shared/widgets/primary_button.dart';
+import '../../../shared/widgets/lenora_brand_header.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';

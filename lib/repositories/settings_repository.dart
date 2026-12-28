@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:uuid/uuid.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/constants/app_constants.dart';
@@ -52,6 +54,8 @@ class FeatureFlagRepository {
 
 class BannerRepository {
   final SupabaseClient _client = Supabase.instance.client;
+
+  String newId() => const Uuid().v4();
 
   Stream<List<BannerModel>> watchActive() => _watch().map(
         (rows) => rows

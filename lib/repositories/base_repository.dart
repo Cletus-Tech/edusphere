@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/utils/result.dart';
+import '../core/errors/app_exception.dart';
 import '../models/firestore_model.dart';
 
 /// Small Firestore-query-shaped adapter used by the existing repositories
@@ -170,10 +171,12 @@ abstract class BaseRepository<T extends FirestoreModel> {
       .from('lenora_documents')
       .stream(primaryKey: ['collection_name', 'document_id'])
       .eq('collection_name', collection)
-      .eq('document_id', id)
-      .map((rows) => rows.isEmpty
-          ? null
-          : fromMap(Map<String, dynamic>.from(rows.first['data'] as Map), id));
+      .map((rows) {
+        final matches = rows.where((row) => row['document_id'] == id).toList();
+        return matches.isEmpty
+            ? null
+            : fromMap(Map<String, dynamic>.from(matches.first['data'] as Map), id);
+      });
 
   Stream<List<T>> streamCollection({
     SupabaseCollectionQuery Function(SupabaseCollectionQuery)? query,

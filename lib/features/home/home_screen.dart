@@ -142,30 +142,13 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: 'Good morning,\n',
-                          style: AppTextStyles.bodyLarge(bodyColor),
-                        ),
-                        TextSpan(
-                          text: '$firstName 👋',
-                          style: AppTextStyles.headlineLarge(textColor),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                _NotificationBell(uid: user?.uid),
-                AppAvatar(name: user?.displayName, radius: 20),
-              ],
+            Text(
+              'Welcome back, $firstName',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.headlineSmall(textColor),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
             const SearchField(hintText: 'Search for courses, notes, videos...'),
             const SizedBox(height: 20),
             _HeroBanner(onLearnMore: () => _openTile(context, 'learn')),

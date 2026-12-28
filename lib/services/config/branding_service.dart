@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/app_settings_models.dart';
 import '../../repositories/settings_repository.dart';
 import '../audit/audit_log_service.dart';
@@ -17,6 +19,25 @@ class BrandingService {
   BrandingSettingsModel _current = const BrandingSettingsModel();
   StreamSubscription<BrandingSettingsModel>? _subscription;
   final _controller = StreamController<BrandingSettingsModel>.broadcast();
+  static const String _cacheKey = 'lenora_cached_branding_v1';
+
+  /// Hydrate the last known branding before the first frame, then subscribe
+  /// to Supabase for updates. This prevents the default logo flashing before
+  /// the administrator's configured logo arrives from the network.
+  Future<void> initialize() async {
+    final preferences = await SharedPreferences.getInstance();
+    final cached = preferences.getString(_cacheKey);
+    if (cached != null && cached.isNotEmpty) {
+      try {
+        _current = BrandingSettingsModel.fromMap(
+          Map<String, dynamic>.from(jsonDecode(cached) as Map),
+        );
+      } catch (_) {
+        await preferences.remove(_cacheKey);
+      }
+    }
+    start();
+  }
 
   BrandingSettingsModel get current => _current;
 
@@ -24,7 +45,17 @@ class BrandingService {
     _subscription ??= _repository.watchBranding().listen((branding) {
       _current = branding;
       _controller.add(branding);
+      unawaited(_cacheBranding(branding));
     });
+  }
+
+  Future<void> _cacheBranding(BrandingSettingsModel branding) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString(_cacheKey, jsonEncode(branding.toMap()));
+    } catch (_) {
+      // The live Supabase stream remains authoritative if local caching fails.
+    }
   }
 
   void dispose() {

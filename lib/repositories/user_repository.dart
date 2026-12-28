@@ -102,6 +102,42 @@ class UserRepository {
       .limit(limit)
       .map((rows) => rows.map((row) => fromMap(row, row['id'] as String)).toList());
 
+  /// Updates only academic-profile fields. Never resubmits role, premium,
+  /// verification, suspension, or identity columns from the client. The
+  /// database protects those privileged fields with a profile trigger.
+  Future<Result<void>> saveAcademicProfile(UserModel user) async {
+    try {
+      final updated = await _client
+          .from('profiles')
+          .update({
+            'education_stage': user.educationStage,
+            'exam_track': user.examTrack,
+            'institution_id': user.institutionId,
+            'faculty_id': user.facultyId,
+            'department_id': user.departmentId,
+            'level_id': user.levelId,
+            'institution_type': user.institutionType,
+            'semester_id': user.semesterId,
+            'programme': user.programme,
+            'preferences': user.preferences,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id', user.uid)
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        return const Result.failure(
+          'Your academic profile was not saved. Your account may not have permission to update this profile.',
+        );
+      }
+      return const Result.success(null);
+    } on PostgrestException catch (e) {
+      return Result.failure('Academic profile save failed: ${e.message}');
+    } catch (e) {
+      return Result.failure('Academic profile save failed: ${e.toString()}');
+    }
+  }
+
   Future<Result<void>> save(UserModel user) async {
     try {
       final updated = await _client

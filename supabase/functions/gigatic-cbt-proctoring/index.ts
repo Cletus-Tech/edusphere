@@ -146,6 +146,53 @@ Deno.serve(async (request: Request) => {
         console.error("Could not close flagged exam session", updateError);
         return json({ error: "The incident could not be completed. Please contact an administrator." }, 500);
       }
+
+      // Send a durable in-app alert and FCM push to active Lenora admins.
+      // Push delivery is best-effort; a delivery outage must not undo a
+      // securely recorded malpractice incident or reopen the exam.
+      try {
+        const { data: adminProfiles, error: adminProfilesError } = await adminClient
+          .from("profiles")
+          .select("id, role, roles")
+          .eq("is_suspended", false);
+        if (adminProfilesError) throw adminProfilesError;
+        const recipients = (adminProfiles ?? []).filter((adminProfile: {
+          id: string; role?: string | null; roles?: string[] | null;
+        }) => {
+          const roleSet = new Set([
+            adminProfile.role ?? "",
+            ...(Array.isArray(adminProfile.roles) ? adminProfile.roles : []),
+          ]);
+          return ["admin", "super_admin", "moderator", "institution_admin"]
+            .some((role) => roleSet.has(role));
+        });
+        if (recipients.length) {
+          const notifications = recipients.map((recipient: { id: string }) => ({
+            user_id: recipient.id,
+            actor_id: userId,
+            type: "security",
+            category: "security",
+            priority: "urgent",
+            title: "Gigatic CBT malpractice alert",
+            body: "A candidate's face left the camera view during a supervised exam. The exam has been closed and requires administrator review.",
+            href: "/notifications",
+            metadata: {
+              incident_id: incident.id,
+              session_id: sessionId,
+              candidate_id: userId,
+              event_type: "face_missing",
+            },
+            dedupe_key: `gigatic-face-missing:${incident.id}:${recipient.id}`,
+          }));
+          const { error: notificationError } = await adminClient
+            .from("lenora_notifications")
+            .insert(notifications);
+          if (notificationError) throw notificationError;
+        }
+      } catch (notificationError) {
+        console.error("Malpractice incident saved, but admin push alert could not be queued", notificationError);
+      }
+
       return json({ incident_id: incident.id, status: "submitted", classification: "suspected_malpractice" });
     }
 

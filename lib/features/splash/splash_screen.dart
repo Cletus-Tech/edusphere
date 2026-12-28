@@ -5,6 +5,8 @@ import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
 import '../../theme/app_colors.dart';
 import '../../shared/widgets/lenora_brand_header.dart';
+import '../../models/app_settings_models.dart';
+import '../../services/config/branding_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -78,7 +80,23 @@ class _SplashScreenState extends State<SplashScreen>
                   scale: _logoScale,
                   child: Column(
                     children: [
-                      const LenoraBrandMark(height: 76, showTagline: true),
+                      StreamBuilder<BrandingSettingsModel>(
+                        stream: BrandingService.instance.watch(),
+                        initialData: BrandingService.instance.current,
+                        builder: (context, snapshot) {
+                          final logo = snapshot.data?.logoUrl;
+                          if (logo == null || logo.isEmpty) {
+                            return const LenoraBrandMark(height: 76, showTagline: true);
+                          }
+                          return Image.network(
+                            logo,
+                            height: 86,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) =>
+                                const LenoraBrandMark(height: 76, showTagline: true),
+                          );
+                        },
+                      ),
                       const SizedBox(height: 24),
                       const SizedBox(height: 6),
                       Text(

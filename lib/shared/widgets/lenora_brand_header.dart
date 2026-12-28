@@ -5,6 +5,9 @@ import '../../services/firebase/auth_service.dart';
 import '../../repositories/user_repository.dart';
 import '../../models/user_model.dart';
 import '../../shared/widgets/app_avatar.dart';
+import '../../shared/widgets/app_badge.dart';
+import '../../models/engagement_models.dart';
+import '../../repositories/engagement_repository.dart';
 import '../../features/home/notifications_screen.dart';
 
 /// Compact reusable identity mark for places that need the Lenora logo.
@@ -155,13 +158,24 @@ class _HeaderAccountActions extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(
-          tooltip: 'Notifications',
-          visualDensity: VisualDensity.compact,
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-          ),
-          icon: const Icon(Icons.notifications_none_rounded),
+        StreamBuilder<List<NotificationModel>>(
+          stream: id == null ? const Stream.empty() : NotificationRepository().watchByUser(id),
+          builder: (context, snapshot) {
+            final unreadCount = snapshot.data?.where((item) => !item.isRead).length ?? 0;
+            return AppBadge(
+              count: unreadCount,
+              child: IconButton(
+                tooltip: unreadCount > 0
+                    ? 'Notifications ($unreadCount unread)'
+                    : 'Notifications',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+                ),
+                icon: const Icon(Icons.notifications_none_rounded),
+              ),
+            );
+          },
         ),
         if (id == null)
           const AppAvatar(radius: 18)

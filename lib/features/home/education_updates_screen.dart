@@ -177,40 +177,152 @@ class _NewsCard extends StatelessWidget {
 class EducationNewsDetailScreen extends StatelessWidget {
   final AcademicNewsModel item;
   const EducationNewsDetailScreen({super.key, required this.item});
+
+  List<String> _readableParagraphs(String raw) {
+    final normalized = raw
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</(p|div|li|h[1-6])>', caseSensitive: false), '\n\n')
+        .replaceAll(RegExp(r'<[^>]+>'), ' ')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll(RegExp(r'[ \t]+'), ' ')
+        .trim();
+    if (normalized.isEmpty) return const [];
+    final existing = normalized
+        .split(RegExp(r'\n\s*\n'))
+        .map((part) => part.replaceAll(RegExp(r'\s+'), ' ').trim())
+        .where((part) => part.length > 25)
+        .toList();
+    if (existing.length > 1) return existing;
+
+    final sentences = normalized
+        .replaceAll('\n', ' ')
+        .split(RegExp(r'(?<=[.!?])\s+(?=[A-Z0-9“"])'))
+        .where((part) => part.trim().isNotEmpty)
+        .toList();
+    if (sentences.length < 4) return [normalized];
+    final paragraphs = <String>[];
+    for (var i = 0; i < sentences.length; i += 3) {
+      paragraphs.add(sentences.skip(i).take(3).join(' ').trim());
+    }
+    return paragraphs;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final textColor = Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary;
-    final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
-    return Scaffold(appBar: AppBar(title: const Text('Update details')), body: ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [
-        Text(item.categoryLabel.toUpperCase(), style: AppTextStyles.bodySmall(AppColors.accentGreen).copyWith(fontWeight: FontWeight.w700, letterSpacing: .6)),
-        const SizedBox(height: 10), Text(item.title, style: AppTextStyles.headlineSmall(textColor)),
-        const SizedBox(height: 10), Text(item.relativeDate + ' • ' + (item.sourceName ?? 'Education source'), style: AppTextStyles.bodySmall(bodyColor)),
-        const SizedBox(height: 20), Text(item.summary, style: AppTextStyles.titleMedium(textColor)),
-        if (item.body.trim().isNotEmpty) ...[
-          const SizedBox(height: 16), SelectableText(item.body, style: AppTextStyles.bodyMedium(bodyColor)),
-        ],
-        if ((item.sourceUrl ?? '').isNotEmpty) ...[
-          const SizedBox(height: 24),
-          Text('Original source', style: AppTextStyles.titleMedium(textColor)),
-          const SizedBox(height: 6),
-          TextButton.icon(
-            onPressed: () async {
-              final uri = Uri.tryParse(item.sourceUrl!);
-              if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('The original source link could not be opened.')),
-                  );
-                }
-              }
-            },
-            icon: const Icon(Icons.open_in_new_rounded),
-            label: Text(item.sourceName ?? 'Read original announcement'),
+    final theme = Theme.of(context);
+    final textColor = theme.textTheme.headlineLarge?.color ?? AppColors.textPrimary;
+    final bodyColor = theme.textTheme.bodyMedium?.color ?? AppColors.textSecondary;
+    final paragraphs = _readableParagraphs(item.body.trim().isNotEmpty ? item.body : item.summary);
+    return Scaffold(
+      appBar: AppBar(title: const Text('News & Updates')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(
+              color: AppColors.accentGreen.withOpacity(.10),
+              borderRadius: BorderRadius.circular(30),
+            ),
+            child: Text(
+              item.categoryLabel.toUpperCase(),
+              style: AppTextStyles.bodySmall(AppColors.accentGreen).copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.0,
+              ),
+            ),
           ),
+          const SizedBox(height: 16),
+          Text(
+            item.title,
+            style: AppTextStyles.headlineSmall(textColor).copyWith(
+              fontSize: 25,
+              height: 1.22,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -.45,
+            ),
+          ),
+          const SizedBox(height: 13),
+          Row(
+            children: [
+              Icon(Icons.schedule_rounded, size: 14, color: bodyColor),
+              const SizedBox(width: 5),
+              Text(item.relativeDate, style: AppTextStyles.bodySmall(bodyColor)),
+              const SizedBox(width: 10),
+              Container(width: 4, height: 4, decoration: BoxDecoration(
+                color: bodyColor.withOpacity(.6), shape: BoxShape.circle,
+              )),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  item.sourceName ?? 'Education news desk',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.bodySmall(bodyColor),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(17),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceVariant.withOpacity(.45),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: theme.dividerColor.withOpacity(.35)),
+            ),
+            child: Text(
+              item.summary.trim().isNotEmpty ? item.summary : item.title,
+              style: AppTextStyles.titleMedium(textColor).copyWith(
+                fontSize: 16,
+                height: 1.55,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 26),
+          for (var i = 0; i < paragraphs.length; i++) ...[
+            if (i > 0) const SizedBox(height: 17),
+            Text(
+              paragraphs[i],
+              textAlign: TextAlign.start,
+              style: AppTextStyles.bodyMedium(bodyColor).copyWith(
+                fontSize: 15.5,
+                height: 1.82,
+                letterSpacing: .08,
+              ),
+            ),
+          ],
+          if ((item.sourceUrl ?? '').isNotEmpty) ...[
+            const SizedBox(height: 30),
+            const Divider(),
+            const SizedBox(height: 12),
+            Text('Source and verification', style: AppTextStyles.titleMedium(textColor)),
+            const SizedBox(height: 5),
+            Text(
+              'This update is presented in Lenora for easier reading. Visit the publisher only if you need the original notice or supporting documents.',
+              style: AppTextStyles.bodySmall(bodyColor).copyWith(height: 1.55),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () async {
+                final uri = Uri.tryParse(item.sourceUrl!);
+                if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('The original source link could not be opened.')),
+                    );
+                  }
+                }
+              },
+              icon: const Icon(Icons.open_in_new_rounded),
+              label: Text('Open original ' + (item.sourceName ?? 'source')),
+            ),
+          ],
         ],
-        const SizedBox(height: 18), Text('Lenora links each update to its original publisher.', style: AppTextStyles.bodySmall(bodyColor)),
-      ],
-    ));
+      ),
+    );
   }
 }

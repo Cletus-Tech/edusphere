@@ -175,7 +175,7 @@ Deno.serve(async (request: Request) => {
             priority: "urgent",
             title: "Gigatic CBT malpractice alert",
             body: "A candidate's face left the camera view during a supervised exam. The exam has been closed and requires administrator review.",
-            href: "/notifications",
+            href: "/admin/cbt/malpractice",
             metadata: {
               incident_id: incident.id,
               session_id: sessionId,

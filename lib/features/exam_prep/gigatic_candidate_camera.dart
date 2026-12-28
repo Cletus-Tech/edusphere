@@ -213,8 +213,8 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
       }
       var brightnessTotal = 0.0;
       var sampleCount = 0;
-      final xStep = (decodedFrame.width ~/ 24).clamp(1, decodedFrame.width);
-      final yStep = (decodedFrame.height ~/ 16).clamp(1, decodedFrame.height);
+      final xStep = (decodedFrame.width ~/ 24).clamp(1, decodedFrame.width).toInt();
+      final yStep = (decodedFrame.height ~/ 16).clamp(1, decodedFrame.height).toInt();
       for (var y = 0; y < decodedFrame.height; y += yStep) {
         for (var x = 0; x < decodedFrame.width; x += xStep) {
           final pixel = decodedFrame.getPixel(x, y);

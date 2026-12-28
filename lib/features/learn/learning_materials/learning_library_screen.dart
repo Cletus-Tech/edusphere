@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../core/enums/learning_material_type.dart';
 import '../../../core/utils/result.dart';
 import '../../../models/learning_material_model.dart';
+import '../../../models/user_model.dart';
+import '../../../repositories/user_repository.dart';
+import '../../../services/firebase/auth_service.dart';
 import '../../../repositories/learning_material_repository.dart';
 import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/search_field.dart';
@@ -50,10 +53,14 @@ class _LearningLibraryScreenState extends State<LearningLibraryScreen> {
     _refreshStream();
   }
 
+  String? _educationStage;
+  bool _isAdmin = false;
+
   void _refreshStream() {
     _libraryStream = _repository.watchMaterials(
       courseId: widget.courseId,
       type: _typeFilter?.id,
+      audienceSegment: _isAdmin ? null : _educationStage,
     );
   }
 
@@ -65,6 +72,27 @@ class _LearningLibraryScreenState extends State<LearningLibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final uid = AuthService().currentUser?.uid;
+    if (uid != null) {
+      return StreamBuilder<UserModel?>(
+        stream: UserRepository().watchUser(uid),
+        builder: (context, profileSnapshot) {
+          final profile = profileSnapshot.data;
+          final stage = profile?.educationStage;
+          final admin = profile?.roles.any((role) => role.isElevated) ?? false;
+          if (stage != _educationStage || admin != _isAdmin) {
+            _educationStage = stage;
+            _isAdmin = admin;
+            _refreshStream();
+          }
+          return _buildLibraryScaffold();
+        },
+      );
+    }
+    return _buildLibraryScaffold();
+  }
+
+  Widget _buildLibraryScaffold() {
     return Scaffold(
       appBar: AppBar(title: const Text('Learn')),
       body: SafeArea(
@@ -175,7 +203,7 @@ class _LearningLibraryScreenState extends State<LearningLibraryScreen> {
 
   Widget _buildSearchResults() {
     return FutureBuilder<Result<List<LearningMaterialModel>>>(
-      future: _repository.searchMaterials(_query),
+      future: _repository.searchMaterials(_query, audienceSegment: _isAdmin ? null : _educationStage),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
         final result = snapshot.data;

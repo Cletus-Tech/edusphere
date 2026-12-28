@@ -156,6 +156,31 @@ class AppSettingsRepository {
     });
   }
 
+  /// Restores all singleton admin configuration records and existing feature
+  /// flags to model defaults. Promotional banners and user/content records are
+  /// deliberately untouched.
+  Future<void> restoreAdminDefaults() async {
+    await saveBranding(const BrandingSettingsModel());
+    await saveDashboard(const DashboardConfigModel());
+    await saveAppConfig(const AppConfigModel());
+    await saveUploadSettings(const UploadSettingsModel());
+    await saveCbtSettings(const CbtSettingsModel());
+
+    final existingFlags = await _client.from('lenora_feature_flags').select('feature_key,label');
+    for (final row in existingFlags) {
+      await _client.from('lenora_feature_flags').upsert({
+        'feature_key': row['feature_key'],
+        'label': row['label'],
+        'is_enabled': true,
+        'enabled_for_institution_ids': <String>[],
+        'min_app_version': null,
+        'description': null,
+        'updated_at': DateTime.now().toIso8601String(),
+        'updated_by': _client.auth.currentUser?.id,
+      });
+    }
+  }
+
   Stream<BrandingSettingsModel> watchBranding() => _watchSetting(AppConstants.brandingSettingsDoc)
       .map((value) => value == null ? const BrandingSettingsModel() : BrandingSettingsModel.fromMap(value));
 

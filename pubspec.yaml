@@ -28,7 +28,8 @@ dependencies:
 
   # Learning materials uploader
   file_picker: ^8.0.7
-  pdfrx: ^2.13.1
+  pdfx: ^2.11.1
+  internet_file: 1.2.0
   video_player: ^2.10.1
 
   # Utilities

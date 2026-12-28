@@ -1,4 +1,5 @@
 name: Lenora Flutter Web Preview
+# Publishes the Flutter web application from main via GitHub Actions Pages.
 
 on:
   push:

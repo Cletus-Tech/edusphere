@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,6 +18,14 @@ class LenoraAuthUser {
 }
 
 class AuthService {
+  static StreamSubscription<LenoraAuthUser?>? _pathwaySyncSubscription;
+
+  /// Keeps the OAuth return listener alive so a pathway selected before
+  /// Google sign-in is saved when Supabase restores the session.
+  void startPathwaySync() {
+    _pathwaySyncSubscription ??= authStateChanges.listen((_) {});
+  }
+
   GoTrueClient get _auth => Supabase.instance.client.auth;
 
   LenoraAuthUser? get currentUser {

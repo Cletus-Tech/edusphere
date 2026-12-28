@@ -66,8 +66,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _handleGoogleSignIn() async {
+    if (_educationStage == null ||
+        (_educationStage == 'prevarsity' && _examTrack == null)) {
+      AppSnackbar.error(context, 'Choose your education pathway and examination before continuing with Google.');
+      return;
+    }
     setState(() => _isGoogleLoading = true);
-    final result = await _authService.signInWithGoogle();
+    final result = await _authService.signInWithGoogle(
+      educationStage: _educationStage,
+      examTrack: _educationStage == 'prevarsity' ? _examTrack : null,
+    );
     if (!mounted) return;
     setState(() => _isGoogleLoading = false);
 
@@ -112,24 +120,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   style: AppTextStyles.bodyMedium(bodyColor),
                 ),
                 const SizedBox(height: 28),
-                SocialSignInButton(
-                  label: 'Continue with Google',
-                  icon: Icons.g_mobiledata_rounded,
-                  isLoading: _isGoogleLoading,
-                  onPressed: _handleGoogleSignIn,
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    const Expanded(child: Divider()),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text('or', style: AppTextStyles.bodySmall(bodyColor)),
-                    ),
-                    const Expanded(child: Divider()),
-                  ],
-                ),
-                const SizedBox(height: 24),
                 AppTextField(
                   controller: _nameController,
                   hintText: 'Full Name',
@@ -216,7 +206,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     style: AppTextStyles.bodySmall(bodyColor),
                   ),
                 ],
-                const SizedBox(height: 28),
+                const SizedBox(height: 20),
+                SocialSignInButton(
+                  label: 'Continue with Google',
+                  icon: Icons.g_mobiledata_rounded,
+                  isLoading: _isGoogleLoading,
+                  onPressed: _handleGoogleSignIn,
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    const Expanded(child: Divider()),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text('or', style: AppTextStyles.bodySmall(bodyColor)),
+                    ),
+                    const Expanded(child: Divider()),
+                  ],
+                ),
+                const SizedBox(height: 20),
                 PrimaryButton(
                   label: 'Sign Up',
                   isLoading: _isLoading,

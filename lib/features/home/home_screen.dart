@@ -35,8 +35,15 @@ import 'notifications_screen.dart';
 /// `IndexedStack`.
 class HomeScreen extends StatelessWidget {
   final ValueChanged<int> onNavigateToTab;
+  final String? educationStage;
+  final bool isAdmin;
 
-  const HomeScreen({super.key, required this.onNavigateToTab});
+  const HomeScreen({
+    super.key,
+    required this.onNavigateToTab,
+    required this.educationStage,
+    required this.isAdmin,
+  });
 
   static const int _tabHome = 0;
   static const int _tabLearn = 1;
@@ -101,7 +108,17 @@ class HomeScreen extends StatelessWidget {
     'laptop_chromebook': Icons.laptop_chromebook_rounded,
   };
 
+  bool _isTileAllowed(String key) {
+    if (isAdmin) return true;
+    if (educationStage == 'university') {
+      return !{'jamb', 'waec', 'neco'}.contains(key);
+    }
+    if (educationStage == 'prevarsity') return key != 'university';
+    return false;
+  }
+
   void _openTile(BuildContext context, String key, {String? deepLink}) {
+    if (!_isTileAllowed(key)) return;
     if (deepLink != null && AppRoutes.routes.containsKey(deepLink)) {
       Navigator.of(context).pushNamed(deepLink);
       return;
@@ -159,7 +176,7 @@ class HomeScreen extends StatelessWidget {
               onActionTap: () => onNavigateToTab(_tabLearn),
             ),
             const SizedBox(height: 12),
-            _QuickAccessRow(onTileTap: (key, deepLink) => _openTile(context, key, deepLink: deepLink)),
+            _QuickAccessRow(educationStage: educationStage, isAdmin: isAdmin, onTileTap: (key, deepLink) => _openTile(context, key, deepLink: deepLink)),
             const SizedBox(height: 24),
             SectionHeader(
               title: 'Recently Added',
@@ -588,7 +605,9 @@ class _BillboardVideoState extends State<_BillboardVideo> {
 /// published yet.
 class _QuickAccessRow extends StatelessWidget {
   final void Function(String key, String? deepLink) onTileTap;
-  const _QuickAccessRow({required this.onTileTap});
+  final String? educationStage;
+  final bool isAdmin;
+  const _QuickAccessRow({required this.onTileTap, required this.educationStage, required this.isAdmin});
 
   static const _palette = [
     AppColors.primaryBlue,
@@ -609,13 +628,24 @@ class _QuickAccessRow extends StatelessWidget {
             .where((c) => c.kind == 'quick_action' || c.kind == 'feature')
             .toList();
 
-        final useFallback = configuredCards.isEmpty;
+        final allowedFallback = HomeScreen._fallbackQuickAccess
+            .where((item) => isAdmin ||
+                (educationStage == 'prevarsity' && item.$1 != 'university') ||
+                (educationStage == 'university' && !{'jamb', 'waec', 'neco'}.contains(item.$1)))
+            .toList();
+        final allowedConfigured = configuredCards.where((card) {
+          if (isAdmin) return true;
+          if (educationStage == 'university') return !{'jamb', 'waec', 'neco'}.contains(card.key);
+          if (educationStage == 'prevarsity') return card.key != 'university';
+          return false;
+        }).toList();
+        final useFallback = allowedConfigured.isEmpty;
 
         return SizedBox(
           height: 92,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            itemCount: useFallback ? HomeScreen._fallbackQuickAccess.length : configuredCards.length,
+            itemCount: useFallback ? allowedFallback.length : allowedConfigured.length,
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (context, i) {
               final String key;
@@ -625,7 +655,7 @@ class _QuickAccessRow extends StatelessWidget {
               final String? deepLink;
 
               if (useFallback) {
-                final item = HomeScreen._fallbackQuickAccess[i];
+                final item = allowedFallback[i];
                 key = item.$1;
                 title = switch (key) {
                   'university' => 'University',
@@ -639,7 +669,7 @@ class _QuickAccessRow extends StatelessWidget {
                 color = item.$3;
                 deepLink = null;
               } else {
-                final card = configuredCards[i];
+                final card = allowedConfigured[i];
                 key = card.key;
                 title = card.title;
                 icon = HomeScreen._iconByName[card.iconName] ?? Icons.widgets_rounded;

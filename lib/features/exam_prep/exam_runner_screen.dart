@@ -13,6 +13,7 @@ import '../../theme/app_theme.dart';
 import 'exam_calculator_sheet.dart';
 import 'exam_result_screen.dart';
 import 'exam_scoring.dart';
+import 'gigatic_candidate_camera.dart';
 
 /// Stage 4.8A Part 2 — wires `ExamListScreen`'s "Start" button to a real
 /// session (create-or-resume, via [ExamSessionRepository]) and gives

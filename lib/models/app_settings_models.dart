@@ -469,6 +469,10 @@ class UploadSettingsModel extends Equatable implements FirestoreModel {
 /// field controls nothing at runtime; it only reserves the setting so
 /// the admin doesn't lose the choice once that engine exists.
 class CbtSettingsModel extends Equatable implements FirestoreModel {
+  /// Master rollout switch for the Gigatic CBT experience. The basic CBT
+  /// remains available when this is off; advanced CBT surfaces must all
+  /// respect this single platform-wide setting.
+  final bool gigaticCbtEnabled;
   final bool practiceEnabled;
   final bool mockEnabled;
   final int? freeAttemptLimit;
@@ -480,6 +484,7 @@ class CbtSettingsModel extends Equatable implements FirestoreModel {
   final bool offlinePracticeEnabled;
 
   const CbtSettingsModel({
+    this.gigaticCbtEnabled = false,
     this.practiceEnabled = true,
     this.mockEnabled = true,
     this.freeAttemptLimit,
@@ -493,6 +498,7 @@ class CbtSettingsModel extends Equatable implements FirestoreModel {
 
   factory CbtSettingsModel.fromMap(Map<String, dynamic> map) {
     return CbtSettingsModel(
+      gigaticCbtEnabled: map['gigaticCbtEnabled'] as bool? ?? false,
       practiceEnabled: map['practiceEnabled'] as bool? ?? true,
       mockEnabled: map['mockEnabled'] as bool? ?? true,
       freeAttemptLimit: map['freeAttemptLimit'] as int?,
@@ -506,6 +512,7 @@ class CbtSettingsModel extends Equatable implements FirestoreModel {
   }
 
   CbtSettingsModel copyWith({
+    bool? gigaticCbtEnabled,
     bool? practiceEnabled,
     bool? mockEnabled,
     int? freeAttemptLimit,
@@ -521,6 +528,7 @@ class CbtSettingsModel extends Equatable implements FirestoreModel {
     bool? offlinePracticeEnabled,
   }) =>
       CbtSettingsModel(
+        gigaticCbtEnabled: gigaticCbtEnabled ?? this.gigaticCbtEnabled,
         practiceEnabled: practiceEnabled ?? this.practiceEnabled,
         mockEnabled: mockEnabled ?? this.mockEnabled,
         freeAttemptLimit: clearFreeAttemptLimit ? null : (freeAttemptLimit ?? this.freeAttemptLimit),
@@ -534,6 +542,7 @@ class CbtSettingsModel extends Equatable implements FirestoreModel {
 
   @override
   Map<String, dynamic> toMap() => {
+        'gigaticCbtEnabled': gigaticCbtEnabled,
         'practiceEnabled': practiceEnabled,
         'mockEnabled': mockEnabled,
         'freeAttemptLimit': freeAttemptLimit,
@@ -550,6 +559,7 @@ class CbtSettingsModel extends Equatable implements FirestoreModel {
 
   @override
   List<Object?> get props => [
+        gigaticCbtEnabled,
         practiceEnabled,
         mockEnabled,
         freeAttemptLimit,

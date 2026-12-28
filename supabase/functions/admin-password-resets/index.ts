@@ -57,54 +57,48 @@ Deno.serve(async req => {
         message: "Your request has been sent to the Lenora administrator. Keep your recovery code safe to check its progress." });
     }
 
-    // Every other action requires a valid signed-in user.
+    // Public status and completion are authorized by the high-entropy request code.
+    if (action === "status" || action === "submit_info" || action === "set_password") {
+      const id = String(body.request_id ?? ""), secret = String(body.request_code ?? "");
+      if (!id || secret.length < 32) return json({ error: "Recovery code is invalid." }, 400);
+      const { data: row } = await admin.from("password_recovery_requests")
+        .select("id,user_id,status,admin_message,verification_questions,recovery_expires_at")
+        .eq("id", id).eq("request_secret_hash", await hash(secret)).maybeSingle();
+      if (!row) return json({ error: "Recovery request not found." }, 404);
+      if (action === "status") return json({ ok: true, status: row.status,
+        admin_message: row.admin_message, verification_questions: row.verification_questions,
+        updated_at: row.updated_at });
+      if (action === "submit_info") {
+        if (row.status !== "needs_info") return json({ error: "This request is not waiting for more information." }, 400);
+        const { error } = await admin.from("password_recovery_requests").update({
+          verification_response: String(body.response ?? "").slice(0, 3000),
+          status: "pending", updated_at: new Date().toISOString(),
+        }).eq("id", id);
+        if (error) throw error;
+        return json({ ok: true, message: "Your information has been submitted for review." });
+      }
+      const password = String(body.password ?? "");
+      if (password.length < 8) return json({ error: "Use at least 8 characters for your new password." }, 400);
+      if (row.status !== "approved" || !row.recovery_expires_at ||
+        new Date(row.recovery_expires_at).getTime() < Date.now()) {
+        return json({ error: "Approval is invalid or has expired." }, 403);
+      }
+      const { error: updateError } = await admin.auth.admin.updateUserById(row.user_id, { password });
+      if (updateError) return json({ error: updateError.message }, 400);
+      await admin.from("password_recovery_requests").update({
+        status: "completed", request_secret_hash: await hash(randomToken()),
+        updated_at: new Date().toISOString(),
+      }).eq("id", id);
+      return json({ ok: true, message: "Your password has been changed. You can now sign in." });
+    }
+
+    // Administrator actions require a valid signed-in user.
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) return json({ error: "Sign in or provide your recovery code." }, 401);
     const caller = createClient(url, anon, { global: { headers: { Authorization: authHeader } },
       auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await caller.auth.getUser();
     const signedUser = authError ? null : authData.user;
-
-    if (action === "status") {
-      const id = String(body.request_id ?? ""), secret = String(body.request_code ?? "");
-      const { data: row } = await admin.from("password_recovery_requests").select("id,status,admin_message,verification_questions,updated_at")
-        .eq("id", id).eq("request_secret_hash", await hash(secret)).maybeSingle();
-      if (!row) return json({ error: "Recovery request not found." }, 404);
-      return json({ ok: true, status: row.status, admin_message: row.admin_message,
-        verification_questions: row.verification_questions, updated_at: row.updated_at });
-    }
-
-    if (action === "submit_info") {
-      const id = String(body.request_id ?? ""), secret = String(body.request_code ?? "");
-      const { data: row } = await admin.from("password_recovery_requests").select("id,status")
-        .eq("id", id).eq("request_secret_hash", await hash(secret)).maybeSingle();
-      if (!row || row.status !== "needs_info") return json({ error: "This request is not waiting for more information." }, 400);
-      const { error } = await admin.from("password_recovery_requests").update({
-        verification_response: String(body.response ?? "").slice(0, 3000),
-        status: "pending", updated_at: new Date().toISOString(),
-      }).eq("id", id);
-      if (error) throw error;
-      return json({ ok: true, message: "Your information has been submitted for review." });
-    }
-
-    if (action === "set_password") {
-      const id = String(body.request_id ?? ""), secret = String(body.request_code ?? "");
-      const password = String(body.password ?? "");
-      if (password.length < 8) return json({ error: "Use at least 8 characters for your new password." }, 400);
-      const { data: row } = await admin.from("password_recovery_requests").select("id,user_id,status,recovery_token_hash,recovery_expires_at")
-        .eq("id", id).eq("request_secret_hash", await hash(secret)).maybeSingle();
-      if (!row || row.status !== "approved" || !row.recovery_token_hash ||
-        new Date(row.recovery_expires_at).getTime() < Date.now()) return json({ error: "Approval is invalid or has expired." }, 403);
-      const suppliedToken = String(body.recovery_token ?? "");
-      if (await hash(suppliedToken) !== row.recovery_token_hash) return json({ error: "Recovery authorization is invalid." }, 403);
-      const { error: updateError } = await admin.auth.admin.updateUserById(row.user_id, { password });
-      if (updateError) return json({ error: updateError.message }, 400);
-      await admin.from("password_recovery_requests").update({
-        status: "completed", recovery_token_hash: null, request_secret_hash: await hash(randomToken()),
-        updated_at: new Date().toISOString(),
-      }).eq("id", id);
-      return json({ ok: true, message: "Your password has been changed. You can now sign in." });
-    }
 
     if (!signedUser) return json({ error: "Your admin session is invalid. Sign in again." }, 401);
     const { data: callerProfile } = await admin.from("profiles").select("role").eq("id", signedUser.id).maybeSingle();
@@ -124,12 +118,11 @@ Deno.serve(async req => {
       if (!target || !["pending","needs_info"].includes(target.status)) return json({ error: "Request is no longer awaiting review." }, 409);
       const patch: Record<string, unknown> = { updated_at: new Date().toISOString(), reviewed_by: signedUser.id, reviewed_at: new Date().toISOString() };
       if (decision === "approve") {
-        const token = randomToken(32);
-        patch.status = "approved"; patch.recovery_token_hash = await hash(token);
+        patch.status = "approved";
         patch.recovery_expires_at = new Date(Date.now() + 30 * 60_000).toISOString();
         const { error } = await admin.from("password_recovery_requests").update(patch).eq("id", id);
         if (error) throw error;
-        return json({ ok: true, recovery_token: token, message: "Approved. The student can now create a new password for 30 minutes." });
+        return json({ ok: true, message: "Approved. The student can now create a new password for 30 minutes." });
       }
       patch.status = decision === "request_info" ? "needs_info" : "rejected";
       patch.admin_message = String(body.message ?? "").slice(0, 1000);

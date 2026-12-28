@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'app.dart';
 import 'services/config/branding_service.dart';
 import 'services/config/dashboard_config_service.dart';
@@ -23,14 +24,14 @@ Future<void> main() async {
     publishableKey: SupabaseConfig.publishableKey,
   );
 
-  // Firebase is temporarily retained only for legacy modules that have
-  // not yet been migrated. Authentication is now handled by Supabase.
+  // Firebase is retained only as the current push-notification transport.
+  // Authentication, database reads/writes, and file storage are Supabase-only.
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
   } catch (e) {
-    if (kDebugMode) debugPrint('Legacy Firebase initialization skipped: $e');
+    if (kDebugMode) debugPrint('Push notification transport unavailable: $e');
   }
 
   runApp(
@@ -40,20 +41,24 @@ Future<void> main() async {
     ),
   );
 
-  // Legacy Firestore-backed services remain isolated during the staged
-  // migration. They will be re-enabled after their repositories move to
-  // Supabase; the app's startup and authentication no longer depend on them.
-  if (Firebase.apps.isNotEmpty) {
-    unawaited(() async {
+  // Start Supabase-backed remote configuration and upload services regardless
+  // of whether Firebase push notifications are configured on this platform.
+  unawaited(() async {
+    try {
+      FeatureFlagService.instance.start();
+      BrandingService.instance.start();
+      DashboardConfigService.instance.start();
+      UploadEngine.instance.start();
+    } catch (e) {
+      if (kDebugMode) debugPrint('Supabase background service init failed: $e');
+    }
+
+    if (Firebase.apps.isNotEmpty) {
       try {
         await MessagingService().initialize();
-        FeatureFlagService.instance.start();
-        BrandingService.instance.start();
-        DashboardConfigService.instance.start();
-        UploadEngine.instance.start();
       } catch (e) {
-        if (kDebugMode) debugPrint('Legacy background service init failed: $e');
+        if (kDebugMode) debugPrint('Push notification initialization failed: $e');
       }
-    }());
-  }
+    }
+  }());
 }

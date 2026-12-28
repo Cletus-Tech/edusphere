@@ -59,9 +59,11 @@ class BannerRepository {
 
   Stream<List<BannerModel>> watchActive() => _watch().map(
         (rows) => rows
+            // Keep scheduled rows in memory so DashboardConfigService can
+            // activate them when their start time arrives without requiring
+            // an admin to edit the row again.
             .where((row) => row['is_active'] == true)
             .map(_fromRow)
-            .where((banner) => banner.isCurrentlyActive)
             .toList()
           ..sort((a, b) => a.order.compareTo(b.order)),
       );

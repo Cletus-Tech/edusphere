@@ -46,6 +46,9 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Configure PDF.js for Flutter Web
+        run: dart run pdfx:install_web
+
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 

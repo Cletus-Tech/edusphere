@@ -1,9 +1,12 @@
-name: Build APK
+name: Build Lenora APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, rebrand/lenora-foundation ]
   workflow_dispatch: {}
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -16,19 +19,26 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - uses: subosito/flutter-action@v2
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
           channel: 'stable'
+          flutter-version: '3.29.3'
+          cache: true
 
-      - name: Remove incomplete gradle wrapper so Flutter regenerates it
+      - name: Regenerate missing Gradle wrapper files
         run: rm -f android/gradlew android/gradlew.bat android/gradle/wrapper/gradle-wrapper.jar
 
-      - run: flutter pub get
+      - name: Install dependencies
+        run: flutter pub get
 
-      - run: flutter build apk --release
+      - name: Build release APK
+        run: flutter build apk --release
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
         with:
-          name: edusphere-release-apk
+          name: lenora-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14

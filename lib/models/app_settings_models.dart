@@ -91,8 +91,8 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
   final List<String> announcementBannerIds;
 
   const BrandingSettingsModel({
-    this.appTitle = 'EduSphere',
-    this.tagline = 'Learn. Connect. Succeed.',
+    this.appTitle = 'Lenora',
+    this.tagline = 'Learn. Grow. Achieve.',
     this.logoUrl,
     this.splashImageUrl,
     this.primaryColorHex,
@@ -103,8 +103,8 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
 
   factory BrandingSettingsModel.fromMap(Map<String, dynamic> map) {
     return BrandingSettingsModel(
-      appTitle: map['appTitle'] as String? ?? 'EduSphere',
-      tagline: map['tagline'] as String? ?? 'Learn. Connect. Succeed.',
+      appTitle: map['appTitle'] as String? ?? 'Lenora',
+      tagline: map['tagline'] as String? ?? 'Learn. Grow. Achieve.',
       logoUrl: map['logoUrl'] as String?,
       splashImageUrl: map['splashImageUrl'] as String?,
       primaryColorHex: map['primaryColorHex'] as String?,

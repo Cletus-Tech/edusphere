@@ -32,23 +32,23 @@ extension ResultDataOrNull<T> on Result<T> {
       };
 }
 
-/// Converts common Firebase/network exceptions into messages a user can
+/// Converts common authentication/network exceptions into messages a user can
 /// actually read, instead of surfacing raw exception strings.
 String friendlyErrorMessage(Object error) {
   final raw = error.toString();
-  if (raw.contains('network-request-failed') || raw.contains('SocketException')) {
+  if (raw.contains('network-request-failed') || raw.contains('SocketException') || raw.contains('Failed host lookup')) {
     return 'No internet connection. Please check your network and try again.';
   }
-  if (raw.contains('user-not-found')) {
+  if (raw.contains('user-not-found') || raw.contains('User not found')) {
     return 'No account found with that email.';
   }
-  if (raw.contains('wrong-password') || raw.contains('invalid-credential')) {
+  if (raw.contains('wrong-password') || raw.contains('invalid-credential') || raw.contains('Invalid login credentials')) {
     return 'Incorrect email or password.';
   }
-  if (raw.contains('email-already-in-use')) {
+  if (raw.contains('email-already-in-use') || raw.contains('User already registered')) {
     return 'An account with this email already exists.';
   }
-  if (raw.contains('weak-password')) {
+  if (raw.contains('weak-password') || raw.contains('Password should be at least')) {
     return 'Please choose a stronger password.';
   }
   if (raw.contains('too-many-requests')) {

@@ -88,10 +88,16 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 24),
-                Text('Login', style: AppTextStyles.displayLarge(textColor)),
+                Row(children: [
+                  Container(width: 46, height: 46, decoration: BoxDecoration(gradient: AppColors.splashGradient, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.school_rounded, color: Colors.white, size: 26)),
+                  const SizedBox(width: 12),
+                  Text('Lenora', style: AppTextStyles.titleLarge(AppColors.primaryBlue).copyWith(fontWeight: FontWeight.w800)),
+                ]),
+                const SizedBox(height: 28),
+                Text('Welcome back', style: AppTextStyles.displayLarge(textColor)),
                 const SizedBox(height: 8),
                 Text(
-                  'Welcome back! Please login to your account.',
+                  'Sign in to continue your learning journey.',
                   style: AppTextStyles.bodyMedium(bodyColor),
                 ),
                 const SizedBox(height: 32),
@@ -115,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 24),
                 AppTextField(
                   controller: _emailController,
-                  hintText: 'Email or Phone Number',
+                  hintText: 'Email address',
                   prefixIcon: Icons.mail_outline_rounded,
                   keyboardType: TextInputType.emailAddress,
                   validator: Validators.email,
@@ -138,7 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 8),
                 PrimaryButton(
-                  label: 'Login',
+                  label: 'Sign in',
                   isLoading: _isLoading,
                   onPressed: _handleLogin,
                 ),

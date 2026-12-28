@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
 import '../core/enums/user_role.dart';
 import 'firestore_model.dart';
@@ -80,7 +79,7 @@ class UserModel extends Equatable implements FirestoreModel {
       photoUrl: map['photoUrl'] as String?,
       school: map['school'] as String?,
       course: map['course'] as String?,
-      createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      createdAt: FirestoreConvert.dateTime(map['createdAt']),
       roles: roleSet.isEmpty ? {UserRole.student} : roleSet,
       institutionId: map['institutionId'] as String?,
       facultyId: map['facultyId'] as String?,
@@ -105,7 +104,7 @@ class UserModel extends Equatable implements FirestoreModel {
       'photoUrl': photoUrl,
       'school': school,
       'course': course,
-      'createdAt': Timestamp.fromDate(createdAt),
+      'createdAt': createdAt,
       'roles': roles.map((r) => r.id).toList(),
       'institutionId': institutionId,
       'facultyId': facultyId,
@@ -118,7 +117,7 @@ class UserModel extends Equatable implements FirestoreModel {
       'notificationSettings': notificationSettings,
       'isVerified': isVerified,
       'isSuspended': isSuspended,
-      'updatedAt': Timestamp.fromDate(updatedAt ?? DateTime.now()),
+      'updatedAt': updatedAt ?? DateTime.now(),
     };
   }
 

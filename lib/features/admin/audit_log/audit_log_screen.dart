@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import '../../../core/utils/result.dart';
 import '../../../models/audit_log_model.dart';
@@ -34,7 +33,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   final List<AuditLogModel> _logs = [];
-  DocumentSnapshot<Map<String, dynamic>>? _lastDocument;
+  String? _lastDocument;
   bool _hasMore = true;
   bool _isLoadingFirstPage = true;
   bool _isLoadingMore = false;

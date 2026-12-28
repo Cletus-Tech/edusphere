@@ -32,6 +32,9 @@ class AppTextStyles {
   static TextStyle headlineSmall(Color c) =>
       _base(size: 20, weight: FontWeight.w600, color: c, height: 1.3);
 
+  static TextStyle titleLarge(Color c) =>
+      _base(size: 18, weight: FontWeight.w700, color: c, height: 1.35);
+
   static TextStyle titleMedium(Color c) =>
       _base(size: 16, weight: FontWeight.w600, color: c, height: 1.4);
 

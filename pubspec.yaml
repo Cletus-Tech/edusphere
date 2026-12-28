@@ -1,5 +1,5 @@
-name: edusphere
-description: "EduSphere — Learn. Connect. Succeed. A premium educational ecosystem."
+name: lenora
+description: "Lenora — Learn. Grow. Achieve. An education and academic learning platform."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -14,20 +14,19 @@ dependencies:
   # State management
   provider: ^6.1.2
 
-  # Firebase
+  # Backend migration: Supabase is the primary auth/database platform.
+  supabase_flutter: ^2.15.4
+
+  # Firebase remains only for FCM push notifications; app auth, database,
+  # and object storage are provided by Supabase.
   firebase_core: ^2.31.0
-  firebase_auth: ^4.19.5
-  cloud_firestore: ^4.17.3
-  firebase_storage: ^11.7.4
   firebase_messaging: ^14.9.2
-  google_sign_in: ^6.2.1
 
   # UI / UX
   google_fonts: ^6.2.1
   smooth_page_indicator: ^1.1.0
 
-  # Stage 3.5 — Learning Materials Module: native file picker for the
-  # admin uploader (PDF/video/image/audio/document/presentation/zip).
+  # Learning materials uploader
   file_picker: ^8.0.7
 
   # Utilities
@@ -50,23 +49,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-
-  # NOTE: google_fonts fetches Poppins at runtime by default.
-  # For offline/production builds, download the Poppins .ttf files
-  # into assets/fonts/ and uncomment the block below, then switch
-  # theme/app_text_styles.dart from GoogleFonts.poppins(...) to the
-  # bundled 'Poppins' font family — see README.md.
-  #
-  # fonts:
-  #   - family: Poppins
-  #     fonts:
-  #       - asset: assets/fonts/Poppins-Regular.ttf
-  #       - asset: assets/fonts/Poppins-Medium.ttf
-  #         weight: 500
-  #       - asset: assets/fonts/Poppins-SemiBold.ttf
-  #         weight: 600
-  #       - asset: assets/fonts/Poppins-Bold.ttf
-  #         weight: 700
-
   assets:
     - assets/images/

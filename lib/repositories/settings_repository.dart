@@ -1,39 +1,100 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'dart:async';
+
+import 'package:uuid/uuid.dart';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../core/constants/app_constants.dart';
 import '../models/app_settings_models.dart';
 import '../services/audit/audit_log_service.dart';
-import 'base_repository.dart';
 
-class FeatureFlagRepository extends BaseRepository<FeatureFlagModel> {
-  FeatureFlagRepository() : super(AppConstants.featureFlagsCollection);
+/// Supabase-backed remote configuration repositories for Lenora.
+class FeatureFlagRepository {
+  final SupabaseClient _client = Supabase.instance.client;
 
-  @override
-  FeatureFlagModel fromMap(Map<String, dynamic> map, String id) => FeatureFlagModel.fromMap(map, id);
+  Stream<List<FeatureFlagModel>> watchAll() => _client
+      .from('lenora_feature_flags')
+      .stream(primaryKey: ['feature_key'])
+      .order('label')
+      .map((rows) => rows.map((row) => FeatureFlagModel.fromMap({
+            'label': row['label'],
+            'isEnabled': row['is_enabled'],
+            'enabledForInstitutionIds': row['enabled_for_institution_ids'],
+            'minAppVersion': row['min_app_version'],
+            'description': row['description'],
+          }, row['feature_key'] as String)).toList());
 
-  Stream<List<FeatureFlagModel>> watchAll() => streamCollection();
+  Stream<FeatureFlagModel?> watchFlag(String featureKey) => _client
+      .from('lenora_feature_flags')
+      .stream(primaryKey: ['feature_key'])
+      .eq('feature_key', featureKey)
+      .map((rows) => rows.isEmpty
+          ? null
+          : FeatureFlagModel.fromMap({
+              'label': rows.first['label'],
+              'isEnabled': rows.first['is_enabled'],
+              'enabledForInstitutionIds': rows.first['enabled_for_institution_ids'],
+              'minAppVersion': rows.first['min_app_version'],
+              'description': rows.first['description'],
+            }, featureKey));
 
-  Stream<FeatureFlagModel?> watchFlag(String featureKey) => streamById(featureKey);
+  Future<void> save(FeatureFlagModel model) async {
+    await _client.from('lenora_feature_flags').upsert({
+      'feature_key': model.featureKey,
+      'label': model.label,
+      'is_enabled': model.isEnabled,
+      'enabled_for_institution_ids': model.enabledForInstitutionIds.toList(),
+      'min_app_version': model.minAppVersion,
+      'description': model.description,
+      'updated_at': DateTime.now().toIso8601String(),
+      'updated_by': _client.auth.currentUser?.id,
+    });
+  }
 }
 
-class BannerRepository extends BaseRepository<BannerModel> {
-  BannerRepository() : super(AppConstants.bannersCollection);
+class BannerRepository {
+  final SupabaseClient _client = Supabase.instance.client;
 
-  @override
-  BannerModel fromMap(Map<String, dynamic> map, String id) => BannerModel.fromMap(map, id);
+  String newId() => const Uuid().v4();
 
-  Stream<List<BannerModel>> watchActive() {
-    return streamCollection(query: (q) => q.where('isActive', isEqualTo: true).orderBy('order'));
-  }
+  Stream<List<BannerModel>> watchActive() => _watch().map(
+        (rows) => rows
+            .where((row) => row['is_active'] == true)
+            .map(_fromRow)
+            .where((banner) => banner.isCurrentlyActive)
+            .toList()
+          ..sort((a, b) => a.order.compareTo(b.order)),
+      );
 
-  /// All banners (active or not) — the admin App Settings screen needs
-  /// to show/manage disabled ones too, unlike the home screen's
-  /// `watchActive`.
-  Stream<List<BannerModel>> watchAllForAdmin() {
-    return streamCollection(query: (q) => q.orderBy('order'));
-  }
+  Stream<List<BannerModel>> watchAllForAdmin() => _watch()
+      .map((rows) => rows.map(_fromRow).toList()..sort((a, b) => a.order.compareTo(b.order)));
+
+  Stream<List<Map<String, dynamic>>> _watch() =>
+      _client.from('lenora_banners').stream(primaryKey: ['banner_id']).order('display_order');
+
+  BannerModel _fromRow(Map<String, dynamic> row) => BannerModel.fromMap({
+        'imageUrl': row['image_url'],
+        'title': row['title'],
+        'deepLink': row['deep_link'],
+        'order': row['display_order'],
+        'isActive': row['is_active'],
+        'startsAt': row['starts_at'] == null ? null : DateTime.tryParse(row['starts_at'] as String),
+        'endsAt': row['ends_at'] == null ? null : DateTime.tryParse(row['ends_at'] as String),
+      }, row['banner_id'] as String);
 
   Future<void> saveBanner(BannerModel banner, {BannerModel? previous}) async {
-    await save(banner);
+    await _client.from('lenora_banners').upsert({
+      'banner_id': banner.bannerId,
+      'image_url': banner.imageUrl,
+      'title': banner.title,
+      'deep_link': banner.deepLink,
+      'display_order': banner.order,
+      'is_active': banner.isActive,
+      'starts_at': banner.startsAt?.toIso8601String(),
+      'ends_at': banner.endsAt?.toIso8601String(),
+      'updated_at': DateTime.now().toIso8601String(),
+      'updated_by': _client.auth.currentUser?.id,
+    });
     AuditLogService.instance.logSettingsChange(
       targetId: banner.bannerId,
       targetTitle: banner.title ?? banner.bannerId,
@@ -43,7 +104,7 @@ class BannerRepository extends BaseRepository<BannerModel> {
   }
 
   Future<void> removeBanner(BannerModel banner) async {
-    await delete(banner.bannerId);
+    await _client.from('lenora_banners').delete().eq('banner_id', banner.bannerId);
     AuditLogService.instance.logSettingsChange(
       targetId: banner.bannerId,
       targetTitle: banner.title ?? banner.bannerId,
@@ -53,50 +114,45 @@ class BannerRepository extends BaseRepository<BannerModel> {
   }
 }
 
-/// Wraps the `settings/*` singleton documents (branding, dashboard,
-/// app_config). These aren't a per-id collection like everything else
-/// in Stage 1.2 — each is exactly one document — so this repository
-/// exposes them by name rather than extending [BaseRepository], while
-/// still going through the same `settings` collection referenced by
-/// [AppConstants.settingsCollection].
+/// Stores each singleton configuration object as one JSON value keyed by
+/// its stable document name. Feature flags and banners use normalized tables.
 class AppSettingsRepository {
+  final SupabaseClient _client = Supabase.instance.client;
   final FeatureFlagRepository featureFlags = FeatureFlagRepository();
   final BannerRepository banners = BannerRepository();
 
-  CollectionReference<Map<String, dynamic>> get _settings =>
-      FirebaseFirestore.instance.collection(AppConstants.settingsCollection);
+  Stream<Map<String, dynamic>?> _watchSetting(String key) => _client
+      .from('lenora_app_settings')
+      .stream(primaryKey: ['key'])
+      .eq('key', key)
+      .map((rows) => rows.isEmpty ? null : Map<String, dynamic>.from(rows.first['value'] as Map));
 
-  Stream<BrandingSettingsModel> watchBranding() {
-    return _settings.doc(AppConstants.brandingSettingsDoc).snapshots().map(
-          (snap) => snap.data() == null
-              ? const BrandingSettingsModel()
-              : BrandingSettingsModel.fromMap(snap.data()!),
-        );
+  Future<void> _saveSetting(String key, Map<String, dynamic> value) async {
+    await _client.from('lenora_app_settings').upsert({
+      'key': key,
+      'value': value,
+      'updated_at': DateTime.now().toIso8601String(),
+      'updated_by': _client.auth.currentUser?.id,
+    });
   }
+
+  Stream<BrandingSettingsModel> watchBranding() => _watchSetting(AppConstants.brandingSettingsDoc)
+      .map((value) => value == null ? const BrandingSettingsModel() : BrandingSettingsModel.fromMap(value));
 
   Future<void> saveBranding(BrandingSettingsModel model) =>
-      _settings.doc(AppConstants.brandingSettingsDoc).set(model.toMap(), SetOptions(merge: true));
+      _saveSetting(AppConstants.brandingSettingsDoc, model.toMap());
 
-  Stream<DashboardConfigModel> watchDashboard() {
-    return _settings.doc(AppConstants.dashboardSettingsDoc).snapshots().map(
-          (snap) => snap.data() == null
-              ? const DashboardConfigModel()
-              : DashboardConfigModel.fromMap(snap.data()!),
-        );
-  }
+  Stream<DashboardConfigModel> watchDashboard() => _watchSetting(AppConstants.dashboardSettingsDoc)
+      .map((value) => value == null ? const DashboardConfigModel() : DashboardConfigModel.fromMap(value));
 
   Future<void> saveDashboard(DashboardConfigModel model) =>
-      _settings.doc(AppConstants.dashboardSettingsDoc).set(model.toMap(), SetOptions(merge: true));
+      _saveSetting(AppConstants.dashboardSettingsDoc, model.toMap());
 
-  Stream<AppConfigModel> watchAppConfig() {
-    return _settings.doc(AppConstants.appSettingsDoc).snapshots().map(
-          (snap) =>
-              snap.data() == null ? const AppConfigModel() : AppConfigModel.fromMap(snap.data()!),
-        );
-  }
+  Stream<AppConfigModel> watchAppConfig() => _watchSetting(AppConstants.appSettingsDoc)
+      .map((value) => value == null ? const AppConfigModel() : AppConfigModel.fromMap(value));
 
   Future<void> saveAppConfig(AppConfigModel model, {AppConfigModel? previous}) async {
-    await _settings.doc(AppConstants.appSettingsDoc).set(model.toMap(), SetOptions(merge: true));
+    await _saveSetting(AppConstants.appSettingsDoc, model.toMap());
     AuditLogService.instance.logSettingsChange(
       targetId: AppConstants.appSettingsDoc,
       targetTitle: 'App Settings',
@@ -105,16 +161,11 @@ class AppSettingsRepository {
     );
   }
 
-  Stream<UploadSettingsModel> watchUploadSettings() {
-    return _settings.doc(AppConstants.uploadSettingsDoc).snapshots().map(
-          (snap) => snap.data() == null
-              ? const UploadSettingsModel()
-              : UploadSettingsModel.fromMap(snap.data()!),
-        );
-  }
+  Stream<UploadSettingsModel> watchUploadSettings() => _watchSetting(AppConstants.uploadSettingsDoc)
+      .map((value) => value == null ? const UploadSettingsModel() : UploadSettingsModel.fromMap(value));
 
   Future<void> saveUploadSettings(UploadSettingsModel model, {UploadSettingsModel? previous}) async {
-    await _settings.doc(AppConstants.uploadSettingsDoc).set(model.toMap(), SetOptions(merge: true));
+    await _saveSetting(AppConstants.uploadSettingsDoc, model.toMap());
     AuditLogService.instance.logSettingsChange(
       targetId: AppConstants.uploadSettingsDoc,
       targetTitle: 'Upload Settings',
@@ -123,17 +174,11 @@ class AppSettingsRepository {
     );
   }
 
-  /// Stage CBT-3 — global CBT settings (`settings/cbt`). Same singleton
-  /// pattern as everything else in this class; see [CbtSettingsModel]'s
-  /// doc comment for what it does and doesn't control.
-  Stream<CbtSettingsModel> watchCbtSettings() {
-    return _settings.doc(AppConstants.cbtSettingsDoc).snapshots().map(
-          (snap) => snap.data() == null ? const CbtSettingsModel() : CbtSettingsModel.fromMap(snap.data()!),
-        );
-  }
+  Stream<CbtSettingsModel> watchCbtSettings() => _watchSetting(AppConstants.cbtSettingsDoc)
+      .map((value) => value == null ? const CbtSettingsModel() : CbtSettingsModel.fromMap(value));
 
   Future<void> saveCbtSettings(CbtSettingsModel model, {CbtSettingsModel? previous}) async {
-    await _settings.doc(AppConstants.cbtSettingsDoc).set(model.toMap(), SetOptions(merge: true));
+    await _saveSetting(AppConstants.cbtSettingsDoc, model.toMap());
     AuditLogService.instance.logSettingsChange(
       targetId: AppConstants.cbtSettingsDoc,
       targetTitle: 'CBT Settings',

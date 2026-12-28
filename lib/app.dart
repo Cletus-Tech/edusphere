@@ -4,15 +4,15 @@ import 'core/routes/app_routes.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
 
-class EduSphereApp extends StatelessWidget {
-  const EduSphereApp({super.key});
+class LenoraApp extends StatelessWidget {
+  const LenoraApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
 
     return MaterialApp(
-      title: 'EduSphere',
+      title: 'Lenora',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

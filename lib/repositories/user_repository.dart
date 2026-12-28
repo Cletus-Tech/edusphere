@@ -1,35 +1,110 @@
-import '../core/constants/app_constants.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../core/enums/user_role.dart';
 import '../core/utils/result.dart';
+import '../core/errors/app_exception.dart';
 import '../models/user_model.dart';
 import '../services/audit/audit_log_service.dart';
-import 'base_repository.dart';
 
-class UserRepository extends BaseRepository<UserModel> {
-  UserRepository() : super(AppConstants.usersCollection);
+/// Maps Lenora's user model onto the existing Supabase public.profiles table.
+class UserRepository {
+  final SupabaseClient _client = Supabase.instance.client;
 
-  @override
-  UserModel fromMap(Map<String, dynamic> map, String id) => UserModel.fromMap(map, id);
+  UserRole _fromDatabaseRole(String value) => switch (value) {
+        'super_admin' => UserRole.superAdmin,
+        'instructor' => UserRole.lecturer,
+        'creator' => UserRole.contentCreator,
+        _ => UserRole.fromId(value),
+      };
 
-  Stream<UserModel?> watchUser(String uid) => streamById(uid);
+  String _toDatabaseRole(UserRole value) => switch (value) {
+        UserRole.superAdmin => 'super_admin',
+        UserRole.institutionAdmin => 'moderator',
+        UserRole.lecturer || UserRole.teacher => 'instructor',
+        UserRole.contentCreator => 'creator',
+        UserRole.parent || UserRole.guest => 'student',
+        _ => value.id,
+      };
 
-  /// All users, for the admin Users & Roles screen. `firestore.rules`
-  /// lets any signed-in user read `users/*`, so this is safe to call
-  /// from anywhere — the screen itself is what's gated to staff.
-  /// Search is client-side (no `fullNameLower`/search-index field
-  /// exists on [UserModel] yet), so this pulls a bounded page rather
-  /// than the whole collection.
-  Stream<List<UserModel>> watchAllUsers({int limit = 200}) {
-    return streamCollection(
-      query: (q) => q.orderBy('fullName'),
-      limit: limit,
-    );
+  UserModel fromMap(Map<String, dynamic> row, String id) => UserModel.fromMap({
+        'fullName': row['full_name'],
+        'email': row['email'],
+        'photoUrl': row['avatar_url'],
+        'school': row['school'],
+        'course': row['course'],
+        'createdAt': row['created_at'],
+        'roles': row['roles'] is List && (row['roles'] as List).isNotEmpty
+            ? (row['roles'] as List).map((role) => _fromDatabaseRole(role.toString()).id).toList()
+            : [_fromDatabaseRole((row['role'] ?? 'student').toString()).id],
+        'institutionId': row['institution_id'],
+        'facultyId': row['faculty_id'],
+        'departmentId': row['department_id'],
+        'levelId': row['level_id'],
+        'institutionType': row['institution_type'],
+        'semesterId': row['semester_id'],
+        'programme': row['programme'],
+        'preferences': row['preferences'],
+        'notificationSettings': row['notification_settings'],
+        'isVerified': row['is_verified'],
+        'isSuspended': row['is_suspended'],
+        'updatedAt': row['updated_at'],
+      }, id);
+
+  Map<String, dynamic> _toRow(UserModel user) => {
+        'id': user.uid,
+        'full_name': user.fullName,
+        'email': user.email,
+        'avatar_url': user.photoUrl,
+        'school': user.school,
+        'course': user.course,
+        'role': _toDatabaseRole(user.roles.isEmpty ? UserRole.student : user.roles.first),
+        'roles': user.roles.map((role) => role.id).toList(),
+        'institution_id': user.institutionId,
+        'faculty_id': user.facultyId,
+        'department_id': user.departmentId,
+        'level_id': user.levelId,
+        'institution_type': user.institutionType,
+        'semester_id': user.semesterId,
+        'programme': user.programme,
+        'preferences': user.preferences,
+        'notification_settings': user.notificationSettings,
+        'is_verified': user.isVerified,
+        'is_suspended': user.isSuspended,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
+
+  Stream<UserModel?> watchUser(String uid) => _client
+      .from('profiles')
+      .stream(primaryKey: ['id'])
+      .eq('id', uid)
+      .map((rows) => rows.isEmpty ? null : fromMap(rows.first, uid));
+
+  Future<Result<UserModel?>> getById(String uid) async {
+    try {
+      final row = await _client.from('profiles').select().eq('id', uid).maybeSingle();
+      return Result.success(row == null ? null : fromMap(row, uid));
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
   }
 
-  /// Replaces a user's whole role set in one write + one audit entry,
-  /// rather than logging once per checkbox toggled in the Users & Roles
-  /// sheet. `firestore.rules` requires `isAdmin()` for this write to
-  /// succeed for anyone other than the user themself.
+  /// RLS restricts this stream to administrators and the super administrator.
+  Stream<List<UserModel>> watchAllUsers({int limit = 200}) => _client
+      .from('profiles')
+      .stream(primaryKey: ['id'])
+      .order('full_name')
+      .limit(limit)
+      .map((rows) => rows.map((row) => fromMap(row, row['id'] as String)).toList());
+
+  Future<Result<void>> save(UserModel user) async {
+    try {
+      await _client.from('profiles').update(_toRow(user)).eq('id', user.uid);
+      return const Result.success(null);
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
   Future<Result<void>> replaceRoles(UserModel user, Set<UserRole> newRoles) async {
     final result = await save(user.copyWith(roles: newRoles));
     if (result.isSuccess) {

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:firebase_storage/firebase_storage.dart' as fb_storage;
 import '../../core/enums/upload_status.dart';
 import '../../core/utils/app_logger.dart';
 import '../../core/utils/file_validator.dart';
@@ -8,6 +7,7 @@ import '../../core/utils/result.dart';
 import '../../models/app_settings_models.dart';
 import '../../models/upload_task_model.dart';
 import '../../repositories/settings_repository.dart';
+import '../../services/firebase/storage_service.dart';
 import '../../repositories/upload_history_repository.dart';
 
 /// The single reusable upload pipeline for EduSphere.
@@ -15,14 +15,14 @@ import '../../repositories/upload_history_repository.dart';
 /// Every feature that lets a user attach a file — course notes,
 /// assignments, community media, avatars, certificates — should queue
 /// through [UploadEngine.instance] rather than calling
-/// `FirebaseStorage`/`StorageService` directly. That gives every one of
+/// `Supabase Storage`/`StorageService` directly. That gives every one of
 /// those features, for free: live progress, pause/resume/cancel,
 /// automatic retry-by-request, size/type validation against remote
 /// [UploadSettingsModel] limits, duplicate detection, and a persisted
 /// history — instead of each screen reimplementing a subset of this.
 ///
 /// `StorageRepository`/`StorageService` still exist underneath and are
-/// used by this engine to do the actual `putFile` call — no second copy
+/// used by this engine to do the actual Supabase Storage upload call — no second copy
 /// of upload logic, just a queue/control layer on top.
 class UploadEngine {
   UploadEngine._();
@@ -30,20 +30,20 @@ class UploadEngine {
 
   final AppSettingsRepository _settingsRepository = AppSettingsRepository();
   final UploadHistoryRepository _historyRepository = UploadHistoryRepository();
-  final fb_storage.FirebaseStorage _storage = fb_storage.FirebaseStorage.instance;
+  final StorageService _storage = StorageService();
 
   UploadSettingsModel _settings = const UploadSettingsModel();
   StreamSubscription<UploadSettingsModel>? _settingsSub;
 
   final Map<String, UploadTaskModel> _tasks = {};
   final List<String> _order = [];
-  final Map<String, fb_storage.UploadTask> _activeStorageTasks = {};
+  final Set<String> _cancelRequested = {};
   final Map<String, String> _sessionHashKeys = {}; // "storagePath:hash" -> taskId
 
   final _controller = StreamController<List<UploadTaskModel>>.broadcast();
 
   /// Starts listening for remote upload-limit changes. Call once at
-  /// app startup, after Firebase initializes.
+  /// app startup, after Supabase initializes.
   void start() {
     _settingsSub ??= _settingsRepository.watchUploadSettings().listen((s) => _settings = s);
   }
@@ -116,28 +116,27 @@ class UploadEngine {
   }
 
   void pause(String taskId) {
-    _activeStorageTasks[taskId]?.pause();
-    _update(taskId, (t) => t.copyWith(status: UploadStatus.paused));
-  }
-
-  void resume(String taskId) {
-    final storageTask = _activeStorageTasks[taskId];
-    if (storageTask != null) {
-      storageTask.resume();
-      _update(taskId, (t) => t.copyWith(status: UploadStatus.uploading));
-    } else {
-      // Was paused before it ever started (still in queue) — just let
-      // the queue pick it back up.
-      _update(taskId, (t) => t.copyWith(status: UploadStatus.queued));
-      unawaited(_processQueue());
+    // Supabase Storage uploads are not resumable through the Flutter SDK.
+    // A queued task can be paused; an in-flight request is allowed to finish.
+    final task = _tasks[taskId];
+    if (task != null && task.status == UploadStatus.queued) {
+      _update(taskId, (t) => t.copyWith(status: UploadStatus.paused));
     }
   }
 
+  void resume(String taskId) {
+    // Resume a paused queued task.
+    if (_tasks[taskId]?.status == UploadStatus.paused) {
+      _update(taskId, (t) => t.copyWith(status: UploadStatus.queued));
+    }
+    unawaited(_processQueue());
+  }
+
   Future<void> cancel(String taskId) async {
-    final storageTask = _activeStorageTasks[taskId];
-    if (storageTask != null) {
-      await storageTask.cancel();
-      _activeStorageTasks.remove(taskId);
+    final task = _tasks[taskId];
+    if (task == null) return;
+    if (task.status == UploadStatus.uploading) {
+      _cancelRequested.add(taskId);
     } else {
       _update(taskId, (t) => t.copyWith(status: UploadStatus.cancelled));
     }
@@ -184,25 +183,18 @@ class UploadEngine {
     _update(task.taskId, (t) => t.copyWith(status: UploadStatus.uploading));
 
     try {
-      final ref = _storage.ref().child(task.storagePath);
-      final storageTask = ref.putFile(File(task.localPath));
-      _activeStorageTasks[task.taskId] = storageTask;
-
-      storageTask.snapshotEvents.listen((snapshot) {
-        final total = snapshot.totalBytes;
-        final progress = total > 0 ? snapshot.bytesTransferred / total : 0.0;
-        final isPaused = snapshot.state == fb_storage.TaskState.paused;
-        _update(
-          task.taskId,
-          (t) => t.copyWith(
-            progress: progress,
-            status: isPaused ? UploadStatus.paused : UploadStatus.uploading,
-          ),
-        );
-      }, onError: (_) {});
-
-      final snapshot = await storageTask;
-      final url = await snapshot.ref.getDownloadURL();
+      final result = await _storage.uploadFile(
+        path: task.storagePath,
+        file: File(task.localPath),
+        onProgress: (progress) => _update(task.taskId, (t) => t.copyWith(progress: progress)),
+      );
+      if (result case Failure(message: final message)) throw Exception(message);
+      final url = (result as Success<String>).data;
+      if (_cancelRequested.remove(task.taskId)) {
+        await _storage.deleteFile(task.storagePath);
+        _update(task.taskId, (t) => t.copyWith(status: UploadStatus.cancelled));
+        return;
+      }
 
       _update(
         task.taskId,
@@ -215,7 +207,7 @@ class UploadEngine {
       );
       AppLogger.info('Upload succeeded: ${task.storagePath}', tag: 'upload_engine');
     } catch (e) {
-      final wasCancelled = e is fb_storage.FirebaseException && e.code == 'canceled';
+      final wasCancelled = _cancelRequested.remove(task.taskId);
       _update(
         task.taskId,
         (t) => t.copyWith(
@@ -225,7 +217,6 @@ class UploadEngine {
       );
       AppLogger.error('Upload failed: ${task.storagePath}', tag: 'upload_engine', error: e);
     } finally {
-      _activeStorageTasks.remove(task.taskId);
       final finalTask = _tasks[task.taskId];
       if (finalTask != null && finalTask.status.isTerminal) {
         unawaited(_historyRepository.save(finalTask));

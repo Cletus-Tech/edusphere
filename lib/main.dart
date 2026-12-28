@@ -26,6 +26,15 @@ Future<void> main() async {
   );
   AuthService().startPathwaySync();
 
+  // Load the last-known branding before runApp so the configured logo is
+  // visible immediately instead of briefly showing the built-in fallback.
+  try {
+    await BrandingService.instance.initialize();
+  } catch (e) {
+    if (kDebugMode) debugPrint('Cached branding unavailable: $e');
+    BrandingService.instance.start();
+  }
+
   // Firebase is retained only as the current push-notification transport.
   // Authentication, database reads/writes, and file storage are Supabase-only.
   try {
@@ -48,7 +57,6 @@ Future<void> main() async {
   unawaited(() async {
     try {
       FeatureFlagService.instance.start();
-      BrandingService.instance.start();
       DashboardConfigService.instance.start();
       UploadEngine.instance.start();
     } catch (e) {

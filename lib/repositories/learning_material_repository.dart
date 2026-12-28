@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/storage_paths.dart';
 import '../core/enums/audit_action_type.dart';
@@ -34,7 +33,6 @@ class LearningMaterialRepository extends BaseRepository<LearningMaterialModel> {
   LearningMaterialRepository() : super(AppConstants.learningMaterialsCollection);
 
   final StorageService _storageService = StorageService();
-  FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   @override
   LearningMaterialModel fromMap(Map<String, dynamic> map, String id) =>
@@ -265,13 +263,14 @@ class LearningMaterialRepository extends BaseRepository<LearningMaterialModel> {
   Future<Result<void>> archiveManyMaterials(List<LearningMaterialModel> materials) async {
     if (materials.isEmpty) return const Result.success(null);
     try {
-      final batch = _db.batch();
       final now = DateTime.now();
       for (final material in materials) {
         final updated = material.copyWith(status: MaterialPublicationStatus.archived, updatedAt: now);
-        batch.set(_db.collection(collection).doc(material.materialId), updated.toMap(), SetOptions(merge: true));
+        final result = await save(updated);
+        if (result case Failure(message: final message)) {
+          return Result.failure(message);
+        }
       }
-      await batch.commit();
 
       final operationId = AuditLogService.instance.newOperationId();
       for (final material in materials) {
@@ -333,15 +332,15 @@ class LearningMaterialRepository extends BaseRepository<LearningMaterialModel> {
   /// refresh — see the class doc comment re: no Cloud Functions here.
   Future<void> publishDueScheduled() async {
     try {
-      final now = FirestoreConvert.toTimestamp(DateTime.now());
-      final snapshot = await _db
-          .collection(collection)
-          .where('status', isEqualTo: MaterialPublicationStatus.scheduled.id)
-          .where('scheduledFor', isLessThanOrEqualTo: now)
-          .get();
-      for (final doc in snapshot.docs) {
-        final material = fromMap(doc.data(), doc.id);
-        await publishMaterial(material);
+      final due = await getWhere(
+        query: (q) => q
+            .where('status', isEqualTo: MaterialPublicationStatus.scheduled.id)
+            .where('scheduledFor', isLessThanOrEqualTo: DateTime.now()),
+      );
+      if (due case Success(data: final materials)) {
+        for (final material in materials) {
+          await publishMaterial(material);
+        }
       }
     } catch (_) {
       // Best-effort — a missed auto-publish tick isn't fatal; the item
@@ -535,7 +534,12 @@ class LearningMaterialRepository extends BaseRepository<LearningMaterialModel> {
 
   Future<void> _increment(String materialId, String field, {int by = 1}) async {
     try {
-      await _db.collection(collection).doc(materialId).update({field: FieldValue.increment(by)});
+      final current = await getById(materialId);
+      if (current case Success(data: final material) when material != null) {
+        final value = material.toMap()[field];
+        final count = value is num ? value.toInt() : 0;
+        await updateFields(materialId, {field: count + by});
+      }
     } catch (_) {
       // Best-effort — a missed analytics tick shouldn't surface to the
       // student trying to view/download something.

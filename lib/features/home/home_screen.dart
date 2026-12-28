@@ -165,19 +165,30 @@ class HomeScreen extends StatelessWidget {
             const SearchField(hintText: 'Search for courses, notes, videos...'),
             const SizedBox(height: 20),
             _HeroBanner(onLearnMore: () => _openTile(context, 'learn')),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+            _QuickAccessRow(
+              educationStage: educationStage,
+              isAdmin: isAdmin,
+              onTileTap: (key, deepLink) =>
+                  _openTile(context, key, deepLink: deepLink),
+            ),
+            const SizedBox(height: 22),
             SectionHeader(
-              title: 'Latest Education Updates',
+              title: 'News Flash',
               actionLabel: 'See All',
               onActionTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => EducationUpdatesScreen(
-                    audience: isAdmin ? null : (educationStage == 'university' ? 'tertiary' : educationStage),
+                    audience: isAdmin
+                        ? null
+                        : (educationStage == 'university'
+                            ? 'tertiary'
+                            : educationStage),
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             EducationUpdatesPreview(
               audience: isAdmin ? null : educationStage,
               onSeeAll: () => Navigator.of(context).push(
@@ -188,15 +199,6 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 24),
-            SectionHeader(
-              title: 'Explore',
-              actionLabel: 'See All',
-              onActionTap: () => onNavigateToTab(_tabLearn),
-            ),
-            const SizedBox(height: 12),
-            _QuickAccessRow(educationStage: educationStage, isAdmin: isAdmin, onTileTap: (key, deepLink) => _openTile(context, key, deepLink: deepLink)),
-
           ],
         ),
       ),

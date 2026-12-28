@@ -123,6 +123,33 @@ Deno.serve(async (request: Request) => {
       return json({ status: "received" });
     }
 
+    if (action === "admin_review") {
+      if (!isAdmin) return json({ error: "Administrator access is required." }, 403);
+      const incidentId = String(body.incident_id ?? "");
+      const nextStatus = String(body.status ?? "");
+      const adminNotes = String(body.admin_notes ?? "").trim();
+      if (!/^[0-9a-f-]{36}$/i.test(incidentId) || !["under_review", "cleared", "confirmed"].includes(nextStatus)) {
+        return json({ error: "Invalid incident review update." }, 400);
+      }
+      const { data: incident, error: incidentReadError } = await adminClient
+        .from("lenora_cbt_malpractice_incidents")
+        .select("id, session_id")
+        .eq("id", incidentId)
+        .maybeSingle();
+      if (incidentReadError || !incident) return json({ error: "Incident not found." }, 404);
+      const { error: reviewError } = await adminClient
+        .from("lenora_cbt_malpractice_incidents")
+        .update({
+          status: nextStatus,
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: userId,
+          admin_notes: adminNotes || null,
+        })
+        .eq("id", incidentId);
+      if (reviewError) return json({ error: "Could not save the administrator review." }, 500);
+      return json({ status: nextStatus });
+    }
+
     if (action === "issue_livekit_token") {
       const roomName = `lenora_cbt_${sessionId}`;
       const { data: settings } = await adminClient.from("lenora_app_settings").select("value").eq("key", "cbt").maybeSingle();

@@ -37,11 +37,6 @@ jobs:
         with:
           enablement: true
 
-      - name: Ensure GitHub Pages uses Actions deployment
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api --method PUT "repos/${GITHUB_REPOSITORY}/pages" -f build_type=workflow
-
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:

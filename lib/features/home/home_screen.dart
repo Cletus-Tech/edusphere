@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
 import '../../core/routes/app_routes.dart';
 import '../../models/app_settings_models.dart';
 import '../../models/engagement_models.dart';
@@ -223,11 +225,8 @@ class _NotificationBell extends StatelessWidget {
   }
 }
 
-/// Hero card. Shows the first active `banners/*` document
-/// (`DashboardConfigService.instance.activeBanners`) when the admin has
-/// published one; otherwise falls back to the original static copy so
-/// the screen never looks broken/empty before any Firestore content
-/// exists.
+/// Admin-managed promotional billboard. Supports scheduled image/video/text
+/// slides, color grading, timed rotation, page indicators and animated copy.
 class _HeroBanner extends StatelessWidget {
   final VoidCallback onLearnMore;
   const _HeroBanner({required this.onLearnMore});
@@ -238,49 +237,344 @@ class _HeroBanner extends StatelessWidget {
       stream: DashboardConfigService.instance.watch(),
       builder: (context, snapshot) {
         final banners = DashboardConfigService.instance.activeBanners;
-        final banner = banners.isNotEmpty ? banners.first : null;
-
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: AppColors.splashGradient,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      banner?.title ?? 'The Future of Learning is Here!',
-                      style: AppTextStyles.titleMedium(Colors.white),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      banner == null ? 'Learn anytime, anywhere.' : ' ',
-                      style: AppTextStyles.bodySmall(Colors.white.withOpacity(0.85)),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppColors.primaryBlue,
-                        minimumSize: const Size(0, 40),
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                      ),
-                      onPressed: onLearnMore,
-                      child: const Text('Learn More'),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.school_rounded, color: Colors.white, size: 56),
-            ],
-          ),
-        );
+        if (banners.isEmpty) return _DefaultBillboard(onLearnMore: onLearnMore);
+        return _BillboardCarousel(banners: banners, onLearnMore: onLearnMore);
       },
+    );
+  }
+}
+
+class _DefaultBillboard extends StatelessWidget {
+  final VoidCallback onLearnMore;
+  const _DefaultBillboard({required this.onLearnMore});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 190,
+    width: double.infinity,
+    padding: const EdgeInsets.all(20),
+    decoration: BoxDecoration(
+      gradient: AppColors.splashGradient,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+    ),
+    child: Row(children: [
+      Expanded(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text('Your Learning Journey Begins Here',
+              style: AppTextStyles.titleMedium(Colors.white)),
+          const SizedBox(height: 6),
+          Text('Explore. Learn. Achieve More.',
+              style: AppTextStyles.bodySmall(Colors.white.withOpacity(0.9))),
+          const SizedBox(height: 12),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: AppColors.primaryBlue,
+              minimumSize: const Size(0, 40),
+            ),
+            onPressed: onLearnMore,
+            child: const Text('Start Learning'),
+          ),
+        ],
+      )),
+      const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 58),
+    ]),
+  );
+}
+
+class _BillboardCarousel extends StatefulWidget {
+  final List<BannerModel> banners;
+  final VoidCallback onLearnMore;
+  const _BillboardCarousel({required this.banners, required this.onLearnMore});
+
+  @override
+  State<_BillboardCarousel> createState() => _BillboardCarouselState();
+}
+
+class _BillboardCarouselState extends State<_BillboardCarousel> {
+  late final PageController _pageController;
+  Timer? _rotationTimer;
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+    _scheduleRotation();
+  }
+
+  @override
+  void didUpdateWidget(covariant _BillboardCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.banners.map((b) => b.bannerId).join('|') !=
+        widget.banners.map((b) => b.bannerId).join('|')) {
+      _index = 0;
+      if (_pageController.hasClients) _pageController.jumpToPage(0);
+    }
+    _scheduleRotation();
+  }
+
+  void _scheduleRotation() {
+    _rotationTimer?.cancel();
+    if (widget.banners.length < 2) return;
+    final seconds = widget.banners[_index.clamp(0, widget.banners.length - 1)].durationSeconds;
+    _rotationTimer = Timer(Duration(seconds: seconds), () {
+      if (!mounted || !_pageController.hasClients) return;
+      final next = (_index + 1) % widget.banners.length;
+      _pageController.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 650),
+        curve: Curves.easeInOutCubic,
+      );
+      setState(() => _index = next);
+      _scheduleRotation();
+    });
+  }
+
+  @override
+  void dispose() {
+    _rotationTimer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      SizedBox(
+        height: 204,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          child: PageView.builder(
+            controller: _pageController,
+            itemCount: widget.banners.length,
+            onPageChanged: (index) {
+              setState(() => _index = index);
+              _scheduleRotation();
+            },
+            itemBuilder: (context, index) => _BillboardSlide(
+              key: ValueKey(widget.banners[index].bannerId),
+              banner: widget.banners[index],
+              onLearnMore: widget.onLearnMore,
+            ),
+          ),
+        ),
+      ),
+      if (widget.banners.length > 1) ...[
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(widget.banners.length, (i) => AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            width: i == _index ? 22 : 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: i == _index ? AppColors.primaryBlue : Colors.grey.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(10),
+            ),
+          )),
+        ),
+      ],
+    ]);
+  }
+}
+
+class _BillboardSlide extends StatelessWidget {
+  final BannerModel banner;
+  final VoidCallback onLearnMore;
+  const _BillboardSlide({super.key, required this.banner, required this.onLearnMore});
+
+  static const _gradients = <String, List<Color>>{
+    'navy': [Color(0xFF071A35), Color(0xFF174A83), Color(0xFF071A35)],
+    'ocean': [Color(0xFF063B57), Color(0xFF087E9B), Color(0xFF062B48)],
+    'emerald': [Color(0xFF063D31), Color(0xFF0B8062), Color(0xFF052C25)],
+    'royal': [Color(0xFF26124B), Color(0xFF6542A6), Color(0xFF21113E)],
+    'sunset': [Color(0xFF642D1D), Color(0xFFB65B2C), Color(0xFF381B2A)],
+    'mono': [Color(0xFF20242D), Color(0xFF525866), Color(0xFF171A20)],
+  };
+
+  Color _textColor() {
+    final raw = banner.textColor.replaceFirst('#', '');
+    final value = int.tryParse(raw, radix: 16);
+    return value == null ? Colors.white : Color(0xFF000000 | value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = _gradients[banner.colorPreset] ?? _gradients['navy']!;
+    final textColor = _textColor();
+    return Stack(fit: StackFit.expand, children: [
+      DecoratedBox(decoration: BoxDecoration(
+        gradient: LinearGradient(colors: colors, begin: Alignment.topLeft, end: Alignment.bottomRight),
+      )),
+      if (banner.mediaType == 'image' && banner.imageUrl.isNotEmpty)
+        Image.network(banner.imageUrl, fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+      if (banner.mediaType == 'video' && (banner.mediaUrl?.isNotEmpty ?? false))
+        _BillboardVideo(url: banner.mediaUrl!, posterUrl: banner.imageUrl),
+      DecoratedBox(decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            colors.first.withOpacity(banner.overlayOpacity),
+            Colors.black.withOpacity(banner.overlayOpacity * 0.55),
+            Colors.transparent,
+          ],
+        ),
+      )),
+      Padding(
+        padding: const EdgeInsets.all(20),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 270),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (banner.title?.isNotEmpty ?? false)
+                  _AnimatedBillboardText(
+                    text: banner.title!,
+                    color: textColor,
+                    animation: banner.textAnimation,
+                    style: AppTextStyles.titleMedium(textColor).copyWith(
+                      fontSize: 19, fontWeight: FontWeight.w800,
+                      shadows: const [Shadow(color: Colors.black54, blurRadius: 8)],
+                    ),
+                  ),
+                if (banner.subtitle?.isNotEmpty ?? false) ...[
+                  const SizedBox(height: 7),
+                  Text(banner.subtitle!, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodySmall(textColor).copyWith(
+                      shadows: const [Shadow(color: Colors.black54, blurRadius: 6)],
+                    )),
+                ],
+                if ((banner.title?.isNotEmpty ?? false) || (banner.subtitle?.isNotEmpty ?? false))
+                  const SizedBox(height: 12),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white.withOpacity(0.94),
+                    foregroundColor: colors.first,
+                    minimumSize: const Size(0, 36),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  onPressed: onLearnMore,
+                  child: const Text('Explore'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+class _AnimatedBillboardText extends StatelessWidget {
+  final String text;
+  final Color color;
+  final String animation;
+  final TextStyle style;
+  const _AnimatedBillboardText({
+    required this.text, required this.color, required this.animation, required this.style,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (animation == 'type') {
+      return TweenAnimationBuilder<int>(
+        key: ValueKey(text),
+        tween: IntTween(begin: 0, end: text.length),
+        duration: const Duration(milliseconds: 1500),
+        builder: (context, count, _) => Text(text.substring(0, count), maxLines: 2,
+            overflow: TextOverflow.ellipsis, style: style),
+      );
+    }
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 700),
+      transitionBuilder: (child, value) {
+        if (animation == 'slide') {
+          return SlideTransition(position: Tween<Offset>(
+            begin: const Offset(0, 0.35), end: Offset.zero).animate(value), child: child);
+        }
+        if (animation == 'scale') {
+          return ScaleTransition(scale: CurvedAnimation(parent: value, curve: Curves.easeOutBack), child: child);
+        }
+        return FadeTransition(opacity: value, child: child);
+      },
+      child: Text(text, key: ValueKey(text), maxLines: 2,
+          overflow: TextOverflow.ellipsis, style: style),
+    );
+  }
+}
+
+class _BillboardVideo extends StatefulWidget {
+  final String url;
+  final String posterUrl;
+  const _BillboardVideo({required this.url, required this.posterUrl});
+
+  @override
+  State<_BillboardVideo> createState() => _BillboardVideoState();
+}
+
+class _BillboardVideoState extends State<_BillboardVideo> {
+  late VideoPlayerController _controller;
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url))
+      ..setLooping(true)
+      ..setVolume(0)
+      ..initialize().then((_) {
+        if (!mounted) return;
+        setState(() => _ready = true);
+        _controller.play();
+      }).catchError((_) {});
+  }
+
+  @override
+  void didUpdateWidget(covariant _BillboardVideo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) {
+      _controller.dispose();
+      _ready = false;
+      _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url))
+        ..setLooping(true)
+        ..setVolume(0)
+        ..initialize().then((_) {
+          if (!mounted) return;
+          setState(() => _ready = true);
+          _controller.play();
+        }).catchError((_) {});
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) {
+      return widget.posterUrl.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : Image.network(widget.posterUrl, fit: BoxFit.cover);
+    }
+    return FittedBox(
+      fit: BoxFit.cover,
+      child: SizedBox(
+        width: _controller.value.size.width,
+        height: _controller.value.size.height,
+        child: VideoPlayer(_controller),
+      ),
     );
   }
 }

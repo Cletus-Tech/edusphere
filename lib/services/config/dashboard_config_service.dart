@@ -30,6 +30,7 @@ class DashboardConfigService {
     });
     _bannersSub ??= _repository.banners.watchActive().listen((banners) {
       _banners = banners;
+      _controller.add(_config);
     });
   }
 

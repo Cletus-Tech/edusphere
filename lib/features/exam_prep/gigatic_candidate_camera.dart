@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:livekit_client/livekit_client.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -196,7 +197,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
         return;
       }
 
-      final ui.Image frame = await renderObject.toImage(pixelRatio: 0.75);
+      final ui.Image frame = await renderObject.toImage(pixelRatio: 2.0);
       final byteData = await frame.toByteData(format: ui.ImageByteFormat.png);
       frame.dispose();
       if (byteData == null) return;
@@ -234,6 +235,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
         setState(() {
           _error = 'Face verification is temporarily unavailable. Keep the camera open while Lenora retries.';
         });
+        _notifyReady(false);
       }
     } finally {
       _checkingFrame = false;
@@ -301,7 +303,10 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
     _monitorTimer?.cancel();
     final room = _room;
     if (room != null) {
-      unawaited(room.localParticipant?.setCameraEnabled(false) ?? Future<void>.value());
+      final participant = room.localParticipant;
+      if (participant != null) {
+        unawaited(participant.setCameraEnabled(false).then<void>((_) {}));
+      }
       unawaited(room.disconnect());
     }
     unawaited(_faceDetector.close());
@@ -313,8 +318,20 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
     return StreamBuilder<CbtSettingsModel>(
       stream: AppSettingsRepository().watchCbtSettings(),
       builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          _notifyRequired(true);
+          _notifyReady(false);
+          return Card(
+            margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text('Could not verify Gigatic CBT settings. This supervised exam is locked until the connection is restored.', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ),
+          );
+        }
         if (!snapshot.hasData) {
           _notifyRequired(true);
+          _notifyReady(false);
           return const Card(
             margin: EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Padding(
@@ -335,6 +352,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
           _notifyReady(true);
           return const SizedBox.shrink();
         }
+        _notifyReady(_room != null && _track != null && !_violationLocked);
         return _buildCameraPanel(context);
       },
     );
@@ -405,7 +423,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
               RepaintBoundary(
                 key: _previewKey,
                 child: SizedBox(
-                  height: 150,
+                  height: 180,
                   width: double.infinity,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),

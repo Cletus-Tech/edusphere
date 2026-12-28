@@ -365,6 +365,16 @@ class ExamSessionRepository extends BaseRepository<ExamSessionModel> {
     };
   }
 
+  /// Live CBT monitoring for the administrator. The database RLS policy
+  /// remains the authority for who can see other candidates' sessions.
+  /// This stream includes active and paused sessions and receives Supabase
+  /// Realtime updates as the runner auto-saves progress.
+  Stream<List<ExamSessionModel>> watchActiveSessionsForAdmin() {
+    return streamCollection(
+      query: (q) => q.where('status', whereIn: ['inProgress', 'paused']),
+    );
+  }
+
   /// Every session a user could resume, across every exam — feeds a
   /// "Continue where you left off" list.
   Stream<List<ExamSessionModel>> watchResumableSessions(String userId) {

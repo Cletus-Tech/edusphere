@@ -4,6 +4,9 @@ import '../../../core/enums/audit_action_type.dart';
 import '../../../core/enums/content_type.dart';
 import '../../../core/utils/result.dart';
 import '../../../models/exam_model.dart';
+import '../../../models/course_model.dart';
+import '../../../repositories/course_repository.dart';
+import '../../../shared/widgets/searchable_course_picker.dart';
 import '../../../repositories/learning_repository.dart';
 import '../../../services/audit/audit_log_service.dart';
 import '../../../shared/widgets/app_text_field.dart';
@@ -59,12 +62,16 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
   DateTime? _availableUntil;
 
   bool _saving = false;
+  String? _selectedCourseId;
+  String? _selectedSubjectId;
 
   @override
   void initState() {
     super.initState();
     final e = widget.existing;
     _titleController = TextEditingController(text: e?.title ?? '');
+    _selectedCourseId = e?.courseId;
+    _selectedSubjectId = e?.subjectId;
     _courseIdController = TextEditingController(text: e?.courseId ?? '');
     _subjectIdController = TextEditingController(text: e?.subjectId ?? '');
     _yearController = TextEditingController(text: e?.year?.toString() ?? '');
@@ -135,6 +142,84 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
     return DateTime(date.year, date.month, date.day, time.hour, time.minute);
   }
 
+  Future<void> _pickCourse() async {
+    final repository = CourseRepository();
+    final result = await repository.getWhere(query: (q) => q, limit: 100);
+    if (!mounted) return;
+    final records = switch (result) {
+      Success(data: final data) => data,
+      Failure() => const <CourseModel>[],
+    };
+    final picked = await showSearchableCoursePicker(
+      context: context,
+      title: 'Choose a Course',
+      records: records,
+      selectedId: _selectedCourseId,
+      createLabel: 'Create new course',
+      createRecord: (title) async {
+        final record = CourseModel(courseId: repository.newId(), title: title);
+        final saved = await repository.save(record);
+        return switch (saved) {
+          Success() => Result.success(record),
+          Failure(message: final message) => Result.failure(message),
+        };
+      },
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedCourseId = picked.courseId;
+      _courseIdController.text = picked.code.isEmpty ? picked.title : picked.code + ' — ' + picked.title;
+    });
+  }
+
+  Future<void> _pickSubject() async {
+    final repository = SubjectRepository();
+    final result = await repository.getWhere(query: (q) => q, limit: 100);
+    if (!mounted) return;
+    final records = switch (result) {
+      Success(data: final data) => data,
+      Failure() => const <CourseModel>[],
+    };
+    final picked = await showSearchableCoursePicker(
+      context: context,
+      title: 'Choose a Subject',
+      records: records,
+      selectedId: _selectedSubjectId,
+      createLabel: 'Create new subject',
+      createRecord: (title) async {
+        final record = CourseModel(
+          courseId: repository.newId(),
+          title: title,
+          categoryId: _type.id,
+        );
+        final saved = await repository.save(record);
+        return switch (saved) {
+          Success() => Result.success(record),
+          Failure(message: final message) => Result.failure(message),
+        };
+      },
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedSubjectId = picked.courseId;
+      _subjectIdController.text = picked.code.isEmpty ? picked.title : picked.code + ' — ' + picked.title;
+    });
+  }
+
+  Future<void> _clearCourse() async {
+    setState(() {
+      _selectedCourseId = null;
+      _courseIdController.clear();
+    });
+  }
+
+  Future<void> _clearSubject() async {
+    setState(() {
+      _selectedSubjectId = null;
+      _subjectIdController.clear();
+    });
+  }
+
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_supportedModes.isEmpty) {
@@ -147,8 +232,8 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
       examId: widget.existing?.examId ?? _repository.newId(),
       title: _titleController.text.trim(),
       type: _type,
-      courseId: _courseIdController.text.trim().isEmpty ? null : _courseIdController.text.trim(),
-      subjectId: _subjectIdController.text.trim().isEmpty ? null : _subjectIdController.text.trim(),
+      courseId: _selectedCourseId,
+      subjectId: _selectedSubjectId,
       year: _yearController.text.trim().isEmpty ? null : int.tryParse(_yearController.text.trim()),
       paper: _paperController.text.trim().isEmpty ? null : _paperController.text.trim(),
       durationMinutes: int.tryParse(_durationController.text.trim()) ?? 60,
@@ -224,9 +309,41 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
                 onChanged: (v) => setState(() => _type = v ?? _type),
               ),
               const SizedBox(height: 12),
-              AppTextField(controller: _courseIdController, hintText: 'Course ID (optional)'),
+              TextFormField(
+                controller: _courseIdController,
+                readOnly: true,
+                onTap: _pickCourse,
+                decoration: InputDecoration(
+                  labelText: 'Course (optional)',
+                  hintText: 'Choose or add a course',
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(tooltip: 'Choose course', onPressed: _pickCourse, icon: const Icon(Icons.arrow_drop_down_circle_outlined)),
+                      if (_selectedCourseId != null)
+                        IconButton(tooltip: 'Clear course', onPressed: _clearCourse, icon: const Icon(Icons.close_rounded)),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
-              AppTextField(controller: _subjectIdController, hintText: 'Subject ID (optional)'),
+              TextFormField(
+                controller: _subjectIdController,
+                readOnly: true,
+                onTap: _pickSubject,
+                decoration: InputDecoration(
+                  labelText: 'Subject (optional)',
+                  hintText: 'Choose or add a subject',
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(tooltip: 'Choose subject', onPressed: _pickSubject, icon: const Icon(Icons.arrow_drop_down_circle_outlined)),
+                      if (_selectedSubjectId != null)
+                        IconButton(tooltip: 'Clear subject', onPressed: _clearSubject, icon: const Icon(Icons.close_rounded)),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
               // Stage CBT-Refactor Phase 3 — only meaningful for board
               // exams (WAEC/NECO), but harmless to leave visible for

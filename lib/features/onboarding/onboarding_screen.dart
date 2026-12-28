@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 import '../../core/routes/app_routes.dart';
 import '../../theme/app_colors.dart';
@@ -40,7 +41,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
   ];
 
-  void _goToAuth() {
+  Future<void> _goToAuth() async {
+    // Persist completion so the introduction is shown only once per install.
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool('lenora_onboarding_completed', true);
+    if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(AppRoutes.login);
   }
 

@@ -19,6 +19,7 @@ class MessagingService {
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<String>? _tokenSubscription;
   String? _registeredUid;
+  String? _lastAuthUid;
   String? _lastToken;
   bool _initialized = false;
 
@@ -61,12 +62,14 @@ class MessagingService {
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) async {
       final nextUid = state.session?.user.id;
       if (nextUid == null) {
-        await _removeCurrentRegistration();
+        await _removeCurrentRegistration(fallbackUid: _lastAuthUid);
+        _lastAuthUid = null;
         return;
       }
       if (_registeredUid != null && _registeredUid != nextUid) {
-        await _removeCurrentRegistration();
+        await _removeCurrentRegistration(fallbackUid: _lastAuthUid);
       }
+      _lastAuthUid = nextUid;
       await _registerIfAlreadyAllowed(nextUid);
     });
 
@@ -120,7 +123,9 @@ class MessagingService {
     }
   }
 
-  Future<void> disablePushNotifications() => _removeCurrentRegistration();
+  Future<void> disablePushNotifications() => _removeCurrentRegistration(
+        fallbackUid: Supabase.instance.client.auth.currentUser?.id,
+      );
 
   Future<void> _registerIfAlreadyAllowed(String uid) async {
     if (kIsWeb) return;
@@ -131,7 +136,7 @@ class MessagingService {
         .maybeSingle();
     final preferences = profile?['notification_settings'] as Map<String, dynamic>? ?? {};
     if (preferences['push'] != true) {
-      await _removeCurrentRegistration();
+      await _removeCurrentRegistration(fallbackUid: uid);
       return;
     }
     final settings = await _messaging.getNotificationSettings();
@@ -171,9 +176,16 @@ class MessagingService {
     _lastToken = token;
   }
 
-  Future<void> _removeCurrentRegistration() async {
-    final uid = _registeredUid;
-    final token = _lastToken;
+  Future<void> _removeCurrentRegistration({String? fallbackUid}) async {
+    final uid = _registeredUid ?? fallbackUid;
+    String? token = _lastToken;
+    if (token == null) {
+      try {
+        token = await _messaging.getToken();
+      } catch (_) {
+        // Firebase may be unavailable on this platform or during sign-out.
+      }
+    }
     if (uid != null && token != null) {
       try {
         await Supabase.instance.client

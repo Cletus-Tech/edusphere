@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:pdfrx/pdfrx.dart';
+import 'package:internet_file/internet_file.dart';
+import 'package:pdfx/pdfx.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../../core/enums/learning_material_type.dart';
@@ -149,13 +150,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
 
     switch (material.type) {
       case LearningMaterialType.pdf:
-        return SizedBox(
-          height: 620,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: PdfViewer.uri(Uri.parse(url)),
-          ),
-        );
+        return _InlinePdfViewer(url: url);
       case LearningMaterialType.video:
         return _InlineMediaPlayer(url: url, audioOnly: false);
       case LearningMaterialType.audio:
@@ -278,6 +273,41 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
         color: material.type.color.withOpacity(0.14),
         alignment: Alignment.center,
         child: Icon(material.type.icon, size: 60, color: material.type.color),
+      );
+}
+
+class _InlinePdfViewer extends StatefulWidget {
+  final String url;
+  const _InlinePdfViewer({required this.url});
+
+  @override
+  State<_InlinePdfViewer> createState() => _InlinePdfViewerState();
+}
+
+class _InlinePdfViewerState extends State<_InlinePdfViewer> {
+  late final PdfControllerPinch _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = PdfControllerPinch(
+      document: PdfDocument.openData(InternetFile.get(widget.url)),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 620,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: PdfViewPinch(controller: _controller),
+        ),
       );
 }
 

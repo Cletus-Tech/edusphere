@@ -63,6 +63,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   DateTime? _scheduledFor;
   String? _courseId;
   bool _saving = false;
+  List<String> _existingTitles = [];
 
   StreamSubscription<List<UploadTaskModel>>? _uploadSub;
   UploadTaskModel? _activeFileTask;
@@ -90,6 +91,22 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     _downloadsEnabled = e?.downloadsEnabled ?? true;
     _scheduledFor = e?.scheduledFor;
     _courseId = e?.courseId;
+    _loadExistingTitles();
+  }
+
+  Future<void> _loadExistingTitles() async {
+    final result = await _repository.getWhere(query: (q) => q, limit: 100);
+    if (!mounted) return;
+    final titles = switch (result) {
+      Success(data: final records) => records
+          .map((material) => material.title.trim())
+          .where((title) => title.isNotEmpty)
+          .toSet()
+          .toList()
+        ..sort(),
+      Failure() => <String>[],
+    };
+    setState(() => _existingTitles = titles);
   }
 
   @override
@@ -346,7 +363,20 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
         children: [
           Text('Basic Information', style: AppTextStyles.titleMedium(AppColors.textPrimary)),
           const SizedBox(height: 12),
-          AppTextField(controller: _titleController, hintText: 'Title'),
+          Row(
+            children: [
+              Expanded(child: AppTextField(controller: _titleController, hintText: 'Title')),
+              PopupMenuButton<String>(
+                tooltip: 'Choose an existing material title',
+                enabled: _existingTitles.isNotEmpty,
+                icon: const Icon(Icons.arrow_drop_down_circle_outlined),
+                itemBuilder: (context) => _existingTitles
+                    .map((title) => PopupMenuItem<String>(value: title, child: Text(title)))
+                    .toList(),
+                onSelected: (title) => setState(() => _titleController.text = title),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           AppTextField(controller: _descriptionController, hintText: 'Description'),
           const SizedBox(height: 20),

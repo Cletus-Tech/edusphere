@@ -28,6 +28,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool _isLoading = false;
   bool _isGoogleLoading = false;
+  String? _educationStage;
+  String? _examTrack;
 
   @override
   void dispose() {
@@ -46,6 +48,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       fullName: _nameController.text.trim(),
       email: _emailController.text,
       password: _passwordController.text,
+      educationStage: _educationStage!,
+      examTrack: _educationStage == 'prevarsity' ? _examTrack : null,
     );
 
     if (!mounted) return;
@@ -159,6 +163,59 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   validator: (v) => Validators.confirmPassword(
                       v, _passwordController.text),
                 ),
+                const SizedBox(height: 20),
+                DropdownButtonFormField<String>(
+                  value: _educationStage,
+                  decoration: const InputDecoration(
+                    labelText: 'Your education pathway',
+                    helperText: 'This keeps learning materials and community spaces relevant to your level.',
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'prevarsity',
+                      child: Text('Pre-varsity — preparing for university'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'university',
+                      child: Text('University — already in higher education'),
+                    ),
+                  ],
+                  validator: (value) => value == null ? 'Choose your education pathway.' : null,
+                  onChanged: (value) => setState(() {
+                    _educationStage = value;
+                    if (value != 'prevarsity') _examTrack = null;
+                  }),
+                ),
+                if (_educationStage == 'prevarsity') ...[
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    value: _examTrack,
+                    decoration: const InputDecoration(
+                      labelText: 'Which examination are you preparing for?',
+                      helperText: 'Choose your main examination. You can update this later.',
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'WAEC', child: Text('WAEC')),
+                      DropdownMenuItem(value: 'NECO', child: Text('NECO')),
+                      DropdownMenuItem(value: 'JAMB', child: Text('JAMB / UTME')),
+                      DropdownMenuItem(value: 'NABTEB', child: Text('NABTEB')),
+                      DropdownMenuItem(value: 'IJMB', child: Text('IJMB')),
+                      DropdownMenuItem(value: 'JUPEB', child: Text('JUPEB')),
+                      DropdownMenuItem(value: 'POST_UTME', child: Text('Post-UTME')),
+                    ],
+                    validator: (value) => _educationStage == 'prevarsity' && value == null
+                        ? 'Choose your examination track.'
+                        : null,
+                    onChanged: (value) => setState(() => _examTrack = value),
+                  ),
+                ],
+                if (_educationStage == 'university') ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    'You will be able to select your university, programme and level in your academic profile.',
+                    style: AppTextStyles.bodySmall(bodyColor),
+                  ),
+                ],
                 const SizedBox(height: 28),
                 PrimaryButton(
                   label: 'Sign Up',

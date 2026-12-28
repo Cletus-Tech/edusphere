@@ -142,9 +142,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       tags: _tags,
       externalUrl: _externalUrlController.text.trim().isEmpty ? null : _externalUrlController.text.trim(),
       richTextContent: _richTextController.text.trim().isEmpty ? null : _richTextController.text.trim(),
-      status: (_type == LearningMaterialType.video &&
-              _status == MaterialPublicationStatus.published &&
-              (base.thumbnailUrl == null || base.thumbnailUrl!.isEmpty))
+      status: (_audienceSegment == null ||
+              (_type == LearningMaterialType.video &&
+                  _status == MaterialPublicationStatus.published &&
+                  (base.thumbnailUrl == null || base.thumbnailUrl!.isEmpty)))
           ? MaterialPublicationStatus.draft
           : _status,
       scheduledFor: _scheduledFor,

@@ -187,10 +187,26 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
           final candidateTrack = publication.track;
           if (candidateTrack is VideoTrack) {
             if (mounted) setState(() => _track = candidateTrack);
-            _notifyReady(true);
             break;
           }
         }
+      }
+
+      var hasPublishedCamera = false;
+      var cameraMuted = true;
+      for (final publication in _room?.localParticipant?.videoTrackPublications ?? const []) {
+        if (publication.track is VideoTrack) {
+          hasPublishedCamera = true;
+          cameraMuted = publication.muted;
+          break;
+        }
+      }
+      if (!hasPublishedCamera || cameraMuted) {
+        _notifyReady(false);
+        if (_faceVerifiedAtStart && mounted) {
+          setState(() => _error = 'The camera feed stopped or was muted. Restore camera access to continue; this is treated as a technical interruption, not automatic proof of malpractice.');
+        }
+        return;
       }
 
       final boundaryContext = _previewKey.currentContext;
@@ -414,6 +430,14 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
               ),
               const SizedBox(height: 8),
               const Text('Your camera and face verification must be active before you can answer exam questions.'),
+              if (!_faceDetector.isSupported)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Supervised face verification is currently available in the Lenora Android and iOS apps. This exam cannot start in this browser.',
+                    style: TextStyle(color: Colors.deepOrange),
+                  ),
+                ),
               if (_error != null) ...[
                 const SizedBox(height: 6),
                 Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),

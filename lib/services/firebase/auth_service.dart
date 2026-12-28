@@ -60,7 +60,11 @@ class AuthService {
       final response = await _auth.signUp(
         email: email.trim(),
         password: password,
-        data: {'full_name': fullName.trim()},
+        data: {
+          'full_name': fullName.trim(),
+          'education_stage': educationStage,
+          'exam_track': examTrack,
+        },
       );
       final user = response.user;
       if (user == null) {

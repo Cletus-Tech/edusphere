@@ -65,7 +65,7 @@ Future<void> main() async {
 
     if (Firebase.apps.isNotEmpty) {
       try {
-        await MessagingService().initialize();
+        await MessagingService.instance.initialize();
       } catch (e) {
         if (kDebugMode) debugPrint('Push notification initialization failed: $e');
       }

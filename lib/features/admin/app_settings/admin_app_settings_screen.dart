@@ -416,6 +416,7 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
   String _textAnimation = 'fade';
   String _transitionStyle = 'fade';
   String _colorPreset = 'navy';
+  String _textColor = '#FFFFFF';
   double _overlayOpacity = 0.42;
   int _durationSeconds = 6;
   bool _saving = false;
@@ -513,6 +514,7 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
         textAnimation: _textAnimation,
         transitionStyle: _transitionStyle,
         colorPreset: _colorPreset,
+        textColor: _textColor,
         overlayOpacity: _overlayOpacity,
         durationSeconds: _durationSeconds,
       ));
@@ -607,6 +609,12 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
               DropdownMenuItem(value: 'sunset', child: Text('Warm sunset')),
               DropdownMenuItem(value: 'mono', child: Text('Monochrome')),
             ], (v) => setState(() => _colorPreset = v ?? 'navy')),
+            const SizedBox(height: 12),
+            _choice('Headline color', _textColor, const [
+              DropdownMenuItem(value: '#FFFFFF', child: Text('White')),
+              DropdownMenuItem(value: '#FFD166', child: Text('Warm gold')),
+              DropdownMenuItem(value: '#C8F1FF', child: Text('Ice blue')),
+            ], (v) => setState(() => _textColor = v ?? '#FFFFFF')),
             const SizedBox(height: 8),
             Text('Overlay strength: ${(_overlayOpacity * 100).round()}%'),
             Slider(value: _overlayOpacity, min: 0, max: 0.9,

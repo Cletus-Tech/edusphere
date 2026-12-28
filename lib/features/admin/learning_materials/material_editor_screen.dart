@@ -342,17 +342,27 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
           const SizedBox(height: 20),
           Text('Academic Structure', style: AppTextStyles.titleMedium(AppColors.textPrimary)),
           const SizedBox(height: 12),
-          AppTextField(
+          TextFormField(
             controller: _courseController,
-            hintText: 'Course or Subject (optional)',
-            prefixIcon: Icons.menu_book_outlined,
+            readOnly: true,
+            onTap: _pickCourse,
+            decoration: InputDecoration(
+              labelText: 'Course or Subject (optional)',
+              hintText: 'Choose or add a course or subject',
+              prefixIcon: const Icon(Icons.menu_book_outlined),
+              suffixIcon: IconButton(
+                tooltip: 'Browse courses and subjects',
+                onPressed: _pickCourse,
+                icon: const Icon(Icons.arrow_drop_down_circle_outlined),
+              ),
+            ),
           ),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
               onPressed: _pickCourse,
-              icon: const Icon(Icons.search_rounded, size: 18),
-              label: const Text('Browse courses'),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Choose or add a course'),
             ),
           ),
           Row(

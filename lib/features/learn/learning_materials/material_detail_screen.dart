@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:internet_file/internet_file.dart';
+import 'package:http/http.dart' as http;
 import 'package:pdfx/pdfx.dart';
 import 'package:video_player/video_player.dart';
 
@@ -291,7 +291,12 @@ class _InlinePdfViewerState extends State<_InlinePdfViewer> {
   void initState() {
     super.initState();
     _controller = PdfControllerPinch(
-      document: PdfDocument.openData(InternetFile.get(widget.url)),
+      document: PdfDocument.openData(http.get(Uri.parse(widget.url)).then((response) {
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          throw Exception('Unable to load PDF (${response.statusCode}).');
+        }
+        return response.bodyBytes;
+      })),
     );
   }
 

@@ -185,6 +185,7 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             _RecentMaterials(
+              audienceSegment: isAdmin ? null : educationStage,
               onOpenMaterial: (material) => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => MaterialDetailScreen(material: material)),
               ),
@@ -724,7 +725,8 @@ class _QuickAccessRow extends StatelessWidget {
 /// yet (see docs/ARCHITECTURE.md's Phase 4 note).
 class _RecentMaterials extends StatelessWidget {
   final ValueChanged<LearningMaterialModel> onOpenMaterial;
-  const _RecentMaterials({required this.onOpenMaterial});
+  final String? audienceSegment;
+  const _RecentMaterials({required this.onOpenMaterial, required this.audienceSegment});
 
   @override
   Widget build(BuildContext context) {
@@ -732,7 +734,7 @@ class _RecentMaterials extends StatelessWidget {
     final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
 
     return StreamBuilder<List<LearningMaterialModel>>(
-      stream: LearningMaterialRepository().watchRecentlyAdded(limit: 3),
+      stream: LearningMaterialRepository().watchRecentlyAdded(limit: 3, audienceSegment: audienceSegment),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return CustomCard(

@@ -504,7 +504,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
                   width: double.infinity,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: VideoTrackRenderer(_track!, fit: VideoViewFit.cover),
+                    child: VideoTrackRenderer(_track!),
                   ),
                 ),
               )

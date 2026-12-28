@@ -222,7 +222,7 @@ Deno.serve(async (request: Request) => {
       const token = new AccessToken(apiKey, apiSecret, {
         identity: userId,
         name: isAdmin ? "Lenora authorised administrator" : "Lenora exam candidate",
-        ttl: "10m",
+        ttl: "4h",
       });
       token.addGrant({
         roomJoin: true,

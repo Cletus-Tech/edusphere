@@ -115,14 +115,17 @@ class AuthService {
     String? examTrack,
   }) async {
     try {
+      final preferences = await SharedPreferences.getInstance();
       if (educationStage != null) {
-        final preferences = await SharedPreferences.getInstance();
         await preferences.setString('lenora_pending_education_stage', educationStage);
         if (examTrack != null) {
           await preferences.setString('lenora_pending_exam_track', examTrack);
         } else {
           await preferences.remove('lenora_pending_exam_track');
         }
+      } else {
+        await preferences.remove('lenora_pending_education_stage');
+        await preferences.remove('lenora_pending_exam_track');
       }
       final started = await _auth.signInWithOAuth(
         OAuthProvider.google,

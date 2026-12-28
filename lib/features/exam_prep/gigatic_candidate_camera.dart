@@ -55,7 +55,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
         throw StateError('The camera participant could not be initialized.');
       }
       await localParticipant.setCameraEnabled(true);
-      final publications = localParticipant.videoTrackPublications.values;
+      final publications = localParticipant.videoTrackPublications;
       final publication = publications.isEmpty ? null : publications.first;
       if (publication?.track is VideoTrack) _track = publication!.track as VideoTrack;
       if (!mounted) {

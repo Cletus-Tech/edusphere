@@ -199,6 +199,17 @@ class _UserManagementSheetState extends State<_UserManagementSheet> {
                 value: _isPremium,
                 onChanged: canEscalate ? (value) => setState(() => _isPremium = value) : null,
               ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : () => _resetPreferences(context),
+                icon: const Icon(Icons.restart_alt_rounded),
+                label: const Text('Reset this user’s preferences'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : () => _sendPasswordReset(context),
+                icon: const Icon(Icons.lock_reset_rounded),
+                label: const Text('Send password reset email'),
+              ),
               const SizedBox(height: 20),
               Row(
                 children: [
@@ -225,6 +236,55 @@ class _UserManagementSheetState extends State<_UserManagementSheet> {
         );
       },
     );
+  }
+
+  Future<void> _resetPreferences(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Reset user preferences?'),
+        content: Text('Restore ${widget.user.email} to default app preferences and notification settings? Their profile, learning records, roles and premium status will remain unchanged.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Reset preferences')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _saving = true);
+    final result = await UserRepository().resetUserPreferences(widget.user.uid);
+    if (!context.mounted) return;
+    setState(() => _saving = false);
+    if (result.isFailure) {
+      AppSnackbar.error(context, 'Could not reset this user’s preferences.');
+      return;
+    }
+    AppSnackbar.success(context, 'User preferences restored to defaults.');
+  }
+
+  Future<void> _sendPasswordReset(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Send password reset email?'),
+        content: Text('Supabase will send a secure password-reset link to ${widget.user.email}. You will not see or receive their new password.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Send email')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _saving = true);
+    final result = await AuthService().sendPasswordResetEmail(widget.user.email);
+    if (!context.mounted) return;
+    setState(() => _saving = false);
+    switch (result) {
+      case Success():
+        AppSnackbar.success(context, 'Password reset email sent to ${widget.user.email}.');
+      case Failure(message: final message):
+        AppSnackbar.error(context, message);
+    }
   }
 
   Future<void> _saveRoles(BuildContext context) async {

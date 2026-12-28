@@ -19,7 +19,7 @@ class UserRepository {
 
   String _toDatabaseRole(UserRole value) => switch (value) {
         UserRole.superAdmin => 'super_admin',
-        UserRole.institutionAdmin => 'admin',
+        UserRole.institutionAdmin => 'moderator',
         UserRole.lecturer || UserRole.teacher => 'instructor',
         UserRole.contentCreator => 'creator',
         UserRole.parent || UserRole.guest => 'student',

@@ -121,6 +121,7 @@ class StorageService {
       'webp' => 'image/webp',
       'gif' => 'image/gif',
       'mp4' => 'video/mp4',
+      'mov' => 'video/quicktime',
       'webm' => 'video/webm',
       'mp3' => 'audio/mpeg',
       'm4a' => 'audio/mp4',

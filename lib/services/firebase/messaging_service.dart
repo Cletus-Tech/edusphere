@@ -14,7 +14,7 @@ class MessagingService {
   MessagingService._();
   static final MessagingService instance = MessagingService._();
 
-  final FirebaseMessaging _messaging = FirebaseMessaging.instance;
+  FirebaseMessaging get _messaging => FirebaseMessaging.instance;
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<String>? _tokenSubscription;
   String? _registeredUid;

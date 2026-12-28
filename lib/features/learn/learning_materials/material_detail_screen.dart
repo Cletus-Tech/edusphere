@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:pdfx/pdfx.dart';
@@ -91,12 +89,12 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
       return;
     }
     await _repository.incrementDownload(material.materialId, title: material.title);
-    unawaited(PersonalFeatureRepository().recordDownload(
+    await PersonalFeatureRepository().recordDownload(
       title: material.title,
       fileType: material.type.label,
       storagePath: material.fileUrl,
       downloadUrl: material.fileUrl,
-    ));
+    );
   }
 
   Future<void> _openExternalLink() async {

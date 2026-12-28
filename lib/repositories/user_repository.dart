@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/enums/user_role.dart';
 import '../core/utils/result.dart';
+import '../core/errors/app_exception.dart';
 import '../models/user_model.dart';
 import '../services/audit/audit_log_service.dart';
 

@@ -16,7 +16,6 @@ class GigaticCandidateCamera extends StatefulWidget {
 }
 
 class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
-  static Future<void>? _initialization;
   Room? _room;
   VideoTrack? _track;
   bool _starting = false;
@@ -46,8 +45,6 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
         return;
       }
       _accepted = true;
-      _initialization ??= LiveKitClient.initialize();
-      await _initialization;
       final response = await Supabase.instance.client.functions.invoke(
         'gigatic-cbt-proctoring',
         body: {'action': 'issue_livekit_token', 'session_id': widget.sessionId},
@@ -56,7 +53,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
       final room = Room();
       await room.connect(data['url'] as String, data['token'] as String);
       await room.localParticipant.setCameraEnabled(true);
-      final publications = room.localParticipant.videoTrackPublications.values;
+      final publications = room.localParticipant.videoTracks.values;
       final publication = publications.isEmpty ? null : publications.first;
       if (publication?.track is VideoTrack) _track = publication!.track as VideoTrack;
       if (!mounted) {

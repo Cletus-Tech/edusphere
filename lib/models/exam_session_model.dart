@@ -140,6 +140,7 @@ class ExamSessionModel extends Equatable implements FirestoreModel {
     List<String>? visitedQuestionIds,
     int? currentQuestionIndex,
     int? remainingSeconds,
+    DateTime? startedAt,
     DateTime? lastSavedAt,
     SyncStatus? syncStatus,
   }) {
@@ -157,7 +158,7 @@ class ExamSessionModel extends Equatable implements FirestoreModel {
       optionOrder: optionOrder,
       currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
-      startedAt: startedAt,
+      startedAt: startedAt ?? this.startedAt,
       lastSavedAt: lastSavedAt ?? this.lastSavedAt,
       syncStatus: syncStatus ?? this.syncStatus,
     );

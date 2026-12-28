@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../models/app_settings_models.dart';
+import '../../services/config/branding_service.dart';
 
 /// Compact, persistent Lenora identity used across the signed-in app.
 class LenoraBrandMark extends StatelessWidget {
@@ -67,20 +69,34 @@ class LenoraBrandHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        border: Border(bottom: BorderSide(
-          color: (dark ? Colors.white : const Color(0xFF102747)).withOpacity(.07))),
-      ),
-      child: const Row(
-        children: [
-          LenoraBrandMark(height: 38, showTagline: true),
-          Spacer(),
-        ],
-      ),
+    return StreamBuilder<BrandingSettingsModel>(
+      stream: BrandingService.instance.watch(),
+      builder: (context, snapshot) {
+        final branding = snapshot.data ?? BrandingService.instance.current;
+        final logoUrl = branding.logoUrl;
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(bottom: BorderSide(
+              color: (dark ? Colors.white : const Color(0xFF102747)).withOpacity(.07))),
+          ),
+          child: Row(
+            children: [
+              if (logoUrl != null && logoUrl.isNotEmpty)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 190, maxHeight: 44),
+                  child: Image.network(logoUrl, fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const LenoraBrandMark(height: 38, showTagline: true)),
+                )
+              else
+                const LenoraBrandMark(height: 38, showTagline: true),
+              const Spacer(),
+            ],
+          ),
+        );
+      },
     );
   }
 }

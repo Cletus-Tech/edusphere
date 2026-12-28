@@ -29,7 +29,8 @@ alter table public.lenora_cbt_malpractice_incidents enable row level security;
 
 revoke all on public.lenora_cbt_malpractice_incidents from anon, authenticated;
 grant select on public.lenora_cbt_malpractice_incidents to authenticated;
-grant update (candidate_explanation, status, reviewed_at, reviewed_by, admin_notes) on public.lenora_cbt_malpractice_incidents to authenticated;
+grant update (candidate_explanation) on public.lenora_cbt_malpractice_incidents to authenticated;
+revoke update (status, reviewed_at, reviewed_by, admin_notes) on public.lenora_cbt_malpractice_incidents from authenticated;
 
 drop policy if exists "Candidates read own malpractice incidents" on public.lenora_cbt_malpractice_incidents;
 create policy "Candidates read own malpractice incidents"

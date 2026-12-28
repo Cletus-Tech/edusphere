@@ -208,7 +208,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     setState(() {
       _gigaticSettingsResolved = true;
       _gigaticRequired = required;
-      if (!required) _gigaticCameraReady = true;
+      _gigaticCameraReady = !required;
     });
     if (required && !_gigaticCameraReady) {
       _ticker?.cancel();
@@ -228,6 +228,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
   }
 
   void _startTicker() {
+    if (_gigaticSettingsResolved && _gigaticRequired && !_gigaticCameraReady) return;
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }

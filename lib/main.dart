@@ -11,6 +11,7 @@ import 'services/config/branding_service.dart';
 import 'services/config/dashboard_config_service.dart';
 import 'services/config/feature_flag_service.dart';
 import 'services/firebase/firebase_options.dart';
+import 'services/firebase/auth_service.dart';
 import 'services/firebase/messaging_service.dart';
 import 'services/upload/upload_engine.dart';
 import 'services/supabase/supabase_config.dart';
@@ -23,6 +24,16 @@ Future<void> main() async {
     url: SupabaseConfig.url,
     publishableKey: SupabaseConfig.publishableKey,
   );
+  AuthService().startPathwaySync();
+
+  // Load the last-known branding before runApp so the configured logo is
+  // visible immediately instead of briefly showing the built-in fallback.
+  try {
+    await BrandingService.instance.initialize();
+  } catch (e) {
+    if (kDebugMode) debugPrint('Cached branding unavailable: $e');
+    BrandingService.instance.start();
+  }
 
   // Firebase is retained only as the current push-notification transport.
   // Authentication, database reads/writes, and file storage are Supabase-only.
@@ -46,7 +57,6 @@ Future<void> main() async {
   unawaited(() async {
     try {
       FeatureFlagService.instance.start();
-      BrandingService.instance.start();
       DashboardConfigService.instance.start();
       UploadEngine.instance.start();
     } catch (e) {
@@ -55,7 +65,7 @@ Future<void> main() async {
 
     if (Firebase.apps.isNotEmpty) {
       try {
-        await MessagingService().initialize();
+        await MessagingService.instance.initialize();
       } catch (e) {
         if (kDebugMode) debugPrint('Push notification initialization failed: $e');
       }

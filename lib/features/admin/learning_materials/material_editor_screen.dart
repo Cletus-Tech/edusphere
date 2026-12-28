@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../core/enums/learning_material_type.dart';
@@ -19,6 +18,7 @@ import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/secondary_button.dart';
+import '../../../shared/widgets/searchable_course_picker.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
@@ -57,9 +57,13 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   LearningMaterialType _type = LearningMaterialType.pdf;
   MaterialPublicationStatus _status = MaterialPublicationStatus.draft;
   MaterialVisibility _visibility = MaterialVisibility.everyone;
+  String? _audienceSegment;
+  String? _examTrack;
+  bool _downloadsEnabled = true;
   DateTime? _scheduledFor;
   String? _courseId;
   bool _saving = false;
+  List<String> _existingTitles = [];
 
   StreamSubscription<List<UploadTaskModel>>? _uploadSub;
   UploadTaskModel? _activeFileTask;
@@ -82,8 +86,27 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     _type = e?.type ?? LearningMaterialType.pdf;
     _status = e?.status ?? MaterialPublicationStatus.draft;
     _visibility = e?.visibility ?? MaterialVisibility.everyone;
+    _audienceSegment = e?.audienceSegment;
+    _examTrack = e?.examTrack;
+    _downloadsEnabled = e?.downloadsEnabled ?? true;
     _scheduledFor = e?.scheduledFor;
     _courseId = e?.courseId;
+    _loadExistingTitles();
+  }
+
+  Future<void> _loadExistingTitles() async {
+    final result = await _repository.getWhere(query: (q) => q, limit: 100);
+    if (!mounted) return;
+    final titles = switch (result) {
+      Success(data: final records) => records
+          .map((material) => material.title.trim())
+          .where((title) => title.isNotEmpty)
+          .toSet()
+          .toList()
+        ..sort(),
+      Failure() => <String>[],
+    };
+    setState(() => _existingTitles = titles);
   }
 
   @override
@@ -136,10 +159,19 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       tags: _tags,
       externalUrl: _externalUrlController.text.trim().isEmpty ? null : _externalUrlController.text.trim(),
       richTextContent: _richTextController.text.trim().isEmpty ? null : _richTextController.text.trim(),
-      status: _status,
+      status: (_audienceSegment == null ||
+              (_type == LearningMaterialType.video &&
+                  _status == MaterialPublicationStatus.published &&
+                  (base.thumbnailUrl == null || base.thumbnailUrl!.isEmpty)))
+          ? MaterialPublicationStatus.draft
+          : _status,
       scheduledFor: _scheduledFor,
       clearScheduledFor: _status != MaterialPublicationStatus.scheduled,
       visibility: _visibility,
+      audienceSegment: _audienceSegment ?? 'all',
+      examTrack: _examTrack,
+      clearExamTrack: _examTrack == null || _audienceSegment != 'prevarsity',
+      downloadsEnabled: _downloadsEnabled,
     );
 
     final result = _isEditing || _saved != null
@@ -155,6 +187,16 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   }
 
   Future<void> _save() async {
+    if (_audienceSegment == null) {
+      AppSnackbar.error(context, 'Choose who can see this material before saving.');
+      return;
+    }
+    if (_type == LearningMaterialType.video &&
+        _status == MaterialPublicationStatus.published &&
+        (_saved?.thumbnailUrl == null || _saved!.thumbnailUrl!.isEmpty)) {
+      AppSnackbar.error(context, 'Add a video thumbnail before publishing this video.');
+      return;
+    }
     setState(() => _saving = true);
     final result = await _ensureSaved();
     if (!mounted) return;
@@ -166,12 +208,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   }
 
   Future<void> _pickCourse() async {
-    // Stage 4.5: subjects (WAEC/NECO/JAMB) reuse CourseModel but live in
-    // a separate `subjects` collection — merged in here so admins can
-    // attach a material to a subject, not only a university course.
-    final coursesResult = await CourseRepository().getWhere(query: (q) => q, limit: 50);
-    final subjectsResult = await SubjectRepository().getWhere(query: (q) => q, limit: 50);
+    final coursesResult = await CourseRepository().getWhere(query: (q) => q, limit: 100);
+    final subjectsResult = await SubjectRepository().getWhere(query: (q) => q, limit: 100);
     if (!mounted) return;
+
     final courses = switch (coursesResult) {
       Success(data: final data) => data,
       Failure() => const <CourseModel>[],
@@ -180,52 +220,55 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       Success(data: final data) => data,
       Failure() => const <CourseModel>[],
     };
-    final list = [...courses, ...subjects];
-    final picked = await AppBottomSheet.show<CourseModel>(
-      context,
-      child: SizedBox(
-        height: 400,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Select a Course or Subject', style: AppTextStyles.titleMedium(AppColors.textPrimary)),
-            const SizedBox(height: 12),
-            Expanded(
-              child: list.isEmpty
-                  ? const EmptyView(message: 'No courses or subjects found yet.')
-                  : ListView.builder(
-                      itemCount: list.length,
-                      itemBuilder: (context, i) => ListTile(
-                        title: Text(list[i].title),
-                        subtitle: Text(
-                          '${list[i].code.isEmpty ? "" : "${list[i].code} — "}'
-                          '${i < courses.length ? "Course" : "Subject"}',
-                        ),
-                        onTap: () => Navigator.pop(context, list[i]),
-                      ),
-                    ),
-            ),
-          ],
-        ),
-      ),
+
+    final courseRepository = CourseRepository();
+    final picked = await showSearchableCoursePicker(
+      context: context,
+      title: 'Choose a Course or Subject',
+      records: [...courses, ...subjects],
+      selectedId: _courseId,
+      createLabel: 'Add as a new course',
+      createRecord: (title) async {
+        final record = CourseModel(
+          courseId: courseRepository.newId(),
+          title: title,
+        );
+        final saved = await courseRepository.save(record);
+        return switch (saved) {
+          Success() => Result.success(record),
+          Failure(message: final message) => Result.failure(message),
+        };
+      },
     );
-    if (picked != null) {
-      setState(() {
-        _courseId = picked.courseId;
-        _courseController.text = '${picked.code} — ${picked.title}';
-      });
-    }
+
+    if (picked == null || !mounted) return;
+    setState(() {
+      _courseId = picked.courseId;
+      _courseController.text = picked.code.isEmpty
+          ? picked.title
+          : picked.code + ' — ' + picked.title;
+    });
   }
 
   Future<void> _pickAndUploadFile() async {
     final material = await _ensureSaved();
     if (material == null) return;
-    final picked = await FilePicker.platform.pickFiles();
-    if (picked == null || picked.files.single.path == null) return;
-    final file = File(picked.files.single.path!);
+    final picked = await FilePicker.platform.pickFiles(withData: true);
+    if (picked == null) return;
+    final file = picked.files.single;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      AppSnackbar.error(context, 'Could not read the selected file. Please choose it again.');
+      return;
+    }
     final uid = _authService.currentUser?.uid ?? '';
 
-    final result = await _repository.queueFileUpload(material: material, file: file, uid: uid);
+    final result = await _repository.queueFileUpload(
+      material: material,
+      bytes: bytes,
+      fileName: file.name,
+      uid: uid,
+    );
     if (result case Failure(message: final m)) {
       if (mounted) AppSnackbar.error(context, m);
       return;
@@ -273,10 +316,17 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   Future<void> _pickAndUploadThumbnail({required bool banner}) async {
     final material = await _ensureSaved();
     if (material == null) return;
-    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
-    if (picked == null || picked.files.single.path == null) return;
-    final file = File(picked.files.single.path!);
-    final result = banner ? await _repository.uploadBanner(material, file) : await _repository.uploadThumbnail(material, file);
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+    if (picked == null) return;
+    final file = picked.files.single;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      AppSnackbar.error(context, 'Could not read the selected image. Please choose it again.');
+      return;
+    }
+    final result = banner
+        ? await _repository.uploadBanner(material, bytes, fileName: file.name)
+        : await _repository.uploadThumbnail(material, bytes, fileName: file.name);
     if (!mounted) return;
     if (result case Failure(message: final m)) {
       AppSnackbar.error(context, m);
@@ -313,7 +363,20 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
         children: [
           Text('Basic Information', style: AppTextStyles.titleMedium(AppColors.textPrimary)),
           const SizedBox(height: 12),
-          AppTextField(controller: _titleController, hintText: 'Title'),
+          Row(
+            children: [
+              Expanded(child: AppTextField(controller: _titleController, hintText: 'Title')),
+              PopupMenuButton<String>(
+                tooltip: 'Choose an existing material title',
+                enabled: _existingTitles.isNotEmpty,
+                icon: const Icon(Icons.arrow_drop_down_circle_outlined),
+                itemBuilder: (context) => _existingTitles
+                    .map((title) => PopupMenuItem<String>(value: title, child: Text(title)))
+                    .toList(),
+                onSelected: (title) => setState(() => _titleController.text = title),
+              ),
+            ],
+          ),
           const SizedBox(height: 12),
           AppTextField(controller: _descriptionController, hintText: 'Description'),
           const SizedBox(height: 20),
@@ -334,17 +397,27 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
           const SizedBox(height: 20),
           Text('Academic Structure', style: AppTextStyles.titleMedium(AppColors.textPrimary)),
           const SizedBox(height: 12),
-          AppTextField(
+          TextFormField(
             controller: _courseController,
-            hintText: 'Course or Subject (optional)',
-            prefixIcon: Icons.menu_book_outlined,
+            readOnly: true,
+            onTap: _pickCourse,
+            decoration: InputDecoration(
+              labelText: 'Course or Subject (optional)',
+              hintText: 'Choose or add a course or subject',
+              prefixIcon: const Icon(Icons.menu_book_outlined),
+              suffixIcon: IconButton(
+                tooltip: 'Browse courses and subjects',
+                onPressed: _pickCourse,
+                icon: const Icon(Icons.arrow_drop_down_circle_outlined),
+              ),
+            ),
           ),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
               onPressed: _pickCourse,
-              icon: const Icon(Icons.search_rounded, size: 18),
-              label: const Text('Browse courses'),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Choose or add a course'),
             ),
           ),
           Row(
@@ -372,6 +445,14 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
             ),
           const SizedBox(height: 20),
           Text('Thumbnail & Banner', style: AppTextStyles.titleMedium(AppColors.textPrimary)),
+          if (_type == LearningMaterialType.video)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 8),
+              child: Text(
+                'A video thumbnail is required before publishing so learners can preview the video.',
+                style: AppTextStyles.bodySmall(bodyColor),
+              ),
+            ),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -391,6 +472,53 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 20),
+          Text('Audience & Access', style: AppTextStyles.titleMedium(AppColors.textPrimary)),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            value: _audienceSegment,
+            decoration: const InputDecoration(
+              labelText: 'Who can see this material?',
+              helperText: 'General materials can be seen by everyone.',
+            ),
+            items: const [
+              DropdownMenuItem(value: 'all', child: Text('Everyone')),
+              DropdownMenuItem(value: 'prevarsity', child: Text('Pre-varsity only')),
+              DropdownMenuItem(value: 'university', child: Text('University only')),
+            ],
+            onChanged: (value) => setState(() {
+              _audienceSegment = value;
+              if (_audienceSegment != 'prevarsity') _examTrack = null;
+            }),
+          ),
+          if (_audienceSegment == 'prevarsity') ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String?>(
+              value: _examTrack,
+              decoration: const InputDecoration(
+                labelText: 'Limit to examination (optional)',
+                helperText: 'Leave blank for all pre-varsity learners.',
+              ),
+              items: const [
+                DropdownMenuItem<String?>(value: null, child: Text('All pre-varsity exams')),
+                DropdownMenuItem<String?>(value: 'WAEC', child: Text('WAEC')),
+                DropdownMenuItem<String?>(value: 'NECO', child: Text('NECO')),
+                DropdownMenuItem<String?>(value: 'JAMB', child: Text('JAMB / UTME')),
+                DropdownMenuItem<String?>(value: 'NABTEB', child: Text('NABTEB')),
+                DropdownMenuItem<String?>(value: 'IJMB', child: Text('IJMB')),
+                DropdownMenuItem<String?>(value: 'JUPEB', child: Text('JUPEB')),
+                DropdownMenuItem<String?>(value: 'POST_UTME', child: Text('Post-UTME')),
+              ],
+              onChanged: (value) => setState(() => _examTrack = value),
+            ),
+          ],
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Allow downloads for premium members'),
+            subtitle: const Text('Free members can view this material but cannot download it.'),
+            value: _downloadsEnabled,
+            onChanged: (value) => setState(() => _downloadsEnabled = value),
           ),
           const SizedBox(height: 20),
           Text('Publishing', style: AppTextStyles.titleMedium(AppColors.textPrimary)),

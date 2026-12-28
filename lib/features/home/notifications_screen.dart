@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/routes/app_routes.dart';
 import '../../core/utils/format_utils.dart';
 import '../../models/engagement_models.dart';
 import '../../repositories/engagement_repository.dart';
@@ -7,11 +9,6 @@ import '../../shared/widgets/state_views.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 
-/// Stage 2 — real notifications list, replacing the home screen's
-/// no-op bell icon. Backed by `notifications/{id}` via
-/// [NotificationRepository.watchByUser]; tapping an unread notification
-/// marks it read in place (optimistic — no reload needed since the
-/// screen is stream-driven).
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
 
@@ -19,6 +16,9 @@ class NotificationsScreen extends StatelessWidget {
         'community' => Icons.groups_rounded,
         'achievement' => Icons.emoji_events_rounded,
         'exam' => Icons.assignment_rounded,
+        'admission' => Icons.school_rounded,
+        'course' || 'learning' => Icons.menu_book_rounded,
+        'security' => Icons.shield_rounded,
         _ => Icons.notifications_rounded,
       };
 
@@ -40,21 +40,39 @@ class NotificationsScreen extends StatelessWidget {
       );
     }
 
+    final repository = NotificationRepository();
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
+      appBar: AppBar(
+        title: const Text('Notifications'),
+        actions: [
+          IconButton(
+            tooltip: 'Mark all as read',
+            icon: const Icon(Icons.done_all_rounded),
+            onPressed: () async {
+              try {
+                await repository.markAllRead();
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Could not update notifications. Try again.')),
+                  );
+                }
+              }
+            },
+          ),
+        ],
+      ),
       body: StreamBuilder<List<NotificationModel>>(
-        stream: NotificationRepository().watchByUser(uid),
+        stream: repository.watchByUser(uid),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return ErrorView(message: 'Could not load notifications: ${snapshot.error}');
           }
-          if (!snapshot.hasData) {
-            return const LoadingView();
-          }
+          if (!snapshot.hasData) return const LoadingView();
           final items = snapshot.data!;
           if (items.isEmpty) {
             return const EmptyView(
-              message: 'No notifications yet.',
+              message: 'You’re all caught up. New updates will appear here.',
               icon: Icons.notifications_none_rounded,
             );
           }
@@ -63,30 +81,70 @@ class NotificationsScreen extends StatelessWidget {
             itemCount: items.length,
             separatorBuilder: (_, __) => const Divider(height: 1, indent: 68),
             itemBuilder: (context, i) {
-              final n = items[i];
+              final notification = items[i];
               return ListTile(
-                onTap: () {
-                  if (!n.isRead) {
-                    NotificationRepository().save(n.copyWith(isRead: true));
+                onTap: () async {
+                  if (!notification.isRead) {
+                    try {
+                      await repository.markRead(notification.notificationId);
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Could not mark this notification as read.')),
+                        );
+                      }
+                    }
+                  }
+                  final destination = notification.deepLink;
+                  if (context.mounted &&
+                      destination != null &&
+                      AppRoutes.routes.containsKey(destination)) {
+                    Navigator.of(context).pushNamed(destination);
                   }
                 },
                 leading: CircleAvatar(
-                  backgroundColor: (n.isRead ? AppColors.textSecondary : AppColors.primaryBlue)
+                  backgroundColor: (notification.isRead
+                          ? AppColors.textSecondary
+                          : AppColors.primaryBlue)
                       .withOpacity(0.12),
                   child: Icon(
-                    _iconFor(n.type),
-                    color: n.isRead ? AppColors.textSecondary : AppColors.primaryBlue,
+                    _iconFor(notification.type),
+                    color: notification.isRead
+                        ? AppColors.textSecondary
+                        : AppColors.primaryBlue,
                     size: 20,
                   ),
                 ),
                 title: Text(
-                  n.title,
-                  style: n.isRead
+                  notification.title,
+                  style: notification.isRead
                       ? AppTextStyles.bodyLarge(bodyColor)
                       : AppTextStyles.titleMedium(textColor),
                 ),
-                subtitle: Text(n.body, style: AppTextStyles.bodySmall(bodyColor)),
-                trailing: Text(FormatUtils.relative(n.createdAt), style: AppTextStyles.bodySmall(bodyColor)),
+                subtitle: Text(
+                  notification.body,
+                  style: AppTextStyles.bodySmall(bodyColor),
+                ),
+                trailing: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      FormatUtils.relative(notification.createdAt),
+                      style: AppTextStyles.bodySmall(bodyColor),
+                    ),
+                    if (!notification.isRead)
+                      Container(
+                        margin: const EdgeInsets.only(top: 7),
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primaryBlue,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                  ],
+                ),
               );
             },
           );

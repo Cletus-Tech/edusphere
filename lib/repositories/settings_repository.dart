@@ -59,9 +59,11 @@ class BannerRepository {
 
   Stream<List<BannerModel>> watchActive() => _watch().map(
         (rows) => rows
+            // Keep scheduled rows in memory so DashboardConfigService can
+            // activate them when their start time arrives without requiring
+            // an admin to edit the row again.
             .where((row) => row['is_active'] == true)
             .map(_fromRow)
-            .where((banner) => banner.isCurrentlyActive)
             .toList()
           ..sort((a, b) => a.order.compareTo(b.order)),
       );
@@ -74,7 +76,16 @@ class BannerRepository {
 
   BannerModel _fromRow(Map<String, dynamic> row) => BannerModel.fromMap({
         'imageUrl': row['image_url'],
+        'mediaUrl': row['media_url'],
+        'mediaType': row['media_type'],
         'title': row['title'],
+        'subtitle': row['subtitle'],
+        'textAnimation': row['text_animation'],
+        'transitionStyle': row['transition_style'],
+        'colorPreset': row['color_preset'],
+        'textColor': row['text_color'],
+        'overlayOpacity': row['overlay_opacity'],
+        'durationSeconds': row['duration_seconds'],
         'deepLink': row['deep_link'],
         'order': row['display_order'],
         'isActive': row['is_active'],
@@ -86,7 +97,16 @@ class BannerRepository {
     await _client.from('lenora_banners').upsert({
       'banner_id': banner.bannerId,
       'image_url': banner.imageUrl,
+      'media_url': banner.mediaUrl,
+      'media_type': banner.mediaType,
       'title': banner.title,
+      'subtitle': banner.subtitle,
+      'text_animation': banner.textAnimation,
+      'transition_style': banner.transitionStyle,
+      'color_preset': banner.colorPreset,
+      'text_color': banner.textColor,
+      'overlay_opacity': banner.overlayOpacity,
+      'duration_seconds': banner.durationSeconds,
       'deep_link': banner.deepLink,
       'display_order': banner.order,
       'is_active': banner.isActive,
@@ -134,6 +154,31 @@ class AppSettingsRepository {
       'updated_at': DateTime.now().toIso8601String(),
       'updated_by': _client.auth.currentUser?.id,
     });
+  }
+
+  /// Restores all singleton admin configuration records and existing feature
+  /// flags to model defaults. Promotional banners and user/content records are
+  /// deliberately untouched.
+  Future<void> restoreAdminDefaults() async {
+    await saveBranding(const BrandingSettingsModel());
+    await saveDashboard(const DashboardConfigModel());
+    await saveAppConfig(const AppConfigModel());
+    await saveUploadSettings(const UploadSettingsModel());
+    await saveCbtSettings(const CbtSettingsModel());
+
+    final existingFlags = await _client.from('lenora_feature_flags').select('feature_key,label');
+    for (final row in existingFlags) {
+      await _client.from('lenora_feature_flags').upsert({
+        'feature_key': row['feature_key'],
+        'label': row['label'],
+        'is_enabled': true,
+        'enabled_for_institution_ids': <String>[],
+        'min_app_version': null,
+        'description': null,
+        'updated_at': DateTime.now().toIso8601String(),
+        'updated_by': _client.auth.currentUser?.id,
+      });
+    }
   }
 
   Stream<BrandingSettingsModel> watchBranding() => _watchSetting(AppConstants.brandingSettingsDoc)

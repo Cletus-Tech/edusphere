@@ -1,0 +1,313 @@
+import 'package:flutter/material.dart';
+import '../../models/app_settings_models.dart';
+import '../../services/config/branding_service.dart';
+import '../../services/firebase/auth_service.dart';
+import '../../repositories/user_repository.dart';
+import '../../models/user_model.dart';
+import '../../shared/widgets/app_avatar.dart';
+import '../../features/home/notifications_screen.dart';
+
+/// Compact reusable identity mark for places that need the Lenora logo.
+class LenoraBrandMark extends StatelessWidget {
+  final double height;
+  final bool showTagline;
+  const LenoraBrandMark({super.key, this.height = 42, this.showTagline = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final navy = dark ? const Color(0xFFEAF2FF) : const Color(0xFF102747);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: height,
+          height: height,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(Icons.menu_book_rounded, size: height * .88, color: const Color(0xFF0E9F9A),
+                  shadows: const [Shadow(color: Color(0x66000000), blurRadius: 5, offset: Offset(0, 3))]),
+              Positioned(
+                right: height * .04,
+                top: height * .03,
+                child: Icon(Icons.auto_awesome, size: height * .30, color: const Color(0xFFE6A63B)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 9),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Lenora', style: TextStyle(
+              fontSize: height * .57, height: 1, fontWeight: FontWeight.w900,
+              letterSpacing: -.8, color: navy,
+              shadows: [
+                Shadow(color: const Color(0xFF0B2748).withOpacity(dark ? .55 : .22),
+                    blurRadius: 2, offset: const Offset(0, 2)),
+                Shadow(color: Colors.white.withOpacity(dark ? .10 : .65),
+                    blurRadius: 1, offset: const Offset(0, -1)),
+              ],
+            )),
+            if (showTagline) ...[
+              const SizedBox(height: 3),
+              Text('LEARN  •  GROW  •  ACHIEVE',
+                style: TextStyle(fontSize: height * .16, letterSpacing: 1.05,
+                  fontWeight: FontWeight.w700,
+                  color: dark ? const Color(0xFFB5C5D8) : const Color(0xFF60738B))),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Persistent identity plus an optional admin-controlled campaign strip.
+/// The campaign strip can be changed remotely without an app release.
+class LenoraBrandHeader extends StatelessWidget {
+  const LenoraBrandHeader({super.key});
+
+  Color _hexColor(String value, Color fallback) {
+    final raw = value.replaceFirst('#', '');
+    final parsed = int.tryParse(raw, radix: 16);
+    return parsed == null ? fallback : Color(0xFF000000 | parsed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return StreamBuilder<BrandingSettingsModel>(
+      stream: BrandingService.instance.watch(),
+      initialData: BrandingService.instance.current,
+      builder: (context, snapshot) {
+        final branding = snapshot.data ?? BrandingService.instance.current;
+        final logoUrl = branding.logoUrl;
+        final displayColor = _hexColor(
+          branding.brandDisplayBackgroundHex, const Color(0xFF102747));
+        final textColor = _hexColor(
+          branding.brandDisplayTextColorHex, Colors.white);
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(bottom: BorderSide(
+              color: (dark ? Colors.white : const Color(0xFF102747)).withOpacity(.07))),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  if (logoUrl != null && logoUrl.isNotEmpty)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 112, maxHeight: 40),
+                      child: Image.network(logoUrl, fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const LenoraBrandMark(height: 36)),
+                    )
+                  else
+                    const LenoraBrandMark(height: 36),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      branding.appTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800,
+                        letterSpacing: -.3,
+                        color: dark ? Colors.white : const Color(0xFF102747)),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  _HeaderAccountActions(uid: AuthService().currentUser?.uid),
+                ],
+              ),
+              if (branding.brandDisplayEnabled) ...[
+                const SizedBox(height: 9),
+                _BrandDisplayPanel(
+                  title: branding.brandDisplayTitle,
+                  subtitle: branding.brandDisplaySubtitle,
+                  imageUrl: branding.brandDisplayImageUrl,
+                  background: displayColor,
+                  textColor: textColor,
+                  animation: branding.brandDisplayAnimation,
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+
+class _HeaderAccountActions extends StatelessWidget {
+  final String? uid;
+  const _HeaderAccountActions({required this.uid});
+
+  @override
+  Widget build(BuildContext context) {
+    final id = uid;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Notifications',
+          visualDensity: VisualDensity.compact,
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+          ),
+          icon: const Icon(Icons.notifications_none_rounded),
+        ),
+        if (id == null)
+          const AppAvatar(radius: 18)
+        else
+          StreamBuilder<UserModel?>(
+            stream: UserRepository().watchUser(id),
+            builder: (context, snapshot) => AppAvatar(
+              photoUrl: snapshot.data?.photoUrl,
+              name: snapshot.data?.fullName ?? AuthService().currentUser?.displayName,
+              radius: 18,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+
+class _BrandDisplayPanel extends StatefulWidget {
+  final String title;
+  final String subtitle;
+  final String? imageUrl;
+  final Color background;
+  final Color textColor;
+  final String animation;
+
+  const _BrandDisplayPanel({
+    required this.title,
+    required this.subtitle,
+    required this.imageUrl,
+    required this.background,
+    required this.textColor,
+    required this.animation,
+  });
+
+  @override
+  State<_BrandDisplayPanel> createState() => _BrandDisplayPanelState();
+}
+
+class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion;
+
+  @override
+  void initState() {
+    super.initState();
+    _motion = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    )..repeat(reverse: widget.animation != 'marquee');
+  }
+
+  @override
+  void didUpdateWidget(covariant _BrandDisplayPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation) {
+      _motion
+        ..stop()
+        ..value = 0
+        ..repeat(reverse: widget.animation != 'marquee');
+    }
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasImage = (widget.imageUrl ?? '').isNotEmpty;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 64),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: widget.background,
+        borderRadius: BorderRadius.circular(14),
+        image: hasImage ? DecorationImage(
+          image: NetworkImage(widget.imageUrl!),
+          fit: BoxFit.cover,
+          colorFilter: ColorFilter.mode(Colors.black.withOpacity(.38), BlendMode.darken),
+        ) : null,
+      ),
+      child: AnimatedBuilder(
+        animation: _motion,
+        builder: (context, child) {
+          final t = _motion.value;
+          final offset = switch (widget.animation) {
+            // A true ticker: travel in one direction, leave the clipped
+            // display, then restart from the opposite edge.
+            'marquee' => Offset(1 - (2 * t), 0),
+            'bounce' => Offset(0, -.10 * (1 - (2 * t - 1).abs())),
+            'slide' => Offset(-.12 + .24 * t, 0),
+            _ => Offset.zero,
+          };
+          final scale = widget.animation == 'pulse' ? 1 + (.035 * t) : 1.0;
+          final opacity = widget.animation == 'fade' ? .68 + (.32 * t) : 1.0;
+          final angle = widget.animation == 'sway' ? -.018 + (.036 * t) : 0.0;
+          return ClipRect(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final horizontalTravel = widget.animation == 'marquee'
+                    ? constraints.maxWidth
+                    : offset.dx * 120;
+                return Center(
+                  child: Transform.translate(
+                    offset: Offset(horizontalTravel, offset.dy * 45),
+                    child: Transform.rotate(
+                      angle: angle,
+                      child: Transform.scale(
+                        scale: scale,
+                        child: Opacity(
+                          opacity: opacity,
+                          child: child,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (widget.title.isNotEmpty)
+              Text(widget.title,
+                maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: widget.textColor, fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  shadows: const [Shadow(color: Colors.black54, blurRadius: 6)])),
+            if (widget.subtitle.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(widget.subtitle, maxLines: 1, softWrap: false,
+                overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                style: TextStyle(color: widget.textColor.withOpacity(.94), fontSize: 12,
+                  shadows: const [Shadow(color: Colors.black54, blurRadius: 5)])),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

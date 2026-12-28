@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/result.dart';
 import '../../../core/enums/user_role.dart';
 import '../../../models/user_model.dart';
 import '../../../repositories/user_repository.dart';
 import '../../../services/firebase/auth_service.dart';
 import '../../../shared/widgets/app_avatar.dart';
+import 'admin_password_recovery_screen.dart';
 import '../../../shared/widgets/search_field.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
@@ -39,7 +41,16 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Users & Roles')),
+      appBar: AppBar(
+        title: const Text('Users & Roles'),
+        actions: [IconButton(
+          tooltip: 'Password recovery requests',
+          icon: const Icon(Icons.lock_reset_rounded),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => const AdminPasswordRecoveryScreen(),
+          )),
+        )],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -134,6 +145,7 @@ class _UserManagementSheet extends StatefulWidget {
 class _UserManagementSheetState extends State<_UserManagementSheet> {
   late Set<UserRole> _selectedRoles = {...widget.user.roles};
   bool _saving = false;
+  late bool _isPremium = widget.user.isPremium;
 
   // Best-effort: the signed-in admin's own roles aren't passed in, but
   // whoever can reach this screen came through the admin dashboard's
@@ -189,6 +201,21 @@ class _UserManagementSheetState extends State<_UserManagementSheet> {
                   );
                 }).toList(),
               ),
+              const SizedBox(height: 12),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Premium membership'),
+                subtitle: const Text('Allows this account to download materials when downloads are enabled by the content admin.'),
+                value: _isPremium,
+                onChanged: canEscalate ? (value) => setState(() => _isPremium = value) : null,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : () => _resetPreferences(context),
+                icon: const Icon(Icons.restart_alt_rounded),
+                label: const Text('Reset this user’s preferences'),
+              ),
+              
               const SizedBox(height: 20),
               Row(
                 children: [
@@ -217,21 +244,81 @@ class _UserManagementSheetState extends State<_UserManagementSheet> {
     );
   }
 
+  Future<void> _resetPreferences(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Reset user preferences?'),
+        content: Text('Restore ${widget.user.email} to default app preferences and notification settings? Their profile, learning records, roles and premium status will remain unchanged.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Reset preferences')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _saving = true);
+    final result = await UserRepository().resetUserPreferences(widget.user.uid);
+    if (!context.mounted) return;
+    setState(() => _saving = false);
+    if (result.isFailure) {
+      AppSnackbar.error(context, 'Could not reset this user’s preferences.');
+      return;
+    }
+    AppSnackbar.success(context, 'User preferences restored to defaults.');
+  }
+
+  Future<void> _sendPasswordReset(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Send password reset email?'),
+        content: Text('Supabase will send a secure password-reset link to ${widget.user.email}. You will not see or receive their new password.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Send email')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => _saving = true);
+    final result = await AuthService().sendPasswordResetEmail(widget.user.email);
+    if (!context.mounted) return;
+    setState(() => _saving = false);
+    switch (result) {
+      case Success():
+        AppSnackbar.success(context, 'Password reset email sent to ${widget.user.email}.');
+      case Failure(message: final message):
+        AppSnackbar.error(context, message);
+    }
+  }
+
   Future<void> _saveRoles(BuildContext context) async {
     if (_selectedRoles.isEmpty) {
       AppSnackbar.error(context, 'A user needs at least one role.');
       return;
     }
     setState(() => _saving = true);
-    final result = await UserRepository().replaceRoles(widget.user, _selectedRoles);
+    final roleResult = await UserRepository().replaceRoles(widget.user, _selectedRoles);
+    if (roleResult.isFailure) {
+      if (context.mounted) {
+        setState(() => _saving = false);
+        AppSnackbar.error(context, 'Could not update roles.');
+      }
+      return;
+    }
+    final canManagePremium = _viewerRoles.contains(UserRole.superAdmin);
+    final premiumResult = canManagePremium
+        ? await UserRepository().setPremium(widget.user, _isPremium)
+        : const Result.success(null);
     if (!context.mounted) return;
     setState(() => _saving = false);
-    if (result.isFailure) {
-      AppSnackbar.error(context, 'Could not update roles.');
+    if (premiumResult.isFailure) {
+      AppSnackbar.error(context, 'Roles were saved, but premium status could not be updated.');
       return;
     }
     Navigator.of(context).pop();
-    AppSnackbar.success(context, 'Roles updated.');
+    AppSnackbar.success(context, 'User access settings updated.');
   }
 
   Future<void> _toggleSuspend(BuildContext context) async {

@@ -6,7 +6,7 @@ import 'firestore_model.dart';
 /// `learning_materials/{materialId}` — Stage 3.5's Learning Materials
 /// Module. This is the official, permanent content library for
 /// University coursework, JAMB/WAEC/NECO prep, and every future
-/// educational program EduSphere adds — the successor to Stage 1's
+/// educational program Lenora adds — the successor to Stage 1's
 /// `learning_content` collection (see [LearningContentModel]'s doc
 /// comment for the deprecation note).
 ///
@@ -55,6 +55,12 @@ class LearningMaterialModel extends Equatable implements FirestoreModel {
   final MaterialPublicationStatus status;
   final DateTime? scheduledFor;
   final MaterialVisibility visibility;
+  /// Audience partition: all, prevarsity, or university.
+  final String audienceSegment;
+  /// Optional exam track, e.g. WAEC, JAMB, NECO.
+  final String? examTrack;
+  /// Admin-controlled download switch; downloads still require premium.
+  final bool downloadsEnabled;
   final int displayOrder;
 
   // ---- Analytics ------------------------------------------------------
@@ -95,6 +101,9 @@ class LearningMaterialModel extends Equatable implements FirestoreModel {
     this.status = MaterialPublicationStatus.draft,
     this.scheduledFor,
     this.visibility = MaterialVisibility.everyone,
+    this.audienceSegment = 'all',
+    this.examTrack,
+    this.downloadsEnabled = true,
     this.displayOrder = 0,
     this.viewCount = 0,
     this.downloadCount = 0,
@@ -142,6 +151,9 @@ class LearningMaterialModel extends Equatable implements FirestoreModel {
       status: MaterialPublicationStatus.fromId(map['status'] as String? ?? 'draft'),
       scheduledFor: FirestoreConvert.dateTimeOrNull(map['scheduledFor']),
       visibility: MaterialVisibility.fromId(map['visibility'] as String? ?? 'everyone'),
+      audienceSegment: map['audienceSegment'] as String? ?? 'all',
+      examTrack: map['examTrack'] as String?,
+      downloadsEnabled: map['downloadsEnabled'] as bool? ?? true,
       displayOrder: map['displayOrder'] as int? ?? 0,
       viewCount: map['viewCount'] as int? ?? 0,
       downloadCount: map['downloadCount'] as int? ?? 0,
@@ -180,6 +192,9 @@ class LearningMaterialModel extends Equatable implements FirestoreModel {
         'status': status.id,
         'scheduledFor': scheduledFor == null ? null : FirestoreConvert.toTimestamp(scheduledFor!),
         'visibility': visibility.id,
+        'audienceSegment': audienceSegment,
+        'examTrack': examTrack,
+        'downloadsEnabled': downloadsEnabled,
         'displayOrder': displayOrder,
         'viewCount': viewCount,
         'downloadCount': downloadCount,
@@ -213,6 +228,10 @@ class LearningMaterialModel extends Equatable implements FirestoreModel {
     DateTime? scheduledFor,
     bool clearScheduledFor = false,
     MaterialVisibility? visibility,
+    String? audienceSegment,
+    String? examTrack,
+    bool clearExamTrack = false,
+    bool? downloadsEnabled,
     int? displayOrder,
     int? viewCount,
     int? downloadCount,
@@ -249,6 +268,9 @@ class LearningMaterialModel extends Equatable implements FirestoreModel {
       status: status ?? this.status,
       scheduledFor: clearScheduledFor ? null : (scheduledFor ?? this.scheduledFor),
       visibility: visibility ?? this.visibility,
+      audienceSegment: audienceSegment ?? this.audienceSegment,
+      examTrack: clearExamTrack ? null : (examTrack ?? this.examTrack),
+      downloadsEnabled: downloadsEnabled ?? this.downloadsEnabled,
       displayOrder: displayOrder ?? this.displayOrder,
       viewCount: viewCount ?? this.viewCount,
       downloadCount: downloadCount ?? this.downloadCount,
@@ -268,6 +290,9 @@ class LearningMaterialModel extends Equatable implements FirestoreModel {
         type,
         status,
         courseId,
+        audienceSegment,
+        examTrack,
+        downloadsEnabled,
         isDeleted,
         viewCount,
         downloadCount,

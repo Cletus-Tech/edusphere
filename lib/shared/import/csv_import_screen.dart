@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../core/utils/result.dart';
@@ -51,13 +51,18 @@ class _CsvImportScreenState<T> extends State<CsvImportScreen<T>> {
     final picked = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: widget.spec.allowedExtensions,
+      withData: true,
     );
-    if (picked == null || picked.files.single.path == null) return;
+    if (picked == null) return;
 
-    final file = File(picked.files.single.path!);
-    final fileName = picked.files.single.name;
+    final file = picked.files.single;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      AppSnackbar.error(context, 'Could not read the selected file. Please choose it again.');
+      return;
+    }
+    final fileName = file.name;
     final extension = fileName.split('.').last.toLowerCase();
-    final content = await file.readAsString();
 
     // Stage 6.2.3 — give a spec a chance to pre-fetch lookups (e.g.
     // institution/faculty/department/level name→id maps) before any
@@ -87,6 +92,7 @@ class _CsvImportScreenState<T> extends State<CsvImportScreen<T>> {
 
     List<CsvRow> csvRows;
     try {
+      final content = utf8.decode(bytes);
       csvRows = extension == 'json' ? readJsonRows(content, widget.spec.columnOrder) : readCsvRows(content);
     } on FormatException catch (e) {
       if (!mounted) return;

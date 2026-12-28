@@ -6,6 +6,7 @@ import 'academic_structure/academic_structure_screen.dart';
 import 'app_settings/admin_app_settings_screen.dart';
 import 'audit_log/audit_log_screen.dart';
 import 'cbt/cbt_control_center_screen.dart';
+import 'notifications/admin_notifications_screen.dart';
 import 'creator_profile/creator_profile_management_screen.dart';
 import 'exam_prep/subject_manager_screen.dart';
 import 'learning_materials/admin_learning_materials_screen.dart';
@@ -35,7 +36,7 @@ class AdminDashboardScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
-          Text('Manage EduSphere content and moderation from one place.',
+          Text('Manage Lenora content and moderation from one place.',
               style: AppTextStyles.bodyMedium(bodyColor)),
           const SizedBox(height: 20),
           _AdminModuleTile(
@@ -79,6 +80,17 @@ class AdminDashboardScreen extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const ModerationScreen()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _AdminModuleTile(
+            icon: Icons.notifications_active_outlined,
+            accent: AppColors.accentGreen,
+            title: 'Notifications & Announcements',
+            description: 'Send platform updates to active Lenora accounts and manage notification delivery.',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AdminNotificationsScreen()),
             ),
           ),
           const SizedBox(height: 12),

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/enums/content_type.dart';
+import '../../core/utils/result.dart';
 import '../../models/exam_model.dart';
 import '../../models/exam_session_model.dart';
 import '../../repositories/learning_repository.dart';
@@ -12,6 +13,7 @@ import '../../theme/app_theme.dart';
 import 'exam_calculator_sheet.dart';
 import 'exam_result_screen.dart';
 import 'exam_scoring.dart';
+import 'gigatic_candidate_camera.dart';
 
 /// Stage 4.8A Part 2 — wires `ExamListScreen`'s "Start" button to a real
 /// session (create-or-resume, via [ExamSessionRepository]) and gives
@@ -72,6 +74,11 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
 
   bool _loading = true;
   bool _submitting = false;
+  bool _gigaticSettingsResolved = false;
+  bool _gigaticRequired = false;
+  bool _gigaticCameraReady = false;
+  bool _gigaticViolationLocked = false;
+  bool _newSessionAwaitingCamera = false;
   String? _loadError;
   ExamSessionModel? _session;
   List<QuestionModel> _questions = const [];
@@ -126,8 +133,10 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     // session scoped to just those questions — resuming an old session
     // here would pull back the full original bank, defeating the point.
     var session = override == null ? await _sessionRepo.findResumableSession(uid, widget.exam.examId) : null;
+    var createdNewSession = false;
 
     if (session == null) {
+      createdNewSession = true;
       final order = bank.map((q) => q.questionId).toList();
       if (widget.exam.shuffleQuestions) order.shuffle();
 
@@ -158,7 +167,15 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
         startedAt: now,
         lastSavedAt: now,
       );
-      await _sessionRepo.save(session);
+      final savedSession = await _sessionRepo.save(session);
+      if (savedSession case Failure(message: final message)) {
+        if (!mounted) return;
+        setState(() {
+          _loading = false;
+          _loadError = 'Could not save this exam session: $message';
+        });
+        return;
+      }
     }
 
     final ordered = session.questionOrder.map((id) => byId[id]).whereType<QuestionModel>().toList();
@@ -179,16 +196,62 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
 
     setState(() {
       _session = session;
+      _newSessionAwaitingCamera = createdNewSession;
       _questions = ordered;
       _currentIndex = session!.currentQuestionIndex.clamp(0, ordered.length - 1);
       _elapsedSeconds = DateTime.now().difference(session.startedAt).inSeconds.clamp(0, 1 << 30);
       _loading = false;
     });
     _markVisited(_currentIndex);
-    _startTicker();
+    if (_gigaticSettingsResolved && (!_gigaticRequired || _gigaticCameraReady)) {
+      _startTicker();
+    }
+  }
+
+  void _onGigaticRequiredChanged(bool required) {
+    if (!mounted) return;
+    setState(() {
+      _gigaticSettingsResolved = true;
+      _gigaticRequired = required;
+      _gigaticCameraReady = !required;
+    });
+    if (required && !_gigaticCameraReady) {
+      _ticker?.cancel();
+    } else if (_session != null) {
+      _startTicker();
+    }
+  }
+
+  void _onGigaticViolationLockedChanged(bool locked) {
+    if (!mounted) return;
+    setState(() => _gigaticViolationLocked = locked);
+  }
+
+  void _onGigaticCameraReady(bool ready) {
+    if (!mounted) return;
+    final current = _session;
+    if (ready && _newSessionAwaitingCamera && current != null) {
+      final now = DateTime.now();
+      final started = current.copyWith(startedAt: now, lastSavedAt: now);
+      setState(() {
+        _gigaticCameraReady = true;
+        _session = started;
+        _elapsedSeconds = 0;
+        _newSessionAwaitingCamera = false;
+      });
+      _sessionRepo.autoSave(started);
+    } else {
+      setState(() => _gigaticCameraReady = ready);
+    }
+    if (_gigaticRequired && !ready) {
+      _ticker?.cancel();
+    } else if (_session != null) {
+      _startTicker();
+    }
   }
 
   void _startTicker() {
+    if (_gigaticSettingsResolved && _gigaticRequired && !_gigaticCameraReady) return;
     _ticker?.cancel();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
@@ -275,8 +338,26 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
       submittedAt: now,
     );
 
-    await attemptRepo.save(attempt);
-    await _sessionRepo.save(session.copyWith(status: ExamSessionStatus.submitted, lastSavedAt: now));
+    final attemptSave = await attemptRepo.save(attempt);
+    if (attemptSave case Failure(message: final message)) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      _startTicker();
+      AppSnackbar.error(context, 'Could not save your exam result: $message');
+      return;
+    }
+
+    final sessionSave = await _sessionRepo.save(
+      session.copyWith(status: ExamSessionStatus.submitted, lastSavedAt: now),
+    );
+    if (sessionSave case Failure(message: final message)) {
+      await attemptRepo.delete(attempt.attemptId);
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      _startTicker();
+      AppSnackbar.error(context, 'Could not finish saving your exam session: $message');
+      return;
+    }
 
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
@@ -394,7 +475,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
+        if (didPop || _gigaticViolationLocked) return;
         await _autoSave();
         if (mounted) Navigator.of(context).pop();
       },
@@ -405,18 +486,18 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
             IconButton(
               tooltip: 'Question palette',
               icon: const Icon(Icons.grid_view_rounded),
-              onPressed: _openPalette,
+              onPressed: _gigaticRequired && !_gigaticCameraReady ? null : _openPalette,
             ),
             if (widget.exam.calculatorType != CalculatorType.none)
               IconButton(
                 tooltip: 'Calculator',
                 icon: const Icon(Icons.calculate_outlined),
-                onPressed: () => showExamCalculatorSheet(context, widget.exam.calculatorType),
+                onPressed: _gigaticRequired && !_gigaticCameraReady ? null : () => showExamCalculatorSheet(context, widget.exam.calculatorType),
               ),
             IconButton(
               tooltip: isBookmarked ? 'Remove bookmark' : 'Bookmark question',
               icon: Icon(isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded),
-              onPressed: () => _toggleBookmark(question.questionId),
+              onPressed: _gigaticRequired && !_gigaticCameraReady ? null : () => _toggleBookmark(question.questionId),
             ),
             if (widget.exam.allowFlagging)
               IconButton(
@@ -425,10 +506,10 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
                   isFlagged ? Icons.flag_rounded : Icons.flag_outlined,
                   color: isFlagged ? AppColors.highlightOrange : null,
                 ),
-                onPressed: () => _toggleFlag(question.questionId),
+                onPressed: _gigaticRequired && !_gigaticCameraReady ? null : () => _toggleFlag(question.questionId),
               ),
             TextButton(
-              onPressed: () => _submitExam(),
+              onPressed: _gigaticRequired && !_gigaticCameraReady ? null : () => _submitExam(),
               child: Text(
                 'Submit',
                 style: TextStyle(color: AppColors.primaryBlue, fontWeight: FontWeight.w600),
@@ -464,32 +545,47 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              _QuestionNavigator(
-                questions: _questions,
-                currentIndex: _currentIndex,
-                answers: session.answers,
-                flagged: session.flaggedQuestionIds,
-                visited: session.visitedQuestionIds,
-                onJump: _jumpTo,
+              GigaticCandidateCamera(
+                sessionId: session.sessionId,
+                onRequiredChanged: _onGigaticRequiredChanged,
+                onReadyChanged: _onGigaticCameraReady,
+        onViolationLockedChanged: _onGigaticViolationLockedChanged,
               ),
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: _QuestionBody(
-                    question: question,
-                    answer: session.answers[question.questionId],
-                    displayOrder: displayOrder,
-                    textController: _textControllers[question.questionId],
-                    onAnswerChanged: (value) => _setAnswer(question.questionId, value),
+                child: AbsorbPointer(
+                  absorbing: _gigaticRequired && !_gigaticCameraReady,
+                  child: Column(
+                    children: [
+                      _QuestionNavigator(
+                        questions: _questions,
+                        currentIndex: _currentIndex,
+                        answers: session.answers,
+                        flagged: session.flaggedQuestionIds,
+                        visited: session.visitedQuestionIds,
+                        onJump: _jumpTo,
+                      ),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(20),
+                          child: _QuestionBody(
+                            question: question,
+                            answer: session.answers[question.questionId],
+                            displayOrder: displayOrder,
+                            textController: _textControllers[question.questionId],
+                            onAnswerChanged: (value) => _setAnswer(question.questionId, value),
+                          ),
+                        ),
+                      ),
+                      _NavBar(
+                        canGoPrevious: widget.exam.allowBackNavigation && _currentIndex > 0,
+                        canGoNext: _currentIndex < _questions.length - 1 &&
+                            (widget.exam.allowSkipping || session.answers[question.questionId] != null),
+                        onPrevious: _goPrevious,
+                        onNext: _goNext,
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              _NavBar(
-                canGoPrevious: widget.exam.allowBackNavigation && _currentIndex > 0,
-                canGoNext: _currentIndex < _questions.length - 1 &&
-                    (widget.exam.allowSkipping || session.answers[question.questionId] != null),
-                onPrevious: _goPrevious,
-                onNext: _goNext,
               ),
             ],
           ),

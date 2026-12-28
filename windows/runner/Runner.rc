@@ -79,12 +79,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "Cletus Tech" "\0"
-            VALUE "FileDescription", "EduSphere" "\0"
+            VALUE "FileDescription", "Lenora" "\0"
             VALUE "FileVersion", FLUTTER_VERSION "\0"
-            VALUE "InternalName", "edusphere" "\0"
+            VALUE "InternalName", "lenora" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 Cletus Tech. All rights reserved." "\0"
-            VALUE "OriginalFilename", "edusphere.exe" "\0"
-            VALUE "ProductName", "EduSphere" "\0"
+            VALUE "OriginalFilename", "lenora.exe" "\0"
+            VALUE "ProductName", "Lenora" "\0"
             VALUE "ProductVersion", FLUTTER_VERSION "\0"
         END
     END

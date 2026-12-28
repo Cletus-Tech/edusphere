@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import '../core/constants/app_constants.dart';
 import '../core/constants/storage_paths.dart';
 import '../core/enums/audit_action_type.dart';
@@ -195,11 +195,15 @@ class LearningContentRepository extends BaseRepository<LearningContentModel> {
   }
 
   /// Uploads/replaces [content]'s thumbnail and persists the new URL.
-  Future<Result<String>> uploadThumbnail(LearningContentModel content, File file) async {
-    final fileName = file.uri.pathSegments.isNotEmpty ? file.uri.pathSegments.last : 'thumbnail.jpg';
+  Future<Result<String>> uploadThumbnail(
+    LearningContentModel content,
+    Uint8List bytes, {
+    required String fileName,
+  }) async {
     final uploadResult = await _storageService.uploadFile(
       path: StoragePaths.learningContentThumbnail(content.contentId, fileName),
-      file: file,
+      bytes: bytes,
+      fileName: fileName,
     );
     if (uploadResult case Success(data: final url)) {
       final updated = content.copyWith(thumbnailUrl: url);
@@ -221,11 +225,15 @@ class LearningContentRepository extends BaseRepository<LearningContentModel> {
   /// swapping an existing file, use [replaceFile] instead — the audit
   /// action type differs (upload vs. edit-with-before/after) even
   /// though the storage call is identical.
-  Future<Result<String>> uploadFile(LearningContentModel content, File file) async {
-    final fileName = file.uri.pathSegments.isNotEmpty ? file.uri.pathSegments.last : 'file';
+  Future<Result<String>> uploadFile(
+    LearningContentModel content,
+    Uint8List bytes, {
+    required String fileName,
+  }) async {
     final uploadResult = await _storageService.uploadFile(
       path: StoragePaths.learningContentFile(content.contentId, fileName),
-      file: file,
+      bytes: bytes,
+      fileName: fileName,
     );
     if (uploadResult case Success(data: final url)) {
       final updated = content.copyWith(fileUrl: url);
@@ -245,12 +253,16 @@ class LearningContentRepository extends BaseRepository<LearningContentModel> {
 
   /// Replaces an existing file, logging the previous URL as
   /// `previousValues` so the audit trail shows what was overwritten.
-  Future<Result<String>> replaceFile(LearningContentModel content, File file) async {
+  Future<Result<String>> replaceFile(
+    LearningContentModel content,
+    Uint8List bytes, {
+    required String fileName,
+  }) async {
     final previousUrl = content.fileUrl;
-    final fileName = file.uri.pathSegments.isNotEmpty ? file.uri.pathSegments.last : 'file';
     final uploadResult = await _storageService.uploadFile(
       path: StoragePaths.learningContentFile(content.contentId, fileName),
-      file: file,
+      bytes: bytes,
+      fileName: fileName,
     );
     if (uploadResult case Success(data: final url)) {
       final updated = content.copyWith(fileUrl: url);
@@ -351,6 +363,16 @@ class ExamSessionRepository extends BaseRepository<ExamSessionModel> {
       Success(data: final data) => data.isEmpty ? null : data.first,
       Failure() => null,
     };
+  }
+
+  /// Live CBT monitoring for the administrator. The database RLS policy
+  /// remains the authority for who can see other candidates' sessions.
+  /// This stream includes active and paused sessions and receives Supabase
+  /// Realtime updates as the runner auto-saves progress.
+  Stream<List<ExamSessionModel>> watchActiveSessionsForAdmin() {
+    return streamCollection(
+      query: (q) => q.where('status', whereIn: ['inProgress', 'paused']),
+    );
   }
 
   /// Every session a user could resume, across every exam — feeds a

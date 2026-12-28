@@ -19,8 +19,8 @@ dependencies:
 
   # Firebase remains only for FCM push notifications; app auth, database,
   # and object storage are provided by Supabase.
-  firebase_core: ^2.31.0
-  firebase_messaging: ^14.9.2
+  firebase_core: 4.7.0
+  firebase_messaging: 16.2.0
 
   # UI / UX
   google_fonts: ^6.2.1
@@ -28,6 +28,12 @@ dependencies:
 
   # Learning materials uploader
   file_picker: ^8.0.7
+  pdfx: 2.9.2
+  http: ^1.2.2
+  video_player: ^2.10.1
+  livekit_client: 2.4.0
+  google_mlkit_face_detection: ^0.13.1
+  path_provider: ^2.1.5
 
   # Utilities
   shared_preferences: ^2.2.3
@@ -38,9 +44,14 @@ dependencies:
   flutter_secure_storage: ^9.2.2
   crypto: ^3.0.5
   mime: ^1.0.5
+  image: ^4.5.4
   uuid: ^4.4.0
   package_info_plus: ^8.0.0
-  device_info_plus: ^10.1.0
+  device_info_plus: ^11.3.0
+
+dependency_overrides:
+  # 0.12.12 contains the Android embedding fix required by Flutter 3.29+.
+  flutter_webrtc: 0.12.12
 
 dev_dependencies:
   flutter_test:

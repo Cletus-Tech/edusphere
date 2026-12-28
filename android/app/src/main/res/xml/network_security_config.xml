@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Firebase, Google Sign-In, and every API EduSphere talks to use HTTPS,
+  Firebase, Google Sign-In, and every API Lenora talks to use HTTPS,
   so cleartext traffic is disabled by default (see
   android:usesCleartextTraffic="false" in AndroidManifest.xml).
 

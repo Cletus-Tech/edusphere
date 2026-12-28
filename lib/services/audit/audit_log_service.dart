@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, debugPrint;
+
+import 'package:flutter/foundation.dart'
+    show debugPrint, defaultTargetPlatform, kDebugMode, kIsWeb, TargetPlatform;
 
 import '../../core/constants/app_constants.dart';
 import '../../core/enums/audit_action_type.dart';
@@ -65,16 +66,14 @@ class AuditLogService {
 
   String get _platform {
     if (kIsWeb) return 'web';
-    try {
-      if (Platform.isAndroid) return 'android';
-      if (Platform.isIOS) return 'ios';
-      if (Platform.isMacOS) return 'macos';
-      if (Platform.isWindows) return 'windows';
-      if (Platform.isLinux) return 'linux';
-    } catch (_) {
-      // Platform.* throws on unsupported embedders — fall through.
-    }
-    return 'unknown';
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.android => 'android',
+      TargetPlatform.iOS => 'ios',
+      TargetPlatform.macOS => 'macos',
+      TargetPlatform.windows => 'windows',
+      TargetPlatform.linux => 'linux',
+      TargetPlatform.fuchsia => 'fuchsia',
+    };
   }
 
   /// A fresh id for one logical operation (e.g. bulk-archiving 40

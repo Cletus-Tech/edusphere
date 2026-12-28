@@ -79,7 +79,7 @@ enum LearningMaterialType {
 
   List<String> get extensions => switch (this) {
         LearningMaterialType.pdf => const ['pdf'],
-        LearningMaterialType.video => const ['mp4', 'mov', 'mkv', 'webm', 'avi'],
+        LearningMaterialType.video => const ['mp4', 'webm'],
         LearningMaterialType.image => const ['jpg', 'jpeg', 'png', 'webp', 'gif'],
         LearningMaterialType.audio => const ['mp3', 'wav', 'm4a', 'aac', 'ogg'],
         LearningMaterialType.document => const ['doc', 'docx', 'txt', 'rtf'],

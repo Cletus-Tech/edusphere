@@ -26,6 +26,8 @@ class ExamModel extends Equatable implements FirestoreModel {
   final ExamType type;
   final String? courseId;
   final String? subjectId;
+  final String audienceSegment; // all | prevarsity | university
+  final String? examTrack;
 
   // --- Stage CBT-Refactor Phase 2B / Phase 3: WAEC/NECO board fields ----
   // Per the Phase 1 audit, no field anywhere held these — real, first-
@@ -85,6 +87,8 @@ class ExamModel extends Equatable implements FirestoreModel {
     required this.type,
     this.courseId,
     this.subjectId,
+    this.audienceSegment = 'all',
+    this.examTrack,
     this.year,
     this.paper,
     this.durationMinutes = 60,
@@ -118,6 +122,8 @@ class ExamModel extends Equatable implements FirestoreModel {
       type: ExamType.fromId(map['type'] as String? ?? ''),
       courseId: map['courseId'] as String?,
       subjectId: map['subjectId'] as String?,
+      audienceSegment: map['audienceSegment'] as String? ?? 'all',
+      examTrack: map['examTrack'] as String?,
       year: map['year'] as int?,
       paper: map['paper'] as String?,
       durationMinutes: map['durationMinutes'] as int? ?? 60,
@@ -153,6 +159,8 @@ class ExamModel extends Equatable implements FirestoreModel {
         'type': type.id,
         'courseId': courseId,
         'subjectId': subjectId,
+        'audienceSegment': audienceSegment,
+        'examTrack': examTrack,
         'year': year,
         'paper': paper,
         'durationMinutes': durationMinutes,
@@ -193,7 +201,7 @@ class ExamModel extends Equatable implements FirestoreModel {
   String get id => examId;
 
   @override
-  List<Object?> get props => [examId, title, type, isActive];
+  List<Object?> get props => [examId, title, type, audienceSegment, examTrack, isActive];
 }
 
 /// `questions/{questionId}` — a single question bank entry, reusable

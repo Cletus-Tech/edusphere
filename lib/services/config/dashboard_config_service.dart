@@ -18,6 +18,7 @@ class DashboardConfigService {
 
   StreamSubscription<DashboardConfigModel>? _configSub;
   StreamSubscription<List<BannerModel>>? _bannersSub;
+  Timer? _scheduleRefresh;
   final _controller = StreamController<DashboardConfigModel>.broadcast();
 
   DashboardConfigModel get config => _config;
@@ -30,17 +31,37 @@ class DashboardConfigService {
     });
     _bannersSub ??= _repository.banners.watchActive().listen((banners) {
       _banners = banners;
+      _controller.add(_config);
+    });
+    // Re-evaluate scheduled banner start/end windows even when no database
+    // row changes at the exact activation boundary.
+    _scheduleRefresh ??= Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!_controller.isClosed) _controller.add(_config);
     });
   }
 
   void dispose() {
     _configSub?.cancel();
     _bannersSub?.cancel();
+    _scheduleRefresh?.cancel();
+    _scheduleRefresh = null;
     _configSub = null;
     _bannersSub = null;
   }
 
-  Stream<DashboardConfigModel> watch() => _controller.stream;
+  /// Replay the latest configuration to late subscribers. The app starts
+  /// remote-config services immediately after runApp(), so a broadcast-only
+  /// stream can emit its first Supabase snapshot before HomeScreen subscribes.
+  /// Replaying here guarantees the billboard renders the already-loaded rows.
+  Stream<DashboardConfigModel> watch() => Stream<DashboardConfigModel>.multi((controller) {
+        controller.add(_config);
+        final subscription = _controller.stream.listen(
+          controller.add,
+          onError: controller.addError,
+          onDone: controller.close,
+        );
+        controller.onCancel = () { subscription.cancel(); };
+      });
 
   /// Cards to actually render: hidden-module cards removed, feature-gated
   /// cards checked against [FeatureFlagService], pinned cards first, then

@@ -37,6 +37,7 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
   late final TextEditingController _freeQuestionLimitController;
 
   CbtSettingsModel? _loaded;
+  bool _gigaticCbtEnabled = false;
   bool _practiceEnabled = true;
   bool _mockEnabled = true;
   bool _requirePremiumForPractice = false;
@@ -69,6 +70,7 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
     _trialAttemptController.text = settings.trialAttemptLimit?.toString() ?? '';
     _premiumAttemptController.text = settings.premiumAttemptLimit?.toString() ?? '';
     _freeQuestionLimitController.text = settings.freeUserQuestionLimit?.toString() ?? '';
+    _gigaticCbtEnabled = settings.gigaticCbtEnabled;
     _practiceEnabled = settings.practiceEnabled;
     _mockEnabled = settings.mockEnabled;
     _requirePremiumForPractice = settings.requirePremiumForPractice;
@@ -81,6 +83,7 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
     setState(() => _saving = true);
 
     final updated = CbtSettingsModel(
+      gigaticCbtEnabled: _gigaticCbtEnabled,
       practiceEnabled: _practiceEnabled,
       mockEnabled: _mockEnabled,
       freeAttemptLimit: int.tryParse(_freeAttemptController.text.trim()),
@@ -129,6 +132,19 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
                 style: AppTextStyles.bodySmall(bodyColor),
               ),
               const SizedBox(height: 20),
+              const SectionHeader(title: 'Gigatic CBT'),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Enable Gigatic CBT'),
+                subtitle: const Text(
+                  'Master switch for Gigatic CBT tools. When off, the standard CBT '
+                  'remains available and live monitoring is disabled.',
+                ),
+                value: _gigaticCbtEnabled,
+                onChanged: (v) => setState(() => _gigaticCbtEnabled = v),
+              ),
+              const SizedBox(height: 24),
               const SectionHeader(title: 'Availability'),
               const SizedBox(height: 8),
               SwitchListTile(

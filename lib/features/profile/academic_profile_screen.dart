@@ -23,7 +23,8 @@ import '../../theme/app_text_styles.dart';
 /// it locally (and, on save, in Firestore too) so a student can never
 /// end up with a Department that doesn't belong to their Institution.
 class AcademicProfileScreen extends StatefulWidget {
-  const AcademicProfileScreen({super.key});
+  final bool initialSetup;
+  const AcademicProfileScreen({super.key, this.initialSetup = false});
 
   @override
   State<AcademicProfileScreen> createState() => _AcademicProfileScreenState();
@@ -41,6 +42,14 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
   bool _loading = true;
   bool _saving = false;
 
+  String? _educationStage;
+  String? _examTrack;
+  final Set<String> _examTracks = <String>{};
+  static const Map<String, String> _availableExams = {
+    'WAEC': 'WAEC', 'NECO': 'NECO', 'JAMB': 'JAMB / UTME',
+    'NABTEB': 'NABTEB', 'IJMB': 'IJMB', 'JUPEB': 'JUPEB',
+    'POST_UTME': 'Post-UTME',
+  };
   InstitutionType? _institutionType;
   String? _institutionId;
   String? _facultyId;
@@ -69,6 +78,15 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
     };
     setState(() {
       _user = user;
+      _educationStage = user?.educationStage;
+      _examTrack = user?.examTrack;
+      _examTracks
+        ..clear()
+        ..addAll(
+          (user?.preferences['examTracks'] as List?)
+                  ?.map((value) => value.toString()) ??
+              (user?.examTrack == null ? const <String>[] : [user!.examTrack!]),
+        );
       _institutionType =
           user?.institutionType != null ? InstitutionType.fromId(user!.institutionType!) : null;
       _institutionId = user?.institutionId;
@@ -90,6 +108,14 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
   Future<void> _save() async {
     final user = _user;
     if (user == null) return;
+    if (_educationStage == null) {
+      AppSnackbar.error(context, 'Choose your education pathway first.');
+      return;
+    }
+    if (_educationStage == 'prevarsity' && _examTracks.isEmpty) {
+      AppSnackbar.error(context, 'Choose your main examination first.');
+      return;
+    }
     setState(() => _saving = true);
 
     final updated = UserModel(
@@ -108,20 +134,32 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
       institutionType: _institutionType?.id,
       semesterId: _semesterId,
       programme: _programmeController.text.trim().isEmpty ? null : _programmeController.text.trim(),
-      preferences: user.preferences,
+      educationStage: _educationStage,
+      examTrack: _educationStage == 'prevarsity' ? _examTracks.first : null,
+      isPremium: user.isPremium,
+      preferences: {
+        ...user.preferences,
+        'examTracks': _educationStage == 'prevarsity'
+            ? _availableExams.keys.where(_examTracks.contains).toList()
+            : <String>[],
+      },
       notificationSettings: user.notificationSettings,
       isVerified: user.isVerified,
       isSuspended: user.isSuspended,
       updatedAt: DateTime.now(),
     );
 
-    final result = await _userRepository.save(updated);
+    final result = await _userRepository.saveAcademicProfile(updated);
     if (!mounted) return;
     setState(() => _saving = false);
     switch (result) {
       case Success():
-        AppSnackbar.success(context, 'Academic profile updated.');
-        Navigator.pop(context);
+        AppSnackbar.success(context, widget.initialSetup ? 'Your learning pathway is ready.' : 'Academic profile updated.');
+        if (widget.initialSetup) {
+          Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
+        } else {
+          Navigator.pop(context);
+        }
       case Failure(message: final m):
         AppSnackbar.error(context, m);
     }
@@ -140,13 +178,95 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
                 children: [
                   Text(
-                    'This powers personalized content across EduSphere — Learning Materials, '
+                    'This powers personalized content across Lenora — Learning Materials, '
                     'exams, and community are all scoped to what you pick here.',
                     style: AppTextStyles.bodySmall(bodyColor),
                   ),
                   const SizedBox(height: 20),
 
-                  Text('Institution Type', style: AppTextStyles.bodySmall(bodyColor)),
+                  Text('Education Pathway', style: AppTextStyles.bodySmall(bodyColor)),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<String>(
+                    value: _educationStage,
+                    isExpanded: true,
+                    hint: const Text('Choose pre-varsity or university'),
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: AppColors.darkSurface,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: Colors.white.withOpacity(.10)),
+                      ),
+                      helperText: 'Pre-varsity is for learners preparing for entry into higher education. University is for students already enrolled in a tertiary institution.',
+                    ),
+                    dropdownColor: AppColors.darkSurface,
+                    items: const [
+                      DropdownMenuItem(value: 'prevarsity', child: Text('Pre-varsity')),
+                      DropdownMenuItem(value: 'university', child: Text('University')),
+                    ],
+                    onChanged: (value) => setState(() {
+                      _educationStage = value;
+                      if (value == 'prevarsity') {
+                        _examTrack = null;
+                        _institutionType = null;
+                        _institutionId = null;
+                        _facultyId = null;
+                        _departmentId = null;
+                        _levelId = null;
+                        _semesterId = null;
+                      } else {
+                        _examTrack = null;
+                      }
+                    }),
+                  ),
+                  if (_educationStage == 'prevarsity') ...[
+                    const SizedBox(height: 16),
+                    Text('Main Examination', style: AppTextStyles.bodySmall(bodyColor)),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.darkSurface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.white.withOpacity(.10)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Select one or more examinations',
+                            style: TextStyle(fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 8),
+                          ..._availableExams.entries.map((entry) => CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            activeColor: AppColors.primaryGreen,
+                            title: Text(entry.value),
+                            value: _examTracks.contains(entry.key),
+                            onChanged: (checked) => setState(() {
+                              if (checked == true) {
+                                _examTracks.add(entry.key);
+                              } else {
+                                _examTracks.remove(entry.key);
+                              }
+                              _examTrack = _examTracks.isEmpty ? null : _examTracks.first;
+                            }),
+                          )),
+                          const SizedBox(height: 4),
+                          Text(
+                            _examTracks.isEmpty
+                                ? 'Choose at least one examination.'
+                                : '${_examTracks.length} examination(s) selected',
+                            style: AppTextStyles.bodySmall(bodyColor),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (_educationStage == 'university') ...[
+                    const SizedBox(height: 20),
+                    Text('Institution Type', style: AppTextStyles.bodySmall(bodyColor)),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<InstitutionType>(
                     value: _institutionType,
@@ -166,7 +286,7 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  if (_institutionType != null) ...[
+                  if (_educationStage != 'prevarsity' && _institutionType != null) ...[
                     Text('Institution', style: AppTextStyles.bodySmall(bodyColor)),
                     const SizedBox(height: 6),
                     StreamBuilder<List<InstitutionModel>>(
@@ -296,12 +416,15 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
                     const SizedBox(height: 16),
                   ],
 
-                  Text('Programme (optional)', style: AppTextStyles.bodySmall(bodyColor)),
+                  ],
+                  if (_educationStage == 'university' || _educationStage == null) ...[
+                    Text('Programme (optional)', style: AppTextStyles.bodySmall(bodyColor)),
                   const SizedBox(height: 6),
-                  AppTextField(
-                    controller: _programmeController,
-                    hintText: 'e.g. B.Eng, HND, ND',
-                  ),
+                    AppTextField(
+                      controller: _programmeController,
+                      hintText: 'e.g. B.Eng, HND, ND',
+                    ),
+                  ],
                   const SizedBox(height: 28),
 
                   PrimaryButton(

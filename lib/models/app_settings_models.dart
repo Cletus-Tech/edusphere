@@ -89,6 +89,13 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
   final String? secondaryColorHex;
   final String? accentColorHex;
   final List<String> announcementBannerIds;
+  final bool brandDisplayEnabled;
+  final String brandDisplayTitle;
+  final String brandDisplaySubtitle;
+  final String? brandDisplayImageUrl;
+  final String brandDisplayBackgroundHex;
+  final String brandDisplayTextColorHex;
+  final String brandDisplayAnimation;
 
   const BrandingSettingsModel({
     this.appTitle = 'Lenora',
@@ -99,6 +106,13 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
     this.secondaryColorHex,
     this.accentColorHex,
     this.announcementBannerIds = const [],
+    this.brandDisplayEnabled = false,
+    this.brandDisplayTitle = '',
+    this.brandDisplaySubtitle = '',
+    this.brandDisplayImageUrl,
+    this.brandDisplayBackgroundHex = '#102747',
+    this.brandDisplayTextColorHex = '#FFFFFF',
+    this.brandDisplayAnimation = 'fade',
   });
 
   factory BrandingSettingsModel.fromMap(Map<String, dynamic> map) {
@@ -111,6 +125,13 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
       secondaryColorHex: map['secondaryColorHex'] as String?,
       accentColorHex: map['accentColorHex'] as String?,
       announcementBannerIds: FirestoreConvert.stringList(map['announcementBannerIds']),
+      brandDisplayEnabled: map['brandDisplayEnabled'] as bool? ?? false,
+      brandDisplayTitle: map['brandDisplayTitle'] as String? ?? '',
+      brandDisplaySubtitle: map['brandDisplaySubtitle'] as String? ?? '',
+      brandDisplayImageUrl: map['brandDisplayImageUrl'] as String?,
+      brandDisplayBackgroundHex: map['brandDisplayBackgroundHex'] as String? ?? '#102747',
+      brandDisplayTextColorHex: map['brandDisplayTextColorHex'] as String? ?? '#FFFFFF',
+      brandDisplayAnimation: map['brandDisplayAnimation'] as String? ?? 'fade',
     );
   }
 
@@ -124,13 +145,24 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
         'secondaryColorHex': secondaryColorHex,
         'accentColorHex': accentColorHex,
         'announcementBannerIds': announcementBannerIds,
+        'brandDisplayEnabled': brandDisplayEnabled,
+        'brandDisplayTitle': brandDisplayTitle,
+        'brandDisplaySubtitle': brandDisplaySubtitle,
+        'brandDisplayImageUrl': brandDisplayImageUrl,
+        'brandDisplayBackgroundHex': brandDisplayBackgroundHex,
+        'brandDisplayTextColorHex': brandDisplayTextColorHex,
+        'brandDisplayAnimation': brandDisplayAnimation,
       };
 
   @override
   String get id => 'branding';
 
   @override
-  List<Object?> get props => [appTitle, tagline, primaryColorHex];
+  List<Object?> get props => [
+    appTitle, tagline, logoUrl, brandDisplayEnabled, brandDisplayTitle,
+    brandDisplaySubtitle, brandDisplayImageUrl, brandDisplayBackgroundHex,
+    brandDisplayTextColorHex, brandDisplayAnimation,
+  ];
 }
 
 /// `settings/dashboard` — a singleton document driving the entire home
@@ -230,8 +262,17 @@ class DashboardCardConfig extends Equatable {
 class BannerModel extends Equatable implements FirestoreModel {
   final String bannerId;
   final String imageUrl;
+  final String? mediaUrl;
+  final String mediaType;
   final String? title;
+  final String? subtitle;
   final String? deepLink;
+  final String textAnimation;
+  final String transitionStyle;
+  final String colorPreset;
+  final String textColor;
+  final double overlayOpacity;
+  final int durationSeconds;
   final int order;
   final bool isActive;
   final DateTime? startsAt;
@@ -240,8 +281,17 @@ class BannerModel extends Equatable implements FirestoreModel {
   const BannerModel({
     required this.bannerId,
     required this.imageUrl,
+    this.mediaUrl,
+    this.mediaType = 'image',
     this.title,
+    this.subtitle,
     this.deepLink,
+    this.textAnimation = 'fade',
+    this.transitionStyle = 'fade',
+    this.colorPreset = 'navy',
+    this.textColor = '#FFFFFF',
+    this.overlayOpacity = 0.35,
+    this.durationSeconds = 6,
     this.order = 0,
     this.isActive = true,
     this.startsAt,
@@ -252,8 +302,17 @@ class BannerModel extends Equatable implements FirestoreModel {
     return BannerModel(
       bannerId: bannerId,
       imageUrl: map['imageUrl'] as String? ?? '',
+      mediaUrl: map['mediaUrl'] as String?,
+      mediaType: map['mediaType'] as String? ?? 'image',
       title: map['title'] as String?,
+      subtitle: map['subtitle'] as String?,
       deepLink: map['deepLink'] as String?,
+      textAnimation: map['textAnimation'] as String? ?? 'fade',
+      transitionStyle: map['transitionStyle'] as String? ?? 'fade',
+      colorPreset: map['colorPreset'] as String? ?? 'navy',
+      textColor: map['textColor'] as String? ?? '#FFFFFF',
+      overlayOpacity: (map['overlayOpacity'] as num?)?.toDouble() ?? 0.35,
+      durationSeconds: map['durationSeconds'] as int? ?? 6,
       order: map['order'] as int? ?? 0,
       isActive: map['isActive'] as bool? ?? true,
       startsAt: FirestoreConvert.dateTimeOrNull(map['startsAt']),
@@ -264,16 +323,23 @@ class BannerModel extends Equatable implements FirestoreModel {
   @override
   Map<String, dynamic> toMap() => {
         'imageUrl': imageUrl,
+        'mediaUrl': mediaUrl,
+        'mediaType': mediaType,
         'title': title,
+        'subtitle': subtitle,
         'deepLink': deepLink,
+        'textAnimation': textAnimation,
+        'transitionStyle': transitionStyle,
+        'colorPreset': colorPreset,
+        'textColor': textColor,
+        'overlayOpacity': overlayOpacity,
+        'durationSeconds': durationSeconds,
         'order': order,
         'isActive': isActive,
         'startsAt': startsAt == null ? null : FirestoreConvert.toTimestamp(startsAt!),
         'endsAt': endsAt == null ? null : FirestoreConvert.toTimestamp(endsAt!),
       };
 
-  /// Whether this banner should currently display, honoring optional
-  /// scheduling windows.
   bool get isCurrentlyActive {
     if (!isActive) return false;
     final now = DateTime.now();
@@ -286,7 +352,11 @@ class BannerModel extends Equatable implements FirestoreModel {
   String get id => bannerId;
 
   @override
-  List<Object?> get props => [bannerId, imageUrl, isActive, order];
+  List<Object?> get props => [
+        bannerId, imageUrl, mediaUrl, mediaType, title, subtitle,
+        textAnimation, transitionStyle, colorPreset, textColor,
+        overlayOpacity, durationSeconds, isActive, order,
+      ];
 }
 
 /// `settings/app_config` — a singleton document for global app-level
@@ -346,7 +416,7 @@ class UploadSettingsModel extends Equatable implements FirestoreModel {
     this.allowedExtensions = const [
       'jpg', 'jpeg', 'png', 'gif', 'webp',
       'pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt',
-      'mp4', 'mov', 'mp3', 'wav',
+      'mp4', 'mov', 'webm', 'mp3', 'wav',
     ],
     this.maxConcurrentUploads = 2,
     this.backgroundUploadsEnabled = false,
@@ -399,6 +469,10 @@ class UploadSettingsModel extends Equatable implements FirestoreModel {
 /// field controls nothing at runtime; it only reserves the setting so
 /// the admin doesn't lose the choice once that engine exists.
 class CbtSettingsModel extends Equatable implements FirestoreModel {
+  /// Master rollout switch for the Gigatic CBT experience. The basic CBT
+  /// remains available when this is off; advanced CBT surfaces must all
+  /// respect this single platform-wide setting.
+  final bool gigaticCbtEnabled;
   final bool practiceEnabled;
   final bool mockEnabled;
   final int? freeAttemptLimit;
@@ -410,6 +484,7 @@ class CbtSettingsModel extends Equatable implements FirestoreModel {
   final bool offlinePracticeEnabled;
 
   const CbtSettingsModel({
+    this.gigaticCbtEnabled = false,
     this.practiceEnabled = true,
     this.mockEnabled = true,
     this.freeAttemptLimit,
@@ -423,6 +498,7 @@ class CbtSettingsModel extends Equatable implements FirestoreModel {
 
   factory CbtSettingsModel.fromMap(Map<String, dynamic> map) {
     return CbtSettingsModel(
+      gigaticCbtEnabled: map['gigaticCbtEnabled'] as bool? ?? false,
       practiceEnabled: map['practiceEnabled'] as bool? ?? true,
       mockEnabled: map['mockEnabled'] as bool? ?? true,
       freeAttemptLimit: map['freeAttemptLimit'] as int?,
@@ -436,6 +512,7 @@ class CbtSettingsModel extends Equatable implements FirestoreModel {
   }
 
   CbtSettingsModel copyWith({
+    bool? gigaticCbtEnabled,
     bool? practiceEnabled,
     bool? mockEnabled,
     int? freeAttemptLimit,
@@ -451,6 +528,7 @@ class CbtSettingsModel extends Equatable implements FirestoreModel {
     bool? offlinePracticeEnabled,
   }) =>
       CbtSettingsModel(
+        gigaticCbtEnabled: gigaticCbtEnabled ?? this.gigaticCbtEnabled,
         practiceEnabled: practiceEnabled ?? this.practiceEnabled,
         mockEnabled: mockEnabled ?? this.mockEnabled,
         freeAttemptLimit: clearFreeAttemptLimit ? null : (freeAttemptLimit ?? this.freeAttemptLimit),
@@ -464,6 +542,7 @@ class CbtSettingsModel extends Equatable implements FirestoreModel {
 
   @override
   Map<String, dynamic> toMap() => {
+        'gigaticCbtEnabled': gigaticCbtEnabled,
         'practiceEnabled': practiceEnabled,
         'mockEnabled': mockEnabled,
         'freeAttemptLimit': freeAttemptLimit,
@@ -480,6 +559,7 @@ class CbtSettingsModel extends Equatable implements FirestoreModel {
 
   @override
   List<Object?> get props => [
+        gigaticCbtEnabled,
         practiceEnabled,
         mockEnabled,
         freeAttemptLimit,

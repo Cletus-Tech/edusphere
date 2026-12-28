@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../core/utils/result.dart';
@@ -104,12 +102,22 @@ class _CreatorProjectEditorScreenState extends State<CreatorProjectEditorScreen>
   Future<void> _pickAndUploadImage() async {
     final project = await _ensureSaved();
     if (project == null) return;
-    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
-    if (picked?.files.single.path == null) return;
-    final file = File(picked!.files.single.path!);
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+    if (picked == null) return;
+    final file = picked.files.single;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      AppSnackbar.error(context, 'Could not read the selected image. Please choose it again.');
+      return;
+    }
 
     setState(() => _uploadingImage = true);
-    final result = await _repository.uploadProjectImage(project.projectId, file, previousUrl: project.imageUrl);
+    final result = await _repository.uploadProjectImage(
+      project.projectId,
+      bytes,
+      fileName: file.name,
+      previousUrl: project.imageUrl,
+    );
     if (!mounted) return;
     setState(() => _uploadingImage = false);
     if (result case Failure(message: final m)) {

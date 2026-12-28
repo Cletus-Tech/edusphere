@@ -4,7 +4,7 @@ project(runner LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to
 # change the on-disk name of your application.
-set(BINARY_NAME "edusphere")
+set(BINARY_NAME "lenora")
 # The unique GTK application identifier for this application.
 set(APPLICATION_ID "com.cletustech.edusphere")
 

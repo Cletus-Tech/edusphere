@@ -4,6 +4,9 @@ import '../../../core/enums/audit_action_type.dart';
 import '../../../core/enums/content_type.dart';
 import '../../../core/utils/result.dart';
 import '../../../models/exam_model.dart';
+import '../../../models/course_model.dart';
+import '../../../repositories/course_repository.dart';
+import '../../../shared/widgets/searchable_course_picker.dart';
 import '../../../repositories/learning_repository.dart';
 import '../../../services/audit/audit_log_service.dart';
 import '../../../shared/widgets/app_text_field.dart';
@@ -42,6 +45,8 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
 
   late ExamType _type;
   late bool _isActive;
+  String? _audienceSegment;
+  String? _examTrack;
   late CalculatorType _calculatorType;
   late bool _negativeMarkingEnabled;
   late bool _shuffleQuestions;
@@ -59,12 +64,17 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
   DateTime? _availableUntil;
 
   bool _saving = false;
+  List<String> _existingTitles = [];
+  String? _selectedCourseId;
+  String? _selectedSubjectId;
 
   @override
   void initState() {
     super.initState();
     final e = widget.existing;
     _titleController = TextEditingController(text: e?.title ?? '');
+    _selectedCourseId = e?.courseId;
+    _selectedSubjectId = e?.subjectId;
     _courseIdController = TextEditingController(text: e?.courseId ?? '');
     _subjectIdController = TextEditingController(text: e?.subjectId ?? '');
     _yearController = TextEditingController(text: e?.year?.toString() ?? '');
@@ -77,6 +87,8 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
 
     _type = e?.type ?? ExamType.cbt;
     _isActive = e?.isActive ?? true;
+    _audienceSegment = e?.audienceSegment;
+    _examTrack = e?.examTrack;
     _calculatorType = e?.calculatorType ?? CalculatorType.none;
     _negativeMarkingEnabled = e?.negativeMarkingEnabled ?? false;
     _shuffleQuestions = e?.shuffleQuestions ?? false;
@@ -92,6 +104,22 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
     _showResultsImmediately = e?.showResultsImmediately ?? true;
     _availableFrom = e?.availableFrom;
     _availableUntil = e?.availableUntil;
+    _loadExistingTitles();
+  }
+
+  Future<void> _loadExistingTitles() async {
+    final result = await _repository.getWhere(query: (q) => q, limit: 100);
+    if (!mounted) return;
+    final titles = switch (result) {
+      Success(data: final records) => records
+          .map((exam) => exam.title.trim())
+          .where((title) => title.isNotEmpty)
+          .toSet()
+          .toList()
+        ..sort(),
+      Failure() => <String>[],
+    };
+    setState(() => _existingTitles = titles);
   }
 
   @override
@@ -135,8 +163,90 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
     return DateTime(date.year, date.month, date.day, time.hour, time.minute);
   }
 
+  Future<void> _pickCourse() async {
+    final repository = CourseRepository();
+    final result = await repository.getWhere(query: (q) => q, limit: 100);
+    if (!mounted) return;
+    final records = switch (result) {
+      Success(data: final data) => data,
+      Failure() => const <CourseModel>[],
+    };
+    final picked = await showSearchableCoursePicker(
+      context: context,
+      title: 'Choose a Course',
+      records: records,
+      selectedId: _selectedCourseId,
+      createLabel: 'Create new course',
+      createRecord: (title) async {
+        final record = CourseModel(courseId: repository.newId(), title: title);
+        final saved = await repository.save(record);
+        return switch (saved) {
+          Success() => Result.success(record),
+          Failure(message: final message) => Result.failure(message),
+        };
+      },
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedCourseId = picked.courseId;
+      _courseIdController.text = picked.code.isEmpty ? picked.title : picked.code + ' — ' + picked.title;
+    });
+  }
+
+  Future<void> _pickSubject() async {
+    final repository = SubjectRepository();
+    final result = await repository.getWhere(query: (q) => q, limit: 100);
+    if (!mounted) return;
+    final records = switch (result) {
+      Success(data: final data) => data,
+      Failure() => const <CourseModel>[],
+    };
+    final picked = await showSearchableCoursePicker(
+      context: context,
+      title: 'Choose a Subject',
+      records: records,
+      selectedId: _selectedSubjectId,
+      createLabel: 'Create new subject',
+      createRecord: (title) async {
+        final record = CourseModel(
+          courseId: repository.newId(),
+          title: title,
+          categoryId: _type.id,
+        );
+        final saved = await repository.save(record);
+        return switch (saved) {
+          Success() => Result.success(record),
+          Failure(message: final message) => Result.failure(message),
+        };
+      },
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedSubjectId = picked.courseId;
+      _subjectIdController.text = picked.code.isEmpty ? picked.title : picked.code + ' — ' + picked.title;
+    });
+  }
+
+  Future<void> _clearCourse() async {
+    setState(() {
+      _selectedCourseId = null;
+      _courseIdController.clear();
+    });
+  }
+
+  Future<void> _clearSubject() async {
+    setState(() {
+      _selectedSubjectId = null;
+      _subjectIdController.clear();
+    });
+  }
+
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_audienceSegment == null) {
+      AppSnackbar.error(context, 'Choose who can access this exam.');
+      return;
+    }
     if (_supportedModes.isEmpty) {
       AppSnackbar.error(context, 'Select at least one supported exam mode.');
       return;
@@ -147,8 +257,10 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
       examId: widget.existing?.examId ?? _repository.newId(),
       title: _titleController.text.trim(),
       type: _type,
-      courseId: _courseIdController.text.trim().isEmpty ? null : _courseIdController.text.trim(),
-      subjectId: _subjectIdController.text.trim().isEmpty ? null : _subjectIdController.text.trim(),
+      courseId: _selectedCourseId,
+      subjectId: _selectedSubjectId,
+      audienceSegment: _audienceSegment ?? 'all',
+      examTrack: _audienceSegment == 'prevarsity' ? _examTrack : null,
       year: _yearController.text.trim().isEmpty ? null : int.tryParse(_yearController.text.trim()),
       paper: _paperController.text.trim().isEmpty ? null : _paperController.text.trim(),
       durationMinutes: int.tryParse(_durationController.text.trim()) ?? 60,
@@ -211,10 +323,25 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
             children: [
               const SectionHeader(title: 'Identity'),
               const SizedBox(height: 12),
-              AppTextField(
-                controller: _titleController,
-                hintText: 'Exam title',
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+              Row(
+                children: [
+                  Expanded(
+                    child: AppTextField(
+                      controller: _titleController,
+                      hintText: 'Exam title',
+                      validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Choose an existing exam title',
+                    enabled: _existingTitles.isNotEmpty,
+                    icon: const Icon(Icons.arrow_drop_down_circle_outlined),
+                    itemBuilder: (context) => _existingTitles
+                        .map((title) => PopupMenuItem<String>(value: title, child: Text(title)))
+                        .toList(),
+                    onSelected: (title) => setState(() => _titleController.text = title),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<ExamType>(
@@ -224,9 +351,41 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
                 onChanged: (v) => setState(() => _type = v ?? _type),
               ),
               const SizedBox(height: 12),
-              AppTextField(controller: _courseIdController, hintText: 'Course ID (optional)'),
+              TextFormField(
+                controller: _courseIdController,
+                readOnly: true,
+                onTap: _pickCourse,
+                decoration: InputDecoration(
+                  labelText: 'Course (optional)',
+                  hintText: 'Choose or add a course',
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(tooltip: 'Choose course', onPressed: _pickCourse, icon: const Icon(Icons.arrow_drop_down_circle_outlined)),
+                      if (_selectedCourseId != null)
+                        IconButton(tooltip: 'Clear course', onPressed: _clearCourse, icon: const Icon(Icons.close_rounded)),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
-              AppTextField(controller: _subjectIdController, hintText: 'Subject ID (optional)'),
+              TextFormField(
+                controller: _subjectIdController,
+                readOnly: true,
+                onTap: _pickSubject,
+                decoration: InputDecoration(
+                  labelText: 'Subject (optional)',
+                  hintText: 'Choose or add a subject',
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(tooltip: 'Choose subject', onPressed: _pickSubject, icon: const Icon(Icons.arrow_drop_down_circle_outlined)),
+                      if (_selectedSubjectId != null)
+                        IconButton(tooltip: 'Clear subject', onPressed: _clearSubject, icon: const Icon(Icons.close_rounded)),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
               // Stage CBT-Refactor Phase 3 — only meaningful for board
               // exams (WAEC/NECO), but harmless to leave visible for
@@ -236,6 +395,45 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
               AppTextField(controller: _yearController, hintText: 'Year, e.g. 2024 (WAEC/NECO only)'),
               const SizedBox(height: 12),
               AppTextField(controller: _paperController, hintText: 'Paper, e.g. Paper 1 (WAEC/NECO only)'),
+              const SizedBox(height: 12),
+              const SizedBox(height: 20),
+              const SectionHeader(title: 'Student audience'),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _audienceSegment,
+                hint: const Text('Select audience'),
+                decoration: const InputDecoration(
+                  labelText: 'Who can access this exam?',
+                  helperText: 'Separate pre-varsity learners from university students.',
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'all', child: Text('Everyone')),
+                  DropdownMenuItem(value: 'prevarsity', child: Text('Pre-varsity only')),
+                  DropdownMenuItem(value: 'university', child: Text('University only')),
+                ],
+                onChanged: (value) => setState(() {
+                  _audienceSegment = value;
+                  if (_audienceSegment != 'prevarsity') _examTrack = null;
+                }),
+              ),
+              if (_audienceSegment == 'prevarsity') ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  value: _examTrack,
+                  decoration: const InputDecoration(labelText: 'Examination track (optional)'),
+                  items: const [
+                    DropdownMenuItem<String?>(value: null, child: Text('All pre-varsity tracks')),
+                    DropdownMenuItem<String?>(value: 'WAEC', child: Text('WAEC')),
+                    DropdownMenuItem<String?>(value: 'NECO', child: Text('NECO')),
+                    DropdownMenuItem<String?>(value: 'JAMB', child: Text('JAMB / UTME')),
+                    DropdownMenuItem<String?>(value: 'NABTEB', child: Text('NABTEB')),
+                    DropdownMenuItem<String?>(value: 'IJMB', child: Text('IJMB')),
+                    DropdownMenuItem<String?>(value: 'JUPEB', child: Text('JUPEB')),
+                    DropdownMenuItem<String?>(value: 'POST_UTME', child: Text('Post-UTME')),
+                  ],
+                  onChanged: (value) => setState(() => _examTrack = value),
+                ),
+              ],
               const SizedBox(height: 12),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,

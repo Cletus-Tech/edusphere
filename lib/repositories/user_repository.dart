@@ -43,6 +43,9 @@ class UserRepository {
         'institutionType': row['institution_type'],
         'semesterId': row['semester_id'],
         'programme': row['programme'],
+        'educationStage': row['education_stage'],
+        'examTrack': row['exam_track'],
+        'isPremium': row['is_premium'],
         'preferences': row['preferences'],
         'notificationSettings': row['notification_settings'],
         'isVerified': row['is_verified'],
@@ -66,6 +69,9 @@ class UserRepository {
         'institution_type': user.institutionType,
         'semester_id': user.semesterId,
         'programme': user.programme,
+        'education_stage': user.educationStage,
+        'exam_track': user.examTrack,
+        'is_premium': user.isPremium,
         'preferences': user.preferences,
         'notification_settings': user.notificationSettings,
         'is_verified': user.isVerified,
@@ -96,9 +102,125 @@ class UserRepository {
       .limit(limit)
       .map((rows) => rows.map((row) => fromMap(row, row['id'] as String)).toList());
 
+  /// Updates only academic-profile fields. Never resubmits role, premium,
+  /// verification, suspension, or identity columns from the client. The
+  /// database protects those privileged fields with a profile trigger.
+  Future<Result<void>> saveAcademicProfile(UserModel user) async {
+    try {
+      final updated = await _client
+          .from('profiles')
+          .update({
+            'education_stage': user.educationStage,
+            'exam_track': user.examTrack,
+            'institution_id': user.institutionId,
+            'faculty_id': user.facultyId,
+            'department_id': user.departmentId,
+            'level_id': user.levelId,
+            'institution_type': user.institutionType,
+            'semester_id': user.semesterId,
+            'programme': user.programme,
+            'preferences': user.preferences,
+            'updated_at': DateTime.now().toUtc().toIso8601String(),
+          })
+          .eq('id', user.uid)
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        return const Result.failure(
+          'Your academic profile was not saved. Your account may not have permission to update this profile.',
+        );
+      }
+      return const Result.success(null);
+    } on PostgrestException catch (e) {
+      return Result.failure('Academic profile save failed: ${e.message}');
+    } catch (e) {
+      return Result.failure('Academic profile save failed: ${e.toString()}');
+    }
+  }
+
   Future<Result<void>> save(UserModel user) async {
     try {
-      await _client.from('profiles').update(_toRow(user)).eq('id', user.uid);
+      final updated = await _client
+          .from('profiles')
+          .update(_toRow(user))
+          .eq('id', user.uid)
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        return const Result.failure(
+          'Your profile could not be saved. Please sign in again or contact the administrator if this continues.',
+        );
+      }
+      return const Result.success(null);
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
+  Future<Result<void>> updatePersonalInfo({
+    required String uid,
+    required String fullName,
+    String? avatarUrl,
+  }) async {
+    try {
+      final updates = <String, dynamic>{
+        'full_name': fullName.trim(),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
+      if (avatarUrl != null) updates['avatar_url'] = avatarUrl;
+      final updated = await _client
+          .from('profiles')
+          .update(updates)
+          .eq('id', uid)
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        return const Result.failure(
+          'Your profile was not updated. Check your connection and try again.',
+        );
+      }
+      return const Result.success(null);
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
+  /// Restores only user-customizable preferences to Lenora defaults.
+  /// Identity, academic records, roles, premium status and account state are preserved.
+  Future<Result<void>> resetUserPreferences(String uid) async {
+    try {
+      await _client.from('profiles').update({
+        'preferences': <String, dynamic>{},
+        'notification_settings': <String, dynamic>{'push': false, 'email': true},
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', uid);
+      return const Result.success(null);
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
+  Future<Result<void>> updateNotificationSettings({
+    required String uid,
+    required Map<String, dynamic> notificationSettings,
+  }) async {
+    try {
+      await _client.from('profiles').update({
+        'notification_settings': notificationSettings,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', uid);
+      return const Result.success(null);
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
+  Future<Result<void>> setPremium(UserModel user, bool enabled) async {
+    try {
+      await _client.from('profiles').update({
+        'is_premium': enabled,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', user.uid);
       return const Result.success(null);
     } catch (e) {
       return resultFailureFrom(e);

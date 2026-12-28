@@ -61,6 +61,7 @@ class PostModel extends Equatable implements FirestoreModel {
   final int likeCount;
   final int commentCount;
   final bool isFlagged;
+  final String audienceSegment; // prevarsity | university | all
   final DateTime createdAt;
 
   const PostModel({
@@ -72,6 +73,7 @@ class PostModel extends Equatable implements FirestoreModel {
     this.likeCount = 0,
     this.commentCount = 0,
     this.isFlagged = false,
+    this.audienceSegment = 'all',
     required this.createdAt,
   });
 
@@ -85,6 +87,7 @@ class PostModel extends Equatable implements FirestoreModel {
       likeCount: map['likeCount'] as int? ?? 0,
       commentCount: map['commentCount'] as int? ?? 0,
       isFlagged: map['isFlagged'] as bool? ?? false,
+      audienceSegment: map['audienceSegment'] as String? ?? 'all',
       createdAt: FirestoreConvert.dateTime(map['createdAt']),
     );
   }
@@ -98,6 +101,7 @@ class PostModel extends Equatable implements FirestoreModel {
         'likeCount': likeCount,
         'commentCount': commentCount,
         'isFlagged': isFlagged,
+        'audienceSegment': audienceSegment,
         'createdAt': FirestoreConvert.toTimestamp(createdAt),
       };
 

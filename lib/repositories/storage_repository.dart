@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import '../core/constants/storage_paths.dart';
 import '../core/utils/result.dart';
 import '../services/firebase/storage_service.dart';
@@ -9,51 +9,61 @@ import '../services/firebase/storage_service.dart';
 class StorageRepository {
   final StorageService _storageService = StorageService();
 
-  Future<Result<String>> uploadUserAvatar(String uid, File file, {void Function(double)? onProgress}) {
-    return _storageService.uploadFile(path: StoragePaths.userAvatar(uid), file: file, onProgress: onProgress);
+  Future<Result<String>> uploadUserAvatar(String uid, String fileName, Uint8List bytes, {void Function(double)? onProgress}) {
+    return _storageService.uploadFile(
+      path: StoragePaths.userAvatar(uid),
+      fileName: fileName,
+      bytes: bytes,
+      onProgress: onProgress,
+    );
   }
 
-  Future<Result<String>> uploadCourseNote(String courseId, String fileName, File file,
+  Future<Result<String>> uploadCourseNote(String courseId, String fileName, Uint8List bytes,
       {void Function(double)? onProgress}) {
     return _storageService.uploadFile(
       path: StoragePaths.courseNote(courseId, fileName),
-      file: file,
+      fileName: fileName,
+      bytes: bytes,
       onProgress: onProgress,
     );
   }
 
-  Future<Result<String>> uploadCourseVideo(String courseId, String fileName, File file,
+  Future<Result<String>> uploadCourseVideo(String courseId, String fileName, Uint8List bytes,
       {void Function(double)? onProgress}) {
     return _storageService.uploadFile(
       path: StoragePaths.courseVideo(courseId, fileName),
-      file: file,
+      fileName: fileName,
+      bytes: bytes,
       onProgress: onProgress,
     );
   }
 
-  Future<Result<String>> uploadCommunityPostMedia(String postId, String fileName, File file,
+  Future<Result<String>> uploadCommunityPostMedia(String postId, String fileName, Uint8List bytes,
       {void Function(double)? onProgress}) {
     return _storageService.uploadFile(
       path: StoragePaths.communityPostMedia(postId, fileName),
-      file: file,
+      fileName: fileName,
+      bytes: bytes,
       onProgress: onProgress,
     );
   }
 
-  Future<Result<String>> uploadInstitutionLogo(String institutionId, File file,
+  Future<Result<String>> uploadInstitutionLogo(String institutionId, String fileName, Uint8List bytes,
       {void Function(double)? onProgress}) {
     return _storageService.uploadFile(
       path: StoragePaths.institutionLogo(institutionId),
-      file: file,
+      fileName: fileName,
+      bytes: bytes,
       onProgress: onProgress,
     );
   }
 
-  Future<Result<String>> uploadAppBanner(String bannerId, String fileName, File file,
+  Future<Result<String>> uploadAppBanner(String bannerId, String fileName, Uint8List bytes,
       {void Function(double)? onProgress}) {
     return _storageService.uploadFile(
       path: StoragePaths.appBanner(bannerId, fileName),
-      file: file,
+      fileName: fileName,
+      bytes: bytes,
       onProgress: onProgress,
     );
   }

@@ -4,7 +4,7 @@
   "start_url": ".",
   "display": "standalone",
   "background_color": "#F7F9FF",
-  "theme_color": "#173B8F",
+  "theme_color": "#1E5B3C",
   "description": "A Cletus Tech education platform for learning, examination preparation and academic growth.",
   "orientation": "portrait-primary",
   "prefer_related_applications": false,

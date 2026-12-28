@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../core/enums/content_type.dart';
+import '../../../models/app_settings_models.dart';
 import '../../../models/exam_model.dart';
 import '../../../models/exam_session_model.dart';
 import '../../../repositories/learning_repository.dart';
+import '../../../repositories/settings_repository.dart';
 import '../../../shared/widgets/custom_card.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
@@ -10,6 +12,8 @@ import '../../../theme/app_text_styles.dart';
 import '../exam_prep/exam_manager_screen.dart';
 import '../exam_prep/question_data_repair_screen.dart';
 import 'cbt_attempt_management_screen.dart';
+import 'cbt_live_tracker_screen.dart';
+import 'cbt_malpractice_incidents_screen.dart';
 import 'cbt_settings_screen.dart';
 
 /// Stage CBT-3 — "CBT Management" entry point inside the Admin
@@ -104,6 +108,52 @@ class CbtControlCenterScreen extends StatelessWidget {
               context,
               MaterialPageRoute(builder: (_) => const CbtAttemptManagementScreen()),
             ),
+          ),
+          const SizedBox(height: 12),
+          StreamBuilder<CbtSettingsModel>(
+            stream: AppSettingsRepository().watchCbtSettings(),
+            builder: (context, snapshot) {
+              final enabled = snapshot.data?.gigaticCbtEnabled ?? false;
+              return _SectionTile(
+                icon: Icons.monitor_heart_outlined,
+                accent: enabled ? AppColors.success : AppColors.textSecondary,
+                title: 'Live CBT Tracker',
+                description: enabled
+                    ? 'Monitor active candidates, answered questions, current position, timer, and latest saved progress.'
+                    : 'Gigatic CBT is off. Enable it in CBT Settings before opening live monitoring.',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => enabled
+                        ? const CbtLiveTrackerScreen()
+                        : const CbtSettingsScreen(),
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          StreamBuilder<CbtSettingsModel>(
+            stream: AppSettingsRepository().watchCbtSettings(),
+            builder: (context, snapshot) {
+              final enabled = snapshot.data?.gigaticCbtEnabled ?? false;
+              return _SectionTile(
+                icon: Icons.warning_amber_rounded,
+                accent: enabled ? AppColors.error : AppColors.textSecondary,
+                title: 'Malpractice Alerts',
+                description: enabled
+                    ? 'Review real-time face-visibility incidents and candidate explanations.'
+                    : 'Enable Gigatic CBT to receive proctoring incident alerts.',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => enabled
+                        ? const CbtMalpracticeIncidentsScreen()
+                        : const CbtSettingsScreen(),
+                  ),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 12),
           _SectionTile(

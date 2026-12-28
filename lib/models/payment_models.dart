@@ -34,7 +34,7 @@ enum PaymentMethodStatus {
 }
 
 /// `payment_methods/{paymentMethodId}` — one configurable way to pay
-/// EduSphere (or an institution operating on it). Nothing about
+/// Lenora (or an institution operating on it). Nothing about
 /// payment details is hardcoded in the app; the Control Center manages
 /// unlimited methods across bank transfer, card gateways, PayPal,
 /// mobile money, and whatever rail comes next.

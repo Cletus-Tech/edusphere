@@ -1,8 +1,11 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/utils/result.dart';
+import '../../core/utils/file_validator.dart';
+import '../../models/app_settings_models.dart';
+import '../../repositories/settings_repository.dart';
 
 /// Supabase Storage adapter used by repositories and the upload engine.
 ///
@@ -14,6 +17,9 @@ class StorageService {
   ({String bucket, String path}) _destination(String legacyPath) {
     final parts = legacyPath.split('/').where((part) => part.isNotEmpty).toList();
     if (parts.isEmpty) throw ArgumentError.value(legacyPath, 'path', 'Storage path is empty');
+    if (parts.any((part) => part == '.' || part == '..' || part.contains('\\'))) {
+      throw ArgumentError.value(legacyPath, 'path', 'Storage path contains an invalid segment');
+    }
 
     if (parts.first == 'users' && parts.length >= 2) {
       final uid = parts[1];
@@ -50,14 +56,23 @@ class StorageService {
 
   Future<Result<String>> uploadFile({
     required String path,
-    required File file,
+    required Uint8List bytes,
+    required String fileName,
+    UploadSettingsModel? settings,
     void Function(double progress)? onProgress,
   }) async {
     try {
-      if (!await file.exists()) return const Result.failure('The selected file could not be found.');
+      if (fileName.trim().isEmpty ||
+          fileName.contains('/') ||
+          fileName.contains('\\') ||
+          fileName.contains('\u0000')) {
+        return const Result.failure('The selected file has an invalid name.');
+      }
+      final uploadSettings = settings ?? await AppSettingsRepository().watchUploadSettings().first;
+      final validation = FileValidator.validate(bytes, fileName, uploadSettings);
+      if (validation case Failure(message: final message)) return Result.failure(message);
       final destination = _destination(path);
-      final bytes = await file.readAsBytes();
-      final contentType = _contentType(file.path);
+      final contentType = _contentType(fileName);
       onProgress?.call(0);
       await _client.storage.from(destination.bucket).uploadBinary(
             destination.path,
@@ -106,7 +121,14 @@ class StorageService {
       'webp' => 'image/webp',
       'gif' => 'image/gif',
       'mp4' => 'video/mp4',
+      'mov' => 'video/quicktime',
       'webm' => 'video/webm',
+      'mp3' => 'audio/mpeg',
+      'm4a' => 'audio/mp4',
+      'aac' => 'audio/aac',
+      'wav' => 'audio/wav',
+      'ogg' => 'audio/ogg',
+      'flac' => 'audio/flac',
       'pdf' => 'application/pdf',
       'doc' => 'application/msword',
       'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

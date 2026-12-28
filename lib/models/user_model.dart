@@ -35,6 +35,9 @@ class UserModel extends Equatable implements FirestoreModel {
   final String? institutionType;
   final String? semesterId;
   final String? programme;
+  final String? educationStage; // prevarsity | university
+  final String? examTrack;
+  final bool isPremium;
 
   // --- Stage 1.2: preferences, notifications, verification ---------------
   final Map<String, dynamic> preferences;
@@ -59,6 +62,9 @@ class UserModel extends Equatable implements FirestoreModel {
     this.institutionType,
     this.semesterId,
     this.programme,
+    this.educationStage,
+    this.examTrack,
+    this.isPremium = false,
     this.preferences = const {},
     this.notificationSettings = const {},
     this.isVerified = false,
@@ -88,6 +94,9 @@ class UserModel extends Equatable implements FirestoreModel {
       institutionType: map['institutionType'] as String?,
       semesterId: map['semesterId'] as String?,
       programme: map['programme'] as String?,
+      educationStage: map['educationStage'] as String?,
+      examTrack: map['examTrack'] as String?,
+      isPremium: map['isPremium'] as bool? ?? false,
       preferences: FirestoreConvert.map(map['preferences']),
       notificationSettings: FirestoreConvert.map(map['notificationSettings']),
       isVerified: map['isVerified'] as bool? ?? false,
@@ -113,6 +122,9 @@ class UserModel extends Equatable implements FirestoreModel {
       'institutionType': institutionType,
       'semesterId': semesterId,
       'programme': programme,
+      'educationStage': educationStage,
+      'examTrack': examTrack,
+      'isPremium': isPremium,
       'preferences': preferences,
       'notificationSettings': notificationSettings,
       'isVerified': isVerified,
@@ -134,6 +146,9 @@ class UserModel extends Equatable implements FirestoreModel {
     String? institutionType,
     String? semesterId,
     String? programme,
+    String? educationStage,
+    String? examTrack,
+    bool? isPremium,
     Map<String, dynamic>? preferences,
     Map<String, dynamic>? notificationSettings,
     bool? isVerified,
@@ -155,6 +170,9 @@ class UserModel extends Equatable implements FirestoreModel {
       institutionType: institutionType ?? this.institutionType,
       semesterId: semesterId ?? this.semesterId,
       programme: programme ?? this.programme,
+      educationStage: educationStage ?? this.educationStage,
+      examTrack: examTrack ?? this.examTrack,
+      isPremium: isPremium ?? this.isPremium,
       preferences: preferences ?? this.preferences,
       notificationSettings: notificationSettings ?? this.notificationSettings,
       isVerified: isVerified ?? this.isVerified,
@@ -184,6 +202,9 @@ class UserModel extends Equatable implements FirestoreModel {
         institutionType,
         semesterId,
         programme,
+        educationStage,
+        examTrack,
+        isPremium,
         isVerified,
         isSuspended,
       ];

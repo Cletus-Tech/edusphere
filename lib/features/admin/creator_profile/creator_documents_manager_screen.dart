@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../core/utils/result.dart';
@@ -31,9 +29,15 @@ class _CreatorDocumentsManagerScreenState extends State<CreatorDocumentsManagerS
     final picked = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'],
+      withData: true,
     );
-    if (picked?.files.single.path == null) return;
-    final file = File(picked!.files.single.path!);
+    if (picked == null) return;
+    final file = picked.files.single;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      AppSnackbar.error(context, 'Could not read the selected file. Please choose it again.');
+      return;
+    }
     final suggestedTitle = picked.files.single.name.split('.').first;
 
     final titleController = TextEditingController(text: suggestedTitle);
@@ -78,7 +82,8 @@ class _CreatorDocumentsManagerScreenState extends State<CreatorDocumentsManagerS
     });
 
     final result = await _repository.uploadDocument(
-      file: file,
+      bytes: bytes,
+      fileName: file.name,
       title: titleController.text.trim(),
       description: descriptionController.text.trim(),
       onProgress: (progress) {
@@ -99,12 +104,18 @@ class _CreatorDocumentsManagerScreenState extends State<CreatorDocumentsManagerS
     final picked = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'],
+      withData: true,
     );
-    if (picked?.files.single.path == null) return;
-    final file = File(picked!.files.single.path!);
+    if (picked == null) return;
+    final file = picked.files.single;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      AppSnackbar.error(context, 'Could not read the selected file. Please choose it again.');
+      return;
+    }
 
     setState(() => _uploading = true);
-    final result = await _repository.replaceFile(document, file);
+    final result = await _repository.replaceFile(document, bytes, fileName: file.name);
     if (!mounted) return;
     setState(() => _uploading = false);
     if (result case Failure(message: final m)) {

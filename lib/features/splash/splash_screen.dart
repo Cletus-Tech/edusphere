@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../services/firebase/auth_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/routes/app_routes.dart';
 import '../../theme/app_colors.dart';
+import '../../shared/widgets/lenora_brand_header.dart';
+import '../../models/app_settings_models.dart';
+import '../../services/config/branding_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -15,6 +20,7 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _controller;
   late final Animation<double> _logoScale;
   late final Animation<double> _fadeIn;
+  late final AnimationController _illustrationController;
 
   @override
   void initState() {
@@ -28,18 +34,32 @@ class _SplashScreenState extends State<SplashScreen>
     );
     _fadeIn = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
     _controller.forward();
+    _illustrationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3200),
+    )..repeat(reverse: true);
 
-    Future.delayed(AppConstants.splashDuration, () {
+    Future.delayed(AppConstants.splashDuration, () async {
       if (!mounted) return;
-      // Always enter the new Lenora onboarding during the foundation preview.
-      // Do not send an existing Firebase session into the legacy EduSphere dashboard.
-      Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
+      // Restore the user's journey instead of replaying onboarding on every launch.
+      final preferences = await SharedPreferences.getInstance();
+      final hasCompletedOnboarding =
+          preferences.getBool('lenora_onboarding_completed') ?? false;
+      final isSignedIn = AuthService().currentUser != null;
+      if (!mounted) return;
+      final destination = isSignedIn
+          ? AppRoutes.home
+          : hasCompletedOnboarding
+              ? AppRoutes.login
+              : AppRoutes.onboarding;
+      Navigator.of(context).pushReplacementNamed(destination);
     });
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _illustrationController.dispose();
     super.dispose();
   }
 
@@ -64,31 +84,38 @@ class _SplashScreenState extends State<SplashScreen>
                 opacity: _fadeIn,
                 child: ScaleTransition(
                   scale: _logoScale,
-                  child: Column(
+                  child: AnimatedBuilder(
+                    animation: _illustrationController,
+                    builder: (context, child) {
+                      final t = _illustrationController.value;
+                      return Transform.translate(
+                        offset: Offset(0, -4 * (1 - (2 * t - 1).abs())),
+                        child: Transform.rotate(
+                          angle: -.012 + (.024 * t),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: Column(
                     children: [
-                      Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.school_rounded,
-                          color: Colors.white,
-                          size: 48,
-                        ),
+                      StreamBuilder<BrandingSettingsModel>(
+                        stream: BrandingService.instance.watch(),
+                        initialData: BrandingService.instance.current,
+                        builder: (context, snapshot) {
+                          final logo = snapshot.data?.logoUrl;
+                          if (logo == null || logo.isEmpty) {
+                            return const LenoraBrandMark(height: 76, showTagline: true);
+                          }
+                          return Image.network(
+                            logo,
+                            height: 86,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) =>
+                                const LenoraBrandMark(height: 76, showTagline: true),
+                          );
+                        },
                       ),
                       const SizedBox(height: 24),
-                      Text(
-                        AppConstants.appName,
-                        style: const TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 30,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
                       const SizedBox(height: 6),
                       Text(
                         AppConstants.welcomeTagline,
@@ -99,6 +126,7 @@ class _SplashScreenState extends State<SplashScreen>
                         ),
                       ),
                     ],
+                  ),
                   ),
                 ),
               ),
@@ -187,7 +215,7 @@ class _LoadingIndicatorState extends State<_LoadingIndicator>
 
 /// "Powered by Cletus Tech" ownership credit, kept subtle (small, low
 /// opacity) so it reads as a footer rather than competing with the
-/// EduSphere brand above it.
+/// Lenora brand above it.
 class _OwnershipFooter extends StatelessWidget {
   const _OwnershipFooter();
 

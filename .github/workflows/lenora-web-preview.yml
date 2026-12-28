@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - rebrand/lenora-foundation
+      - rebrand/lenora-implementation
     paths:
       - "lib/**"
       - "web/**"
@@ -21,20 +22,19 @@ permissions:
 
 concurrency:
   group: lenora-pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    environment:
-      name: lenora-preview
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Check out Lenora
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -45,6 +45,9 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Configure PDF.js for Flutter Web
+        run: dart run pdfx:install_web
 
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
@@ -60,6 +63,13 @@ jobs:
         with:
           path: build/web
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy Lenora preview
         id: deployment
         uses: actions/deploy-pages@v4

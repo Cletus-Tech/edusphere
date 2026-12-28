@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>EduSphere</string>
+	<string>Lenora</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>edusphere</string>
+	<string>Lenora</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -48,9 +48,7 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 
-	<!-- firebase_auth / google_sign_in — Google Sign-In URL scheme.
-	     TODO: replace REVERSED_CLIENT_ID below with the value from
-	     GoogleService-Info.plist once `flutterfire configure` has been run. -->
+	<!-- Supabase OAuth callback scheme (must also be registered in Supabase). -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -58,20 +56,20 @@
 			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>REVERSED_CLIENT_ID_PLACEHOLDER</string>
+				<string>com.cletustech.lenora</string>
 			</array>
 		</dict>
 	</array>
 
 	<!-- file_picker (Learning Materials uploader: PDF/video/image/audio/doc/zip) -->
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>EduSphere needs access to your photo library so you can attach images to learning materials and assignments.</string>
+	<string>Lenora needs access to your photo library so you can attach images to learning materials and assignments.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>EduSphere needs access to your camera so you can capture and attach photos to learning materials and assignments.</string>
+	<string>Lenora uses the camera to capture learning-material photos and, when you choose a supervised exam, to provide a live proctoring feed and on-device face-visibility checks.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>EduSphere needs access to your microphone so you can record and attach audio to learning materials.</string>
+	<string>Lenora needs access to your microphone so you can record and attach audio to learning materials.</string>
 
-	<!-- url_launcher: schemes EduSphere may need to query/open -->
+	<!-- Schemes Lenora may need to query or open -->
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>https</string>

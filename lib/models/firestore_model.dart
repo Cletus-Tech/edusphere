@@ -28,7 +28,7 @@ class FirestoreConvert {
     return const [];
   }
 
-  static DateTime toTimestamp(DateTime value) => value;
+  static String toTimestamp(DateTime value) => value.toUtc().toIso8601String();
 
   static Map<String, dynamic> map(dynamic value) {
     if (value is Map<String, dynamic>) return value;

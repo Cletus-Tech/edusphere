@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/routes/app_routes.dart';
@@ -13,8 +15,9 @@ import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/section_header.dart';
 import '../../shared/widgets/state_views.dart';
 import '../admin/admin_dashboard_screen.dart';
-import '../creator_profile/creator_profile_screen.dart';
+import '../about/about_lenora_screen.dart';
 import 'academic_profile_screen.dart';
+import 'personal_information_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -49,40 +52,12 @@ class ProfileScreen extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
-          Row(
-            children: [
-              AppAvatar(
-                photoUrl: user?.photoURL,
-                name: user?.displayName,
-                radius: 32,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(user?.displayName ?? 'Guest User',
-                        style: AppTextStyles.headlineSmall(textColor)),
-                    const SizedBox(height: 2),
-                    Text(user?.email ?? 'Not signed in',
-                        style: AppTextStyles.bodySmall(bodyColor)),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: 'Settings',
-                onPressed: () {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      behavior: SnackBarBehavior.floating,
-                      content: Text("Settings isn't available yet."),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.settings_outlined),
-              ),
-            ],
+          _ProfileSummary(
+            uid: user?.uid,
+            fallbackName: user?.displayName,
+            email: user?.email,
+            titleColor: textColor,
+            bodyColor: bodyColor,
           ),
           const SizedBox(height: 28),
           const SectionHeader(title: 'Appearance'),
@@ -95,14 +70,24 @@ class ProfileScreen extends StatelessWidget {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                const _ProfileTile(
-                    icon: Icons.download_outlined, label: 'My Downloads'),
-                _divider(),
-                const _ProfileTile(icon: Icons.note_outlined, label: 'My Notes'),
-                _divider(),
-                const _ProfileTile(
-                    icon: Icons.workspace_premium_outlined,
-                    label: 'My Certificates'),
+                _ProfileTile(
+                  icon: Icons.person_outline,
+                  label: 'Personal Information',
+                  onTap: () async {
+                    final saved = await Navigator.push<bool>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PersonalInformationScreen(),
+                      ),
+                    );
+                    if (saved == true && context.mounted) {
+                      AppSnackbar.success(
+                        context,
+                        'Personal information updated.',
+                      );
+                    }
+                  },
+                ),
                 _divider(),
                 _ProfileTile(
                   icon: Icons.account_tree_outlined,
@@ -113,20 +98,12 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
                 _divider(),
-                const _ProfileTile(
-                    icon: Icons.help_outline_rounded,
-                    label: 'Help & Support'),
-                _divider(),
-                // Stage 6.3 — Creator Profile ("About the Owner") entry
-                // point. Same onTap/MaterialPageRoute wiring as
-                // "Academic Profile" above, not a named route — matches
-                // how every other detail screen in this app is pushed.
                 _ProfileTile(
-                  icon: Icons.badge_outlined,
-                  label: 'About EduSphere',
+                  icon: Icons.school_outlined,
+                  label: 'About Lenora',
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const CreatorProfileScreen()),
+                    MaterialPageRoute(builder: (_) => const AboutLenoraScreen()),
                   ),
                 ),
               ],
@@ -149,6 +126,62 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _divider() => const Divider(height: 1, indent: 56);
+}
+
+class _ProfileSummary extends StatelessWidget {
+  final String? uid;
+  final String? fallbackName;
+  final String? email;
+  final Color titleColor;
+  final Color bodyColor;
+
+  const _ProfileSummary({
+    required this.uid,
+    required this.fallbackName,
+    required this.email,
+    required this.titleColor,
+    required this.bodyColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final id = uid;
+    final profileStream = id == null
+        ? Stream<UserModel?>.value(null)
+        : UserRepository().watchUser(id);
+    return StreamBuilder<UserModel?>(
+      stream: profileStream,
+      builder: (context, snapshot) {
+        final profile = snapshot.data;
+        return Row(
+          children: [
+            AppAvatar(
+              photoUrl: profile?.photoUrl,
+              name: profile?.fullName ?? fallbackName,
+              radius: 32,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    profile?.fullName ?? fallbackName ?? 'Guest User',
+                    style: AppTextStyles.headlineSmall(titleColor),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    email ?? 'Not signed in',
+                    style: AppTextStyles.bodySmall(bodyColor),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 /// Shows an "Admin Dashboard" tile only for a signed-in user holding at
@@ -225,7 +258,7 @@ class _ThemeSwitcher extends StatelessWidget {
                 Text(label),
               ],
             ),
-            activeColor: AppColors.primaryBlue,
+            activeColor: AppColors.primaryGreen,
           );
         }).toList(),
       ),
@@ -237,13 +270,13 @@ class _ProfileTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final Color? color;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
 
   const _ProfileTile({
     required this.icon,
     required this.label,
     this.color,
-    this.onTap,
+    required this.onTap,
   });
 
   @override
@@ -253,7 +286,7 @@ class _ProfileTile extends StatelessWidget {
         AppColors.textPrimary;
 
     return ListTile(
-      onTap: onTap ?? () {},
+      onTap: onTap,
       leading: Icon(icon, color: textColor, size: 22),
       title: Text(label, style: AppTextStyles.bodyLarge(textColor)),
       trailing: color == null

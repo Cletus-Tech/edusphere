@@ -3,7 +3,7 @@ import '../../shared/widgets/feature_placeholder.dart';
 import '../../theme/app_colors.dart';
 
 /// Stage 4.5 — no progress-tracking/scoring system exists anywhere in
-/// EduSphere yet (see `docs/ARCHITECTURE.md`, and `HomeScreen`'s own
+/// Lenora yet (see `docs/ARCHITECTURE.md`, and `HomeScreen`'s own
 /// doc comment about the same gap). Rather than fabricating a
 /// percentage or chart with no real data behind it, this is an honest
 /// placeholder — same pattern [CbtScreen] established, and

@@ -6,7 +6,7 @@ import 'firestore_model.dart';
 /// `learning_materials/{materialId}` — Stage 3.5's Learning Materials
 /// Module. This is the official, permanent content library for
 /// University coursework, JAMB/WAEC/NECO prep, and every future
-/// educational program EduSphere adds — the successor to Stage 1's
+/// educational program Lenora adds — the successor to Stage 1's
 /// `learning_content` collection (see [LearningContentModel]'s doc
 /// comment for the deprecation note).
 ///

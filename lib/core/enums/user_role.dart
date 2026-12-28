@@ -1,4 +1,4 @@
-/// Every role EduSphere's RBAC system supports. Users may hold more than
+/// Every role Lenora's RBAC system supports. Users may hold more than
 /// one (e.g. a student who is also a content creator), so [UserModel]
 /// stores these as a `Set<UserRole>`, never a single value.
 enum UserRole {

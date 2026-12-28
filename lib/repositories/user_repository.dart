@@ -105,6 +105,34 @@ class UserRepository {
     }
   }
 
+  Future<Result<void>> updatePersonalInfo({
+    required String uid,
+    required String fullName,
+    String? avatarUrl,
+  }) async {
+    try {
+      final updates = <String, dynamic>{
+        'full_name': fullName.trim(),
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
+      if (avatarUrl != null) updates['avatar_url'] = avatarUrl;
+      final updated = await _client
+          .from('profiles')
+          .update(updates)
+          .eq('id', uid)
+          .select('id')
+          .maybeSingle();
+      if (updated == null) {
+        return const Result.failure(
+          'Your profile was not updated. Check your connection and try again.',
+        );
+      }
+      return const Result.success(null);
+    } catch (e) {
+      return resultFailureFrom(e);
+    }
+  }
+
   Future<Result<void>> replaceRoles(UserModel user, Set<UserRole> newRoles) async {
     final result = await save(user.copyWith(roles: newRoles));
     if (result.isSuccess) {

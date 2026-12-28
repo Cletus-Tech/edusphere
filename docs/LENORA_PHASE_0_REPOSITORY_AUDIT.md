@@ -1,5 +1,12 @@
 # Lenora — Phase 0 Repository Audit and Build Sequence
 
+> **Historical snapshot.** The current implementation audit is
+> [`LENORA_PRODUCT_AUDIT.md`](LENORA_PRODUCT_AUDIT.md). This document's
+> earlier blue-brand direction, Firebase-primary description, and instruction
+> to implement directly on `rebrand/lenora-foundation` have been superseded.
+> Current work belongs on `rebrand/lenora-implementation`; the foundation
+> branch and `main` remain unchanged.
+
 **Repository:** Cletus-Tech/edusphere  
 **Working branch:** rebrand/lenora-foundation  
 **Backup branch:** backup/edusphere-before-lenora  

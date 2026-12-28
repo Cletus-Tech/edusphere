@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -19,8 +19,8 @@ import '../../theme/app_theme.dart';
 /// upload pattern `MaterialEditorScreen` uses for thumbnails/banners — a
 /// post image doesn't need the full [UploadEngine] queue a large course
 /// file does). [imageUrls] on the model is already a list, so extending
-/// this screen to multi-select later is additive: swap [_pickedImage]
-/// for a `List<File>` and loop the same upload call.
+/// this screen to multi-select later is additive: collect multiple picked
+/// byte buffers and loop the same upload call.
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
 
@@ -34,21 +34,24 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   // Persisting drafts across restarts would need local storage (Hive/
   // SharedPreferences), which is a bigger addition than this fix covers.
   static String? _draftText;
-  static File? _draftImage;
+  static Uint8List? _draftImageBytes;
+  static String? _draftImageName;
 
   final _textController = TextEditingController();
-  File? _pickedImage;
+  Uint8List? _pickedImageBytes;
+  String? _pickedImageName;
   bool _posting = false;
   double? _uploadProgress; // 0.0-1.0 while an image upload is in flight.
 
-  bool get _hasContent => _textController.text.trim().isNotEmpty || _pickedImage != null;
+  bool get _hasContent => _textController.text.trim().isNotEmpty || _pickedImageBytes != null;
 
   @override
   void initState() {
     super.initState();
-    if (_draftText != null || _draftImage != null) {
+    if (_draftText != null || _draftImageBytes != null) {
       _textController.text = _draftText ?? '';
-      _pickedImage = _draftImage;
+      _pickedImageBytes = _draftImageBytes;
+      _pickedImageName = _draftImageName;
     }
     _textController.addListener(() => setState(() {}));
   }
@@ -60,9 +63,18 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   Future<void> _pickImage() async {
-    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
-    if (picked == null || picked.files.single.path == null) return;
-    setState(() => _pickedImage = File(picked.files.single.path!));
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+    if (picked == null) return;
+    final file = picked.files.single;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      AppSnackbar.error(context, 'Could not read the selected image. Please choose it again.');
+      return;
+    }
+    setState(() {
+      _pickedImageBytes = bytes;
+      _pickedImageName = file.name;
+    });
   }
 
   Future<bool> _confirmDiscard() async {
@@ -96,11 +108,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     switch (choice) {
       case _LeaveChoice.saveDraft:
         _draftText = _textController.text.trim().isEmpty ? null : _textController.text;
-        _draftImage = _pickedImage;
+        _draftImageBytes = _pickedImageBytes;
+        _draftImageName = _pickedImageName;
         return true;
       case _LeaveChoice.discard:
         _draftText = null;
-        _draftImage = null;
+        _draftImageBytes = null;
+        _draftImageName = null;
         return true;
       case _LeaveChoice.keepEditing:
       case null:
@@ -119,18 +133,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     setState(() {
       _posting = true;
-      _uploadProgress = _pickedImage != null ? 0.0 : null;
+      _uploadProgress = _pickedImageBytes != null ? 0.0 : null;
     });
 
     final postRepository = PostRepository();
     final postId = postRepository.newId();
     var imageUrls = <String>[];
 
-    if (_pickedImage != null) {
-      final fileName = _pickedImage!.path.split('/').last;
+    if (_pickedImageBytes != null) {
+      final fileName = _pickedImageName!;
       final uploadResult = await StorageService().uploadFile(
         path: StoragePaths.communityPostMedia(postId, fileName),
-        file: _pickedImage!,
+        bytes: _pickedImageBytes!,
+        fileName: fileName,
         onProgress: (progress) {
           if (mounted) setState(() => _uploadProgress = progress);
         },
@@ -169,7 +184,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     // Clear any saved draft now that it's been published.
     _draftText = null;
-    _draftImage = null;
+    _draftImageBytes = null;
+    _draftImageName = null;
     // The success snackbar is shown by CommunityScreen once we're back on
     // the feed — a SnackBar tied to this screen's context would vanish
     // the instant we pop.
@@ -248,18 +264,23 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   border: InputBorder.none,
                 ),
               ),
-              if (_pickedImage != null) ...[
+              if (_pickedImageBytes != null) ...[
                 const SizedBox(height: 12),
                 _ImagePreview(
-                  file: _pickedImage!,
-                  onRemove: _posting ? null : () => setState(() => _pickedImage = null),
+                  bytes: _pickedImageBytes!,
+                  onRemove: _posting
+                      ? null
+                      : () => setState(() {
+                            _pickedImageBytes = null;
+                            _pickedImageName = null;
+                          }),
                 ),
               ],
               const SizedBox(height: 12),
               TextButton.icon(
                 onPressed: _posting ? null : _pickImage,
                 icon: const Icon(Icons.image_outlined),
-                label: Text(_pickedImage == null ? 'Add photo' : 'Replace photo'),
+                label: Text(_pickedImageBytes == null ? 'Add photo' : 'Replace photo'),
               ),
             ],
           ),
@@ -277,12 +298,11 @@ enum _LeaveChoice { keepEditing, saveDraft, discard }
 /// screenshot still reads as a normal-looking preview card, matching how
 /// Twitter/Instagram-style composers constrain image previews.
 class _ImagePreview extends StatelessWidget {
-  final File file;
+  final Uint8List bytes;
   final VoidCallback? onRemove;
-  const _ImagePreview({required this.file, this.onRemove});
+  const _ImagePreview({required this.bytes, this.onRemove});
 
-  Future<double> _aspectRatioOf(File file) async {
-    final bytes = await file.readAsBytes();
+  Future<double> _aspectRatioOf(Uint8List bytes) async {
     final codec = await ui.instantiateImageCodec(bytes);
     final frame = await codec.getNextFrame();
     final ratio = frame.image.width / frame.image.height;
@@ -292,7 +312,7 @@ class _ImagePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<double>(
-      future: _aspectRatioOf(file),
+      future: _aspectRatioOf(bytes),
       builder: (context, snapshot) {
         final ratio = snapshot.data ?? 16 / 10;
         return Stack(
@@ -305,7 +325,7 @@ class _ImagePreview extends StatelessWidget {
                     : Colors.black.withOpacity(0.04),
                 child: AspectRatio(
                   aspectRatio: ratio,
-                  child: Image.file(file, fit: BoxFit.contain),
+                  child: Image.memory(bytes, fit: BoxFit.contain),
                 ),
               ),
             ),

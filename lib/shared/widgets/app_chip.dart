@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 
-/// Filter/tag chip in the EduSphere style (rounded, tinted, no default
+/// Filter/tag chip in the Lenora style (rounded, tinted, no default
 /// Material Chip outline). Used for category filters ("All", "JAMB",
 /// "WAEC"...) and status tags.
 class AppChip extends StatelessWidget {

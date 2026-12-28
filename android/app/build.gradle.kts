@@ -3,9 +3,11 @@ plugins {
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin plugins.
     id("dev.flutter.flutter-gradle-plugin")
-    // Requires android/app/google-services.json (run `flutterfire configure`).
-    // Comment this out if you need a build before Firebase is wired up.
-    id("com.google.gms.google-services")
+    id("com.google.gms.google-services") apply false
+}
+
+if (file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 android {
@@ -26,7 +28,7 @@ android {
     defaultConfig {
         // Must stay identical to `namespace` unless you have a reason to split them.
         applicationId = "com.cletustech.edusphere"
-        // firebase_auth / google_sign_in on current versions require >= 23.
+        // Firebase Messaging on current versions requires >= 23.
         minSdk = 23
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

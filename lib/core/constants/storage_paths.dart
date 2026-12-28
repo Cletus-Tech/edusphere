@@ -1,4 +1,4 @@
-/// Every Cloud Storage path EduSphere writes to is built here — nothing
+/// Every storage path Lenora writes to is built here — nothing
 /// in a repository, service, or screen should ever write a raw storage
 /// path string. This keeps the bucket layout renameable/reorganizable
 /// from one place as new modules (marketplace, certificates, etc.) go
@@ -6,7 +6,8 @@
 class StoragePaths {
   StoragePaths._();
 
-  static String userAvatar(String uid) => 'users/$uid/avatar.jpg';
+  static String userAvatar(String uid, {String extension = 'jpg'}) =>
+      'users/$uid/avatar.$extension';
   static String userDocument(String uid, String fileName) =>
       'users/$uid/documents/$fileName';
 

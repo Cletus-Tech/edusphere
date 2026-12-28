@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/app_constants.dart';
@@ -109,17 +109,27 @@ class CreatorProfileRepository {
   /// Uploads (or replaces) the profile picture, removing the previous
   /// file from Storage once the new one is live so unused profile
   /// pictures don't pile up in the bucket.
-  Future<Result<String>> uploadProfileImage(File file, {required CreatorProfileModel current}) =>
+  Future<Result<String>> uploadProfileImage(
+    Uint8List bytes, {
+    required String fileName,
+    required CreatorProfileModel current,
+  }) =>
       _uploadImage(
-        file: file,
+        bytes: bytes,
+        fileName: fileName,
         pathBuilder: StoragePaths.creatorProfileImage,
         previousUrl: current.profileImageUrl,
         apply: (url) => save(current.copyWith(profileImageUrl: url), previous: current),
       );
 
-  Future<Result<String>> uploadCoverImage(File file, {required CreatorProfileModel current}) =>
+  Future<Result<String>> uploadCoverImage(
+    Uint8List bytes, {
+    required String fileName,
+    required CreatorProfileModel current,
+  }) =>
       _uploadImage(
-        file: file,
+        bytes: bytes,
+        fileName: fileName,
         pathBuilder: StoragePaths.creatorCoverImage,
         previousUrl: current.coverImageUrl,
         apply: (url) => save(current.copyWith(coverImageUrl: url), previous: current),
@@ -136,14 +146,15 @@ class CreatorProfileRepository {
       );
 
   Future<Result<String>> _uploadImage({
-    required File file,
+    required Uint8List bytes,
+    required String fileName,
     required String Function(String fileName) pathBuilder,
     required String previousUrl,
     required Future<void> Function(String url) apply,
   }) async {
-    final fileName = '${DateTime.now().millisecondsSinceEpoch}_${file.path.split('/').last}';
-    final path = pathBuilder(fileName);
-    final uploadResult = await _storage.uploadFile(path: path, file: file);
+    final uniqueFileName = '${DateTime.now().millisecondsSinceEpoch}_$fileName';
+    final path = pathBuilder(uniqueFileName);
+    final uploadResult = await _storage.uploadFile(path: path, bytes: bytes, fileName: uniqueFileName);
     if (uploadResult case Failure(message: final m)) return Result.failure(m);
     final url = (uploadResult as Success<String>).data;
     await apply(url);
@@ -376,16 +387,17 @@ class CreatorDocumentRepository extends BaseRepository<CreatorDocumentModel> {
   /// `StoragePaths.creatorDocument`), then attaches the uploaded URL —
   /// same create-then-attach ordering `MaterialEditorScreen` uses.
   Future<Result<CreatorDocumentModel>> uploadDocument({
-    required File file,
+    required Uint8List bytes,
+    required String fileName,
     required String title,
     String description = '',
     void Function(double progress)? onProgress,
   }) async {
     final documentId = newId();
-    final fileName = file.path.split('/').last;
     final uploadResult = await _storage.uploadFile(
       path: StoragePaths.creatorDocument(documentId, fileName),
-      file: file,
+      bytes: bytes,
+      fileName: fileName,
       onProgress: onProgress,
     );
     if (uploadResult case Failure(message: final m)) return Result.failure(m);
@@ -415,10 +427,13 @@ class CreatorDocumentRepository extends BaseRepository<CreatorDocumentModel> {
   /// Replaces the file behind an existing document entry, keeping its
   /// id/title/description/sortOrder, and removes the old file from
   /// Storage once the new one is uploaded.
-  Future<Result<CreatorDocumentModel>> replaceFile(CreatorDocumentModel document, File file) async {
-    final fileName = file.path.split('/').last;
+  Future<Result<CreatorDocumentModel>> replaceFile(
+    CreatorDocumentModel document,
+    Uint8List bytes, {
+    required String fileName,
+  }) async {
     final path = StoragePaths.creatorDocument(document.documentId, fileName);
-    final uploadResult = await _storage.uploadFile(path: path, file: file);
+    final uploadResult = await _storage.uploadFile(path: path, bytes: bytes, fileName: fileName);
     if (uploadResult case Failure(message: final m)) return Result.failure(m);
     final url = (uploadResult as Success<String>).data;
 
@@ -604,9 +619,18 @@ class CreatorProjectRepository extends BaseRepository<CreatorProjectModel> {
   /// Uploads a project's cover image, keyed by the project's own id
   /// (`StoragePaths.creatorProjectImage`) so it can be replaced later
   /// without orphaning the old file under a random name.
-  Future<Result<String>> uploadProjectImage(String projectId, File file, {String? previousUrl}) async {
-    final fileName = '${DateTime.now().millisecondsSinceEpoch}_${file.path.split('/').last}';
-    final uploadResult = await _storage.uploadFile(path: StoragePaths.creatorProjectImage(projectId, fileName), file: file);
+  Future<Result<String>> uploadProjectImage(
+    String projectId,
+    Uint8List bytes, {
+    required String fileName,
+    String? previousUrl,
+  }) async {
+    final uniqueFileName = '${DateTime.now().millisecondsSinceEpoch}_$fileName';
+    final uploadResult = await _storage.uploadFile(
+      path: StoragePaths.creatorProjectImage(projectId, uniqueFileName),
+      bytes: bytes,
+      fileName: uniqueFileName,
+    );
     if (uploadResult case Failure(message: final m)) return Result.failure(m);
     final url = (uploadResult as Success<String>).data;
     if (previousUrl != null && previousUrl.isNotEmpty && previousUrl != url) {

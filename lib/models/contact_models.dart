@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'firestore_model.dart';
 
-/// Which part of EduSphere a contact item belongs to. Drives which
+/// Which part of Lenora a contact item belongs to. Drives which
 /// section of the in-app Contact Center it's grouped under.
 enum ContactCategory {
   owner,

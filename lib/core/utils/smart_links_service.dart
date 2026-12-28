@@ -3,7 +3,7 @@ import '../utils/result.dart';
 import 'smart_link_type.dart';
 import 'url_launcher_adapter.dart';
 
-/// Recognizes and opens every link type EduSphere's backend can send:
+/// Recognizes and opens every link type Lenora's backend can send:
 /// phone, WhatsApp, email, SMS, Facebook, Instagram, YouTube, TikTok,
 /// X/Twitter, LinkedIn, Telegram, Google Maps, and general websites.
 ///

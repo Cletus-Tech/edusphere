@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - rebrand/lenora-foundation
+      - rebrand/lenora-implementation
     paths:
       - "lib/**"
       - "web/**"

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../core/enums/learning_material_type.dart';
@@ -220,12 +219,22 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   Future<void> _pickAndUploadFile() async {
     final material = await _ensureSaved();
     if (material == null) return;
-    final picked = await FilePicker.platform.pickFiles();
-    if (picked == null || picked.files.single.path == null) return;
-    final file = File(picked.files.single.path!);
+    final picked = await FilePicker.platform.pickFiles(withData: true);
+    if (picked == null) return;
+    final file = picked.files.single;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      AppSnackbar.error(context, 'Could not read the selected file. Please choose it again.');
+      return;
+    }
     final uid = _authService.currentUser?.uid ?? '';
 
-    final result = await _repository.queueFileUpload(material: material, file: file, uid: uid);
+    final result = await _repository.queueFileUpload(
+      material: material,
+      bytes: bytes,
+      fileName: file.name,
+      uid: uid,
+    );
     if (result case Failure(message: final m)) {
       if (mounted) AppSnackbar.error(context, m);
       return;
@@ -273,10 +282,17 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   Future<void> _pickAndUploadThumbnail({required bool banner}) async {
     final material = await _ensureSaved();
     if (material == null) return;
-    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
-    if (picked == null || picked.files.single.path == null) return;
-    final file = File(picked.files.single.path!);
-    final result = banner ? await _repository.uploadBanner(material, file) : await _repository.uploadThumbnail(material, file);
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+    if (picked == null) return;
+    final file = picked.files.single;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      AppSnackbar.error(context, 'Could not read the selected image. Please choose it again.');
+      return;
+    }
+    final result = banner
+        ? await _repository.uploadBanner(material, bytes, fileName: file.name)
+        : await _repository.uploadThumbnail(material, bytes, fileName: file.name);
     if (!mounted) return;
     if (result case Failure(message: final m)) {
       AppSnackbar.error(context, m);

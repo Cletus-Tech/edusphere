@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../core/utils/result.dart';
@@ -75,14 +73,19 @@ class _CreatorProfileInfoEditorScreenState extends State<CreatorProfileInfoEdito
   }
 
   Future<void> _pickAndUpload({required bool cover}) async {
-    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
-    if (picked?.files.single.path == null) return;
-    final file = File(picked!.files.single.path!);
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+    if (picked == null) return;
+    final file = picked.files.single;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      AppSnackbar.error(context, 'Could not read the selected image. Please choose it again.');
+      return;
+    }
 
     setState(() => cover ? _uploadingCover = true : _uploadingProfile = true);
     final result = cover
-        ? await _repository.uploadCoverImage(file, current: _current)
-        : await _repository.uploadProfileImage(file, current: _current);
+        ? await _repository.uploadCoverImage(bytes, fileName: file.name, current: _current)
+        : await _repository.uploadProfileImage(bytes, fileName: file.name, current: _current);
     if (!mounted) return;
     setState(() => cover ? _uploadingCover = false : _uploadingProfile = false);
 

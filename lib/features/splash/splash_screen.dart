@@ -32,7 +32,7 @@ class _SplashScreenState extends State<SplashScreen>
     Future.delayed(AppConstants.splashDuration, () {
       if (!mounted) return;
       // Always enter the new Lenora onboarding during the foundation preview.
-      // Do not send an existing Firebase session into the legacy EduSphere dashboard.
+      // Do not send an existing Firebase session into a legacy dashboard.
       Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
     });
   }
@@ -187,7 +187,7 @@ class _LoadingIndicatorState extends State<_LoadingIndicator>
 
 /// "Powered by Cletus Tech" ownership credit, kept subtle (small, low
 /// opacity) so it reads as a footer rather than competing with the
-/// EduSphere brand above it.
+/// Lenora brand above it.
 class _OwnershipFooter extends StatelessWidget {
   const _OwnershipFooter();
 

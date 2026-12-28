@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 
-/// The single logging entry point for EduSphere.
+/// The single logging entry point for Lenora.
 ///
 /// Every `print()`/`debugPrint()` scattered across services and screens
 /// should be replaced with a call here instead. Debug-level logs are

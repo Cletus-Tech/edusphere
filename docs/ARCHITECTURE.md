@@ -1,4 +1,12 @@
-# EduSphere Backend Architecture — Stage 1.2
+# Lenora Backend Architecture — Historical Stage 1.2 Record
+
+> This document records the original Stage 1.2 Firebase design. It is not
+> the current backend architecture: the application has since moved its
+> authentication and repositories to Supabase. See
+> [`LENORA_PRODUCT_AUDIT.md`](LENORA_PRODUCT_AUDIT.md) for verified current
+> state and migration gaps. Historical collection names and rules below are
+> retained for migration compatibility and must not be treated as live
+> Supabase schema or authorization policy.
 
 This document explains the backend/data layer added in Stage 1.2. It does
 not change any screen, theme, or navigation flow from Stage 1 — it adds

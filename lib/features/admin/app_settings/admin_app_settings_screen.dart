@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constants/storage_paths.dart';
@@ -263,7 +263,8 @@ class _BannerEditorSheet extends StatefulWidget {
 class _BannerEditorSheetState extends State<_BannerEditorSheet> {
   final _titleController = TextEditingController();
   final _deepLinkController = TextEditingController();
-  File? _image;
+  Uint8List? _imageBytes;
+  String? _imageFileName;
   bool _saving = false;
 
   @override
@@ -274,23 +275,33 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
   }
 
   Future<void> _pickImage() async {
-    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
-    if (picked?.files.single.path == null) return;
-    setState(() => _image = File(picked!.files.single.path!));
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+    if (picked == null) return;
+    final file = picked.files.single;
+    final bytes = file.bytes;
+    if (bytes == null) {
+      AppSnackbar.error(context, 'Could not read the selected image. Please choose it again.');
+      return;
+    }
+    setState(() {
+      _imageBytes = bytes;
+      _imageFileName = file.name;
+    });
   }
 
   Future<void> _save() async {
-    if (_image == null) {
+    if (_imageBytes == null || _imageFileName == null) {
       AppSnackbar.error(context, 'Choose an image for the banner first.');
       return;
     }
     setState(() => _saving = true);
 
     final bannerId = BannerRepository().newId();
-    final fileName = _image!.path.split('/').last;
+    final fileName = _imageFileName!;
     final uploadResult = await StorageService().uploadFile(
       path: StoragePaths.appBanner(bannerId, fileName),
-      file: _image!,
+      bytes: _imageBytes!,
+      fileName: fileName,
     );
     if (!mounted) return;
     if (uploadResult.isFailure) {
@@ -328,15 +339,15 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
           Text('New Banner', style: AppTextStyles.headlineLarge(
               Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary)),
           const SizedBox(height: 16),
-          if (_image != null)
+          if (_imageBytes != null)
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.file(_image!, height: 120, width: double.infinity, fit: BoxFit.cover),
+              child: Image.memory(_imageBytes!, height: 120, width: double.infinity, fit: BoxFit.cover),
             ),
           TextButton.icon(
             onPressed: _pickImage,
             icon: const Icon(Icons.image_outlined),
-            label: Text(_image == null ? 'Choose image' : 'Change image'),
+            label: Text(_imageBytes == null ? 'Choose image' : 'Change image'),
           ),
           const SizedBox(height: 8),
           AppTextField(controller: _titleController, hintText: 'Title (optional)'),

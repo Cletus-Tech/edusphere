@@ -35,7 +35,7 @@ class AdminDashboardScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
-          Text('Manage EduSphere content and moderation from one place.',
+          Text('Manage Lenora content and moderation from one place.',
               style: AppTextStyles.bodyMedium(bodyColor)),
           const SizedBox(height: 20),
           _AdminModuleTile(

@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:typed_data';
 import '../../core/enums/upload_status.dart';
 import '../../core/utils/app_logger.dart';
 import '../../core/utils/file_validator.dart';
@@ -10,7 +10,7 @@ import '../../repositories/settings_repository.dart';
 import '../../services/firebase/storage_service.dart';
 import '../../repositories/upload_history_repository.dart';
 
-/// The single reusable upload pipeline for EduSphere.
+/// The single reusable upload pipeline for Lenora.
 ///
 /// Every feature that lets a user attach a file — course notes,
 /// assignments, community media, avatars, certificates — should queue
@@ -36,6 +36,7 @@ class UploadEngine {
   StreamSubscription<UploadSettingsModel>? _settingsSub;
 
   final Map<String, UploadTaskModel> _tasks = {};
+  final Map<String, Uint8List> _pendingBytes = {};
   final List<String> _order = [];
   final Set<String> _cancelRequested = {};
   final Map<String, String> _sessionHashKeys = {}; // "storagePath:hash" -> taskId
@@ -63,22 +64,18 @@ class UploadEngine {
   /// [allowDuplicate] is true), then adds it to the queue and kicks off
   /// processing (respecting `maxConcurrentUploads`).
   Future<Result<UploadTaskModel>> enqueue({
-    required File file,
+    required Uint8List bytes,
+    required String fileName,
     required String storagePath,
     required String uid,
     bool allowDuplicate = false,
   }) async {
-    if (!await file.exists()) {
-      return const Result.failure("That file couldn't be found on this device.");
-    }
-
-    final sizeBytes = await file.length();
-    final validation = FileValidator.validate(file, sizeBytes, _settings);
+    final validation = FileValidator.validate(bytes, fileName, _settings);
     if (validation case Failure(message: final msg)) {
       return Result.failure(msg);
     }
 
-    final hash = await FileValidator.hashOf(file);
+    final hash = FileValidator.hashOf(bytes);
     final dedupKey = '$storagePath:$hash';
 
     if (!allowDuplicate) {
@@ -97,16 +94,17 @@ class UploadEngine {
     final task = UploadTaskModel(
       taskId: taskId,
       uid: uid,
-      localPath: file.path,
+      localPath: '',
       storagePath: storagePath,
-      fileName: file.uri.pathSegments.isNotEmpty ? file.uri.pathSegments.last : taskId,
-      fileSizeBytes: sizeBytes,
-      mimeType: FileValidator.mimeTypeOf(file.path),
+      fileName: fileName,
+      fileSizeBytes: bytes.length,
+      mimeType: FileValidator.mimeTypeOf(fileName),
       fileHash: hash,
       createdAt: DateTime.now(),
     );
 
     _tasks[taskId] = task;
+    _pendingBytes[taskId] = bytes;
     _order.add(taskId);
     _sessionHashKeys[dedupKey] = taskId;
     _emit();
@@ -134,7 +132,7 @@ class UploadEngine {
 
   Future<void> cancel(String taskId) async {
     final task = _tasks[taskId];
-    if (task == null) return;
+    if (task == null || task.status.isTerminal) return;
     if (task.status == UploadStatus.uploading) {
       _cancelRequested.add(taskId);
     } else {
@@ -143,11 +141,14 @@ class UploadEngine {
     unawaited(_processQueue());
   }
 
-  /// Re-queues a failed or cancelled upload. Does not re-read the file
-  /// from disk — the original [UploadTaskModel.localPath] is reused.
+  /// Re-queues a failed or cancelled upload using bytes retained in memory.
   Future<void> retry(String taskId) async {
     final task = _tasks[taskId];
-    if (task == null) return;
+    if (task == null ||
+        (task.status != UploadStatus.failed &&
+            task.status != UploadStatus.cancelled)) {
+      return;
+    }
     _update(
       taskId,
       (t) => t.copyWith(
@@ -162,6 +163,7 @@ class UploadEngine {
   void clearCompleted() {
     _order.removeWhere((id) => _tasks[id]?.status.isTerminal ?? true);
     _tasks.removeWhere((_, t) => t.status.isTerminal);
+    _pendingBytes.removeWhere((id, _) => !_tasks.containsKey(id));
     _emit();
   }
 
@@ -183,9 +185,13 @@ class UploadEngine {
     _update(task.taskId, (t) => t.copyWith(status: UploadStatus.uploading));
 
     try {
+      final bytes = _pendingBytes[task.taskId];
+      if (bytes == null) throw StateError('The selected file is no longer available. Select it again to retry.');
       final result = await _storage.uploadFile(
         path: task.storagePath,
-        file: File(task.localPath),
+        bytes: bytes,
+        fileName: task.fileName,
+        settings: _settings,
         onProgress: (progress) => _update(task.taskId, (t) => t.copyWith(progress: progress)),
       );
       if (result case Failure(message: final message)) throw Exception(message);
@@ -196,6 +202,7 @@ class UploadEngine {
         return;
       }
 
+      _pendingBytes.remove(task.taskId);
       _update(
         task.taskId,
         (t) => t.copyWith(

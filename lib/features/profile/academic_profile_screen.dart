@@ -140,7 +140,7 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
                 children: [
                   Text(
-                    'This powers personalized content across EduSphere — Learning Materials, '
+                    'This powers personalized content across Lenora — Learning Materials, '
                     'exams, and community are all scoped to what you pick here.',
                     style: AppTextStyles.bodySmall(bodyColor),
                   ),

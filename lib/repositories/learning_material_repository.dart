@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:typed_data';
 import '../core/constants/app_constants.dart';
 import '../core/constants/storage_paths.dart';
 import '../core/enums/audit_action_type.dart';
@@ -405,12 +405,13 @@ class LearningMaterialRepository extends BaseRepository<LearningMaterialModel> {
   /// reaches [UploadStatus.success].
   Future<Result<UploadTaskModel>> queueFileUpload({
     required LearningMaterialModel material,
-    required File file,
+    required Uint8List bytes,
+    required String fileName,
     required String uid,
   }) {
-    final fileName = file.uri.pathSegments.isNotEmpty ? file.uri.pathSegments.last : 'file';
     return UploadEngine.instance.enqueue(
-      file: file,
+      bytes: bytes,
+      fileName: fileName,
       storagePath: StoragePaths.learningMaterialFile(material.materialId, fileName),
       uid: uid,
     );
@@ -464,11 +465,15 @@ class LearningMaterialRepository extends BaseRepository<LearningMaterialModel> {
 
   /// Uploads/replaces [material]'s thumbnail immediately (small image,
   /// no need for the full queue/progress machinery).
-  Future<Result<String>> uploadThumbnail(LearningMaterialModel material, File file) async {
-    final fileName = file.uri.pathSegments.isNotEmpty ? file.uri.pathSegments.last : 'thumbnail.jpg';
+  Future<Result<String>> uploadThumbnail(
+    LearningMaterialModel material,
+    Uint8List bytes, {
+    required String fileName,
+  }) async {
     final uploadResult = await _storageService.uploadFile(
       path: StoragePaths.learningMaterialThumbnail(material.materialId, fileName),
-      file: file,
+      bytes: bytes,
+      fileName: fileName,
     );
     if (uploadResult case Success(data: final url)) {
       final updated = material.copyWith(thumbnailUrl: url, updatedAt: DateTime.now());
@@ -486,11 +491,15 @@ class LearningMaterialRepository extends BaseRepository<LearningMaterialModel> {
     return uploadResult;
   }
 
-  Future<Result<String>> uploadBanner(LearningMaterialModel material, File file) async {
-    final fileName = file.uri.pathSegments.isNotEmpty ? file.uri.pathSegments.last : 'banner.jpg';
+  Future<Result<String>> uploadBanner(
+    LearningMaterialModel material,
+    Uint8List bytes, {
+    required String fileName,
+  }) async {
     final uploadResult = await _storageService.uploadFile(
       path: StoragePaths.learningMaterialBanner(material.materialId, fileName),
-      file: file,
+      bytes: bytes,
+      fileName: fileName,
     );
     if (uploadResult case Success(data: final url)) {
       final updated = material.copyWith(bannerUrl: url, updatedAt: DateTime.now());

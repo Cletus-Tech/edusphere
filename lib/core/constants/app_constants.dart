@@ -23,7 +23,7 @@ class AppConstants {
   // ---------------------------------------------------------------------
   // Stage 1.2 — Backend Architecture & Database Design
   //
-  // Every collection EduSphere will ever need across every planned module
+  // Every collection Lenora will need across its planned modules
   // (Universities, Polytechnics, Colleges of Education, Secondary Schools,
   // JAMB/WAEC/NECO/Post-UTME, Professional Certifications, AI Tutor,
   // Community, Marketplace, Scholarships) is declared here up front so
@@ -78,7 +78,7 @@ class AppConstants {
   static const String reportsCollection = 'reports';
   static const String analyticsCollection = 'analytics';
 
-  // Remote configuration (EduSphere Control Center)
+  // Remote configuration (Lenora Control Center)
   static const String settingsCollection = 'settings';
   static const String bannersCollection = 'banners';
   static const String featureFlagsCollection = 'feature_flags';

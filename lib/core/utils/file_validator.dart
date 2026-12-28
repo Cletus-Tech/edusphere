@@ -1,18 +1,19 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:mime/mime.dart';
 import '../../models/app_settings_models.dart';
 import 'result.dart';
 
 /// Validates a file against the remotely-configured [UploadSettingsModel]
-/// before the Upload Engine ever queues it, and computes the content
+/// before an upload is queued, and computes the content
 /// hash used for duplicate detection. Kept as a stateless set of pure
-/// functions so it's trivially testable without a Firebase/Storage
+/// functions so it's trivially testable without a Supabase
 /// dependency.
 class FileValidator {
   FileValidator._();
 
-  static Result<void> validate(File file, int sizeBytes, UploadSettingsModel settings) {
+  static Result<void> validate(Uint8List bytes, String fileName, UploadSettingsModel settings) {
+    final sizeBytes = bytes.length;
     if (sizeBytes <= 0) {
       return const Result.failure('This file appears to be empty.');
     }
@@ -21,7 +22,7 @@ class FileValidator {
         'This file is too large. The limit is ${settings.maxFileSizeMb}MB.',
       );
     }
-    final extension = extensionOf(file.path);
+    final extension = extensionOf(fileName);
     if (extension == null || !settings.allowedExtensions.contains(extension)) {
       return Result.failure(
         '.${extension ?? 'unknown'} files aren\'t supported. '
@@ -37,12 +38,9 @@ class FileValidator {
     return path.substring(dot + 1).toLowerCase();
   }
 
-  static String? mimeTypeOf(String path) => lookupMimeType(path);
+  static String? mimeTypeOf(String fileName) => lookupMimeType(fileName);
 
   /// SHA-256 of the file's bytes — used to detect the user re-selecting
   /// a file they've already uploaded (or already have queued).
-  static Future<String> hashOf(File file) async {
-    final bytes = await file.readAsBytes();
-    return sha256.convert(bytes).toString();
-  }
+  static String hashOf(Uint8List bytes) => sha256.convert(bytes).toString();
 }

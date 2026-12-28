@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
 
-/// Single source of truth for every color used across EduSphere.
-/// Values are copied directly from the approved EduSphere design mockups.
+/// Single source of truth for Lenora's green and gold visual identity.
 /// Do not introduce new colors outside this file — extend it instead.
 class AppColors {
   AppColors._();
 
   // Brand
-  static const Color primaryBlue = Color(0xFF2563EB);
-  static const Color secondaryIndigo = Color(0xFF4F46E5);
-  static const Color accentGreen = Color(0xFF10B981);
-  static const Color highlightOrange = Color(0xFFF59E0B);
+  static const Color primaryGreen = Color(0xFF1E5B3C);
+  static const Color secondaryGreen = Color(0xFF347A52);
+  static const Color accentGold = Color(0xFFD4A72C);
+  static const Color highlightGold = Color(0xFFE6C45A);
+
+  // Kept as source-compatible aliases while existing screens migrate to
+  // the semantic green/gold token names.
+  static const Color primaryBlue = primaryGreen;
+  static const Color secondaryIndigo = secondaryGreen;
+  static const Color accentGreen = accentGold;
+  static const Color highlightOrange = highlightGold;
 
   // Surfaces
   static const Color backgroundLight = Color(0xFFF8FAFC);
@@ -32,20 +38,20 @@ class AppColors {
   static const LinearGradient splashGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [secondaryIndigo, primaryBlue],
+    colors: [primaryGreen, secondaryGreen],
   );
 
   static const LinearGradient darkSplashGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF0F172A), Color(0xFF1E1B4B), secondaryIndigo],
+    colors: [Color(0xFF0F172A), Color(0xFF173B2A), primaryGreen],
   );
 
   // Category chip accents, cycled through for cards/icons
   static const List<Color> categoryAccents = [
-    primaryBlue,
-    secondaryIndigo,
-    accentGreen,
-    highlightOrange,
+    primaryGreen,
+    secondaryGreen,
+    accentGold,
+    highlightGold,
   ];
 }

@@ -10,6 +10,7 @@ import '../../../theme/app_text_styles.dart';
 import '../exam_prep/exam_manager_screen.dart';
 import '../exam_prep/question_data_repair_screen.dart';
 import 'cbt_attempt_management_screen.dart';
+import 'cbt_live_tracker_screen.dart';
 import 'cbt_settings_screen.dart';
 
 /// Stage CBT-3 — "CBT Management" entry point inside the Admin
@@ -103,6 +104,17 @@ class CbtControlCenterScreen extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const CbtAttemptManagementScreen()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _SectionTile(
+            icon: Icons.monitor_heart_outlined,
+            accent: AppColors.success,
+            title: 'Live CBT Tracker',
+            description: 'Monitor active candidates, answered questions, current position, timer, and latest saved progress.',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const CbtLiveTrackerScreen()),
             ),
           ),
           const SizedBox(height: 12),

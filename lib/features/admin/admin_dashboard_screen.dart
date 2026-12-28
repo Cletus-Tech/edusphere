@@ -10,6 +10,7 @@ import 'notifications/admin_notifications_screen.dart';
 import 'creator_profile/creator_profile_management_screen.dart';
 import 'exam_prep/subject_manager_screen.dart';
 import 'learning_materials/admin_learning_materials_screen.dart';
+import 'education_news/education_news_sources_screen.dart';
 import 'moderation/moderation_screen.dart';
 import 'users/admin_users_screen.dart';
 
@@ -58,6 +59,17 @@ class AdminDashboardScreen extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const AdminLearningMaterialsScreen()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _AdminModuleTile(
+            icon: Icons.newspaper_rounded,
+            accent: AppColors.accentGreen,
+            title: 'Education News Sources',
+            description: 'Manage national news publishers, official authorities and university newsrooms, including audience and source health.',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const EducationNewsSourcesScreen()),
             ),
           ),
           const SizedBox(height: 12),

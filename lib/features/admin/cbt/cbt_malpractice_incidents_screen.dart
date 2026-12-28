@@ -56,11 +56,18 @@ class _IncidentCard extends StatelessWidget {
 
   Future<void> _setStatus(BuildContext context, String status) async {
     try {
-      await client.from('lenora_cbt_malpractice_incidents').update({
-        'status': status,
-        'reviewed_at': DateTime.now().toUtc().toIso8601String(),
-        'reviewed_by': client.auth.currentUser?.id,
-      }).eq('id', incident['id'] as String);
+      final response = await client.functions.invoke(
+        'gigatic-cbt-proctoring',
+        body: {
+          'action': 'admin_review',
+          'session_id': incident['session_id'],
+          'incident_id': incident['id'],
+          'status': status,
+        },
+      );
+      if (response.status < 200 || response.status >= 300) {
+        throw Exception('The administrator review could not be saved.');
+      }
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Incident review updated.')),

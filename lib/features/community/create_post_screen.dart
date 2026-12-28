@@ -171,7 +171,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     };
     if (audienceSegment == 'all') {
       if (mounted) {
-        setState(() => _isSubmitting = false);
+        setState(() => _posting = false);
         AppSnackbar.error(context, 'Choose Pre-varsity or University in your Academic Profile before posting.');
       }
       return;

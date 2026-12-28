@@ -82,7 +82,10 @@ class MessagingService {
       if (kDebugMode) debugPrint('Could not inspect the initial push message: $error');
     }
     final uid = Supabase.instance.client.auth.currentUser?.id;
-    if (uid != null) await _registerIfAlreadyAllowed(uid);
+    if (uid != null) {
+      _lastAuthUid = uid;
+      await _registerIfAlreadyAllowed(uid);
+    }
   }
 
   Future<bool> hasPushPermission() async {
@@ -173,6 +176,7 @@ class MessagingService {
       'last_seen_at': now,
     }, onConflict: 'token');
     _registeredUid = uid;
+    _lastAuthUid = uid;
     _lastToken = token;
   }
 

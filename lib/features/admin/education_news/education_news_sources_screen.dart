@@ -187,7 +187,7 @@ class _SourceCard extends StatelessWidget {
               Text((source['source_url'] ?? '').toString(), style: TextStyle(fontSize: 11, color: muted),
                   maxLines: 2, overflow: TextOverflow.ellipsis),
             ])),
-            Switch(value: enabled, onChanged: onChanged),
+            Switch(value: enabled, onChanged: type == 'publisher' ? null : onChanged),
           ]),
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
@@ -197,6 +197,10 @@ class _SourceCard extends StatelessWidget {
             Chip(label: Text('Status: $status'), visualDensity: VisualDensity.compact),
           ]),
           if (lastChecked != null) Text('Last checked: $lastChecked', style: TextStyle(fontSize: 11, color: muted)),
+          if (type == 'publisher' && !enabled) ...[
+            const SizedBox(height: 5),
+            const Text('Paused until short-digest publishing safeguards are ready.', style: TextStyle(fontSize: 11, color: Colors.orange)),
+          ],
           if (notes.isNotEmpty) ...[
             const SizedBox(height: 5),
             Text(notes, style: TextStyle(fontSize: 12, color: muted)),

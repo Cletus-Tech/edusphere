@@ -18,6 +18,8 @@ Deno.serve(async (request: Request) => {
   try {
     const authorization = request.headers.get("Authorization") ?? "";
     if (!authorization.startsWith("Bearer ")) return json({ error: "Sign in is required." }, 401);
+    const accessToken = authorization.slice("Bearer ".length).trim();
+    if (!accessToken) return json({ error: "Sign in is required." }, 401);
     const url = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -27,7 +29,7 @@ Deno.serve(async (request: Request) => {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: authData, error: authError } = await userClient.auth.getUser();
+    const { data: authData, error: authError } = await userClient.auth.getUser(accessToken);
     if (authError || !authData.user) return json({ error: "Your sign-in session is invalid." }, 401);
     const userId = authData.user.id;
     const adminClient = createClient(url, serviceKey, {
@@ -55,6 +57,52 @@ Deno.serve(async (request: Request) => {
 
     if (action === "report_face_absence") {
       if (!isCandidate) return json({ error: "Only the candidate can report this camera event." }, 403);
+
+      // Idempotency: if the server closed the exam but the response was lost,
+      // a retry returns the original incident instead of trapping the candidate
+      // behind a 409 or creating duplicate alerts.
+      const { data: existingIncident, error: existingIncidentError } = await adminClient
+        .from("lenora_cbt_malpractice_incidents")
+        .select("id, status")
+        .eq("session_id", sessionId)
+        .eq("candidate_id", userId)
+        .eq("event_type", "face_missing")
+        .order("detected_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (existingIncidentError) {
+        console.error("Could not check for an existing malpractice incident", existingIncidentError);
+        return json({ error: "Could not verify the existing incident. Please retry." }, 500);
+      }
+      if (existingIncident) {
+        if (session.status === "inProgress") {
+          const retryNow = new Date().toISOString();
+          const retrySession = {
+            ...session,
+            status: "submitted",
+            malpracticeFlagged: true,
+            proctoringStatus: "face_missing",
+            malpracticeIncidentId: existingIncident.id,
+            lastSavedAt: retryNow,
+          };
+          const { error: retryCloseError } = await adminClient.from("lenora_documents")
+            .update({ data: retrySession, updated_at: retryNow })
+            .eq("collection_name", "exam_sessions")
+            .eq("document_id", sessionId)
+            .eq("owner_id", userId);
+          if (retryCloseError) {
+            console.error("Could not complete the retry exam closure", retryCloseError);
+            return json({ error: "The incident exists, but the exam could not be closed. Please retry." }, 500);
+          }
+        }
+        return json({
+          incident_id: existingIncident.id,
+          status: "submitted",
+          classification: "suspected_malpractice",
+          duplicate: true,
+        });
+      }
+
       if (session.status !== "inProgress") return json({ error: "This exam session is no longer active." }, 409);
 
       const { data: settings } = await adminClient.from("lenora_app_settings").select("value").eq("key", "cbt").maybeSingle();
@@ -110,7 +158,7 @@ Deno.serve(async (request: Request) => {
       }
       const { data: incident, error } = await adminClient.from("lenora_cbt_malpractice_incidents")
         .select("id, candidate_id, status").eq("id", incidentId).maybeSingle();
-      if (error || !incident || incident.candidate_id !== userId || incident.status !== "pending_review") {
+      if (error || !incident || incident.candidate_id !== userId || !(["pending_review", "under_review"].includes(incident.status))) {
         return json({ error: "This incident form is unavailable." }, 404);
       }
       const { error: updateError } = await adminClient.from("lenora_cbt_malpractice_incidents")

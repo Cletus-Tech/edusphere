@@ -22,12 +22,14 @@ class GigaticCandidateCamera extends StatefulWidget {
   final String sessionId;
   final ValueChanged<bool>? onRequiredChanged;
   final ValueChanged<bool>? onReadyChanged;
+  final ValueChanged<bool>? onViolationLockedChanged;
 
   const GigaticCandidateCamera({
     super.key,
     required this.sessionId,
     this.onRequiredChanged,
     this.onReadyChanged,
+    this.onViolationLockedChanged,
   });
 
   @override
@@ -314,6 +316,9 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
     });
     _monitorTimer?.cancel();
     _notifyReady(false);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onViolationLockedChanged?.call(true);
+    });
 
     try {
       final incidentId = await _proctoring.reportFaceAbsence(

@@ -144,8 +144,6 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final textColor = Theme.of(context).textTheme.headlineLarge?.color ??
         AppColors.textPrimary;
-    final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ??
-        AppColors.textSecondary;
     final user = AuthService().currentUser;
     final firstName = (user?.displayName?.split(' ').first.isNotEmpty ?? false)
         ? user!.displayName!.split(' ').first

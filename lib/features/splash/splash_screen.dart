@@ -31,7 +31,7 @@ class _SplashScreenState extends State<SplashScreen>
     _fadeIn = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
     _controller.forward();
 
-    Future.delayed(AppConstants.splashDuration, () {
+    Future.delayed(AppConstants.splashDuration, () async {
       if (!mounted) return;
       // Restore the user's journey instead of replaying onboarding on every launch.
       final preferences = await SharedPreferences.getInstance();

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/storage_paths.dart';
 import '../../../core/enums/user_role.dart';
 import '../../../core/utils/result.dart';
-import '../../../core/utils/logo_background_remover.dart';
 import '../../../models/app_settings_models.dart';
 import '../../../models/user_model.dart';
 import '../../../repositories/settings_repository.dart';
@@ -151,20 +150,56 @@ class _BrandingTabState extends State<_BrandingTab> {
     });
   }
 
+  Future<void> _resetBranding() async {
+    final confirmed = await AppDialog.confirm(
+      context,
+      title: 'Restore original Lenora branding?',
+      message: 'This restores the built-in Lenora logo, original app name and tagline, and clears the dynamic identity display. Your uploaded image files are not deleted.',
+      confirmLabel: 'Restore original',
+    );
+    if (confirmed != true) return;
+    setState(() => _saving = true);
+    try {
+      await BrandingService.instance.update(const BrandingSettingsModel());
+      if (!mounted) return;
+      setState(() {
+        _title.text = 'Lenora';
+        _tagline.text = 'Learn. Grow. Achieve.';
+        _displayTitle.clear();
+        _displaySubtitle.clear();
+        _displayEnabled = false;
+        _logoBytes = null;
+        _logoName = null;
+        _logoUrl = null;
+        _displayImageBytes = null;
+        _displayImageName = null;
+        _displayImageUrl = null;
+        _displayBackground = '#102747';
+        _displayTextColor = '#FFFFFF';
+        _displayAnimation = 'fade';
+        _saving = false;
+      });
+      AppSnackbar.success(context, 'Original Lenora branding restored.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      AppSnackbar.error(context, 'Could not restore branding: $e');
+    }
+  }
+
   Future<void> _save(BrandingSettingsModel current) async {
     setState(() => _saving = true);
     var logoUrl = _logoUrl ?? current.logoUrl;
     var displayImageUrl = _displayImageUrl ?? current.brandDisplayImageUrl;
     final stamp = DateTime.now().millisecondsSinceEpoch;
     if (_logoBytes != null) {
-      // Edge-connected flat backgrounds are made transparent. Interior
-      // white logo details are preserved; complex/photo backgrounds need
-      // a dedicated AI background-removal service.
-      final transparentPng = LogoBackgroundRemover.removeFlatBackground(_logoBytes!);
+      // Logos are prepared as transparent PNGs before upload. The app keeps
+      // the supplied bytes unchanged so it never damages lettering or details.
+      final safeName = (_logoName ?? 'lenora_logo.png').replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
       final result = await StorageService().uploadFile(
-        path: 'banners/branding/${stamp}_logo.png',
-        bytes: transparentPng,
-        fileName: 'lenora_logo.png',
+        path: 'banners/branding/${stamp}_$safeName',
+        bytes: _logoBytes!,
+        fileName: safeName,
       );
       if (result case Success(data: final url)) {
         logoUrl = url;
@@ -326,6 +361,12 @@ class _BrandingTabState extends State<_BrandingTab> {
                   onChanged: (value) => setState(() => _displayAnimation = value ?? 'fade'),
                 ),
                 const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: _saving ? null : _resetBranding,
+                  icon: const Icon(Icons.restart_alt_rounded),
+                  label: const Text('Restore original Lenora logo & branding'),
+                ),
+                const SizedBox(height: 8),
                 PrimaryButton(
                   label: 'Save branding and display',
                   isLoading: _saving,

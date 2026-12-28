@@ -80,22 +80,27 @@ language sql
 stable
 security definer
 set search_path = public
-as $$
-  select exists (
-    select 1
-    from public.profiles p
-    where p.id = auth.uid()
-      and (
-        p.role in ('super_admin', 'admin', 'moderator')
-        or coalesce(p.roles, '{}'::text[]) && array[
-          'super_admin',
-          'admin',
-          'moderator',
-          'institution_admin'
-        ]::text[]
-      )
-  );
-$$;
+as $
+  select auth.uid() is not null
+    and exists (
+      select 1
+      from public.profiles p
+      where p.id = auth.uid()
+        and (
+          p.role in ('super_admin', 'admin', 'moderator')
+          or coalesce(p.roles, '{}'::text[]) && array[
+            'super_admin',
+            'admin',
+            'moderator',
+            'institution_admin'
+          ]::text[]
+        )
+    );
+$;
+
+-- This helper is used only by authenticated RLS policies.
+revoke all on function public.is_lenora_admin() from public;
+grant execute on function public.is_lenora_admin() to authenticated;
 
 alter table public.lenora_notes enable row level security;
 alter table public.lenora_downloads enable row level security;
@@ -147,3 +152,52 @@ for update
 to authenticated
 using (public.is_lenora_admin())
 with check (public.is_lenora_admin());
+
+
+-- Explicit Data API privileges; RLS remains the row-level authorization layer.
+grant select, insert, update, delete on public.lenora_notes to authenticated;
+grant select, insert, update on public.lenora_downloads to authenticated;
+grant select, insert, update, delete on public.lenora_certificates to authenticated;
+grant select, insert, update on public.lenora_support_requests to authenticated;
+
+-- Personal feature screens use Supabase Postgres Changes streams.
+-- Add these tables without replacing the existing publication or its members.
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'lenora_notes'
+  ) then
+    alter publication supabase_realtime add table public.lenora_notes;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'lenora_downloads'
+  ) then
+    alter publication supabase_realtime add table public.lenora_downloads;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'lenora_certificates'
+  ) then
+    alter publication supabase_realtime add table public.lenora_certificates;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'lenora_support_requests'
+  ) then
+    alter publication supabase_realtime add table public.lenora_support_requests;
+  end if;
+end;
+$$;

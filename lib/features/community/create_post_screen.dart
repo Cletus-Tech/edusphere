@@ -177,8 +177,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       _uploadProgress = null;
     });
 
-    if (result.isFailure) {
-      AppSnackbar.error(context, 'Could not publish your post: ${result is Failure ? result.message : 'Please try again.'}');
+    if (result case Failure(message: final message)) {
+      AppSnackbar.error(context, 'Could not publish your post: $message');
       return;
     }
 

@@ -87,6 +87,6 @@ flutter {
 dependencies {
     // Version-aligns all `com.google.firebase:firebase-*` artifacts pulled in
     // transitively by the FlutterFire plugins declared in pubspec.yaml.
-    implementation(platform("com.google.firebase:firebase-bom:33.1.2"))
+    implementation(platform("com.google.firebase:firebase-bom:34.12.0"))
     implementation("androidx.multidex:multidex:2.0.1")
 }

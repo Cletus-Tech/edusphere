@@ -179,12 +179,13 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                                 );
                                 return;
                               }
-                            } else {
-                              await MessagingService.instance.disablePushNotifications();
                             }
                             if (!mounted) return;
                             setState(() => _pushNotifications = value);
                             await _saveNotificationSettings();
+                            if (!value) {
+                              await MessagingService.instance.disablePushNotifications();
+                            }
                           },
                         ),
                         SwitchListTile(

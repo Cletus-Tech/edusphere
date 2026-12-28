@@ -4,6 +4,7 @@ import '../community/community_screen.dart';
 import '../learn/learn_screen.dart';
 import '../profile/profile_screen.dart';
 import 'home_screen.dart';
+import '../../shared/widgets/lenora_brand_header.dart';
 
 /// Bottom-nav shell. This is the only place the five main tabs are
 /// wired together — feature screens themselves know nothing about
@@ -39,7 +40,12 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _pages),
+      body: Column(
+        children: [
+          const SafeArea(bottom: false, child: LenoraBrandHeader()),
+          Expanded(child: IndexedStack(index: _currentIndex, children: _pages)),
+        ],
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),

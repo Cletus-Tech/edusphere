@@ -54,9 +54,15 @@ class MessagingService {
 
     FirebaseMessaging.onMessageOpenedApp.listen(_openMessageTarget);
 
-    _tokenSubscription = _messaging.onTokenRefresh.listen((token) async {
+    _tokenSubscription = _messaging.onTokenRefresh.listen((_) async {
       final uid = Supabase.instance.client.auth.currentUser?.id;
-      if (uid != null) await _saveToken(uid, token);
+      if (uid != null) {
+        try {
+          await _registerIfAlreadyAllowed(uid);
+        } catch (error) {
+          if (kDebugMode) debugPrint('Could not refresh Lenora push registration: $error');
+        }
+      }
     });
 
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) async {

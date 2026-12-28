@@ -49,7 +49,19 @@ class DashboardConfigService {
     _bannersSub = null;
   }
 
-  Stream<DashboardConfigModel> watch() => _controller.stream;
+  /// Replay the latest configuration to late subscribers. The app starts
+  /// remote-config services immediately after runApp(), so a broadcast-only
+  /// stream can emit its first Supabase snapshot before HomeScreen subscribes.
+  /// Replaying here guarantees the billboard renders the already-loaded rows.
+  Stream<DashboardConfigModel> watch() => Stream<DashboardConfigModel>.multi((controller) {
+        controller.add(_config);
+        final subscription = _controller.stream.listen(
+          controller.add,
+          onError: controller.addError,
+          onDone: controller.close,
+        );
+        controller.onCancel = () { subscription.cancel(); };
+      });
 
   /// Cards to actually render: hidden-module cards removed, feature-gated
   /// cards checked against [FeatureFlagService], pinned cards first, then

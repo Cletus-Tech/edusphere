@@ -35,8 +35,19 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Restore missing Gradle wrapper files
-        working-directory: android
-        run: gradle wrapper --gradle-version 8.10.2 --distribution-type all
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          wrapper_dir="$(mktemp -d)"
+          trap 'rm -rf "$wrapper_dir"' EXIT
+          printf "plugins { id 'base' }\\n" > "$wrapper_dir/build.gradle"
+          gradle -p "$wrapper_dir" wrapper --gradle-version 8.10.2 --distribution-type all --no-daemon
+          mkdir -p android/gradle/wrapper
+          cp "$wrapper_dir/gradlew" android/gradlew
+          cp "$wrapper_dir/gradlew.bat" android/gradlew.bat
+          cp "$wrapper_dir/gradle/wrapper/"* android/gradle/wrapper/
+          chmod +x android/gradlew
 
       - name: Analyze Dart code
         run: flutter analyze --no-fatal-infos --no-fatal-warnings

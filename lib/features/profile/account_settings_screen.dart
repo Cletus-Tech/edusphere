@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/utils/result.dart';
 import '../../repositories/user_repository.dart';
 import '../../services/firebase/auth_service.dart';
+import '../../services/firebase/messaging_service.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/state_views.dart';
 
@@ -163,6 +164,22 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                           value: _pushNotifications,
                           title: const Text('Push notifications'),
                           onChanged: (value) async {
+                            if (value) {
+                              final enabled = await MessagingService.instance
+                                  .enablePushNotifications();
+                              if (!mounted) return;
+                              if (!enabled) {
+                                setState(() => _pushNotifications = false);
+                                AppSnackbar.error(
+                                  context,
+                                  'Allow notifications on this device to enable push alerts.',
+                                );
+                                return;
+                              }
+                            } else {
+                              await MessagingService.instance.disablePushNotifications();
+                            }
+                            if (!mounted) return;
                             setState(() => _pushNotifications = value);
                             await _saveNotificationSettings();
                           },

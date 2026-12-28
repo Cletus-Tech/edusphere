@@ -3,6 +3,20 @@ import '../models/academic_news_model.dart';
 
 /// Reads published updates for the signed-in student's education stage and
 /// institution. Institution-only announcements stay inside that institution.
+bool _isMySchoolPromotion(AcademicNewsModel item) {
+  final source = (item.sourceName ?? '').toLowerCase();
+  if (!source.contains('myschool')) return false;
+  final text = (item.title + ' ' + item.summary).toLowerCase();
+  final namesMySchool = RegExp(r'\bmyschool(?:\.ng)?\b|\bmy school(?:\.ng)?\b').hasMatch(text);
+  final promotionalLanguage = RegExp(
+    r'\b(download|install|join|sign\s?up|subscribe|register\s+(on|with|for)|visit\s+(our|the)|try\s+(our|the)|launch(es|ed)?|introducing|new\s+(app|platform|website)|our\s+(app|platform|website|services)|platform\s+offers|app\s+offers|use\s+myschool)\b',
+  ).hasMatch(text);
+  final titleIsBrandPromotion = RegExp(
+    r'^\s*myschool(?:\.ng)?\s+(app|website|platform|service|services|now|introduces|launches|announces)\b',
+  ).hasMatch(item.title.toLowerCase());
+  return (namesMySchool && promotionalLanguage) || titleIsBrandPromotion;
+}
+
 class AcademicNewsRepository {
   final SupabaseClient _client = Supabase.instance.client;
 
@@ -37,7 +51,7 @@ class AcademicNewsRepository {
                   item.institutionId == null ||
                   (institutionId != null &&
                       item.institutionId == institutionId);
-              return audienceMatches && institutionMatches;
+              return audienceMatches && institutionMatches && !_isMySchoolPromotion(item);
             })
             .toList()
           ..sort((a, b) {

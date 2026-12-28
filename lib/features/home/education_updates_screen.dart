@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../models/academic_news_model.dart';
 import '../../repositories/academic_news_repository.dart';
 import '../../theme/app_colors.dart';
@@ -111,8 +112,23 @@ class EducationNewsDetailScreen extends StatelessWidget {
           const SizedBox(height: 16), SelectableText(item.body, style: AppTextStyles.bodyMedium(bodyColor)),
         ],
         if ((item.sourceUrl ?? '').isNotEmpty) ...[
-          const SizedBox(height: 24), Text('Original source', style: AppTextStyles.titleMedium(textColor)),
-          const SizedBox(height: 6), SelectableText(item.sourceUrl!, style: AppTextStyles.bodySmall(bodyColor)),
+          const SizedBox(height: 24),
+          Text('Original source', style: AppTextStyles.titleMedium(textColor)),
+          const SizedBox(height: 6),
+          TextButton.icon(
+            onPressed: () async {
+              final uri = Uri.tryParse(item.sourceUrl!);
+              if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('The original source link could not be opened.')),
+                  );
+                }
+              }
+            },
+            icon: const Icon(Icons.open_in_new_rounded),
+            label: Text(item.sourceName ?? 'Read original announcement'),
+          ),
         ],
         const SizedBox(height: 18), Text('Lenora links each update to its original publisher.', style: AppTextStyles.bodySmall(bodyColor)),
       ],

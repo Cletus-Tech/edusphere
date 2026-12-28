@@ -127,69 +127,13 @@ class LenoraBrandHeader extends StatelessWidget {
               ),
               if (branding.brandDisplayEnabled) ...[
                 const SizedBox(height: 9),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 550),
-                  switchInCurve: Curves.easeOutCubic,
-                  transitionBuilder: (child, animation) {
-                    switch (branding.brandDisplayAnimation) {
-                      case 'slide':
-                        return SlideTransition(
-                          position: Tween<Offset>(begin: const Offset(0, .18), end: Offset.zero)
-                              .animate(animation),
-                          child: FadeTransition(opacity: animation, child: child),
-                        );
-                      case 'zoom':
-                        return ScaleTransition(
-                          scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
-                          child: FadeTransition(opacity: animation, child: child),
-                        );
-                      default:
-                        return FadeTransition(opacity: animation, child: child);
-                    }
-                  },
-                  child: Container(
-                    key: ValueKey([
-                      branding.brandDisplayTitle,
-                      branding.brandDisplaySubtitle,
-                      branding.brandDisplayImageUrl,
-                      branding.brandDisplayBackgroundHex,
-                    ].join('|')),
-                    constraints: const BoxConstraints(minHeight: 64),
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: displayColor,
-                      borderRadius: BorderRadius.circular(14),
-                      image: branding.brandDisplayImageUrl == null ||
-                              branding.brandDisplayImageUrl!.isEmpty
-                          ? null
-                          : DecorationImage(
-                              image: NetworkImage(branding.brandDisplayImageUrl!),
-                              fit: BoxFit.cover,
-                              colorFilter: ColorFilter.mode(
-                                Colors.black.withOpacity(.38), BlendMode.darken),
-                            ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (branding.brandDisplayTitle.isNotEmpty)
-                          Text(branding.brandDisplayTitle,
-                            maxLines: 2, overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: textColor, fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                              shadows: const [Shadow(color: Colors.black54, blurRadius: 6)])),
-                        if (branding.brandDisplaySubtitle.isNotEmpty) ...[
-                          const SizedBox(height: 3),
-                          Text(branding.brandDisplaySubtitle,
-                            maxLines: 2, overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: textColor.withOpacity(.94), fontSize: 12,
-                              shadows: const [Shadow(color: Colors.black54, blurRadius: 5)])),
-                        ],
-                      ],
-                    ),
-                  ),
+                _BrandDisplayPanel(
+                  title: branding.brandDisplayTitle,
+                  subtitle: branding.brandDisplaySubtitle,
+                  imageUrl: branding.brandDisplayImageUrl,
+                  background: displayColor,
+                  textColor: textColor,
+                  animation: branding.brandDisplayAnimation,
                 ),
               ],
             ],
@@ -231,6 +175,119 @@ class _HeaderAccountActions extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+
+class _BrandDisplayPanel extends StatefulWidget {
+  final String title;
+  final String subtitle;
+  final String? imageUrl;
+  final Color background;
+  final Color textColor;
+  final String animation;
+
+  const _BrandDisplayPanel({
+    required this.title,
+    required this.subtitle,
+    required this.imageUrl,
+    required this.background,
+    required this.textColor,
+    required this.animation,
+  });
+
+  @override
+  State<_BrandDisplayPanel> createState() => _BrandDisplayPanelState();
+}
+
+class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion;
+
+  @override
+  void initState() {
+    super.initState();
+    _motion = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasImage = (widget.imageUrl ?? '').isNotEmpty;
+    return Container(
+      constraints: const BoxConstraints(minHeight: 64),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: widget.background,
+        borderRadius: BorderRadius.circular(14),
+        image: hasImage ? DecorationImage(
+          image: NetworkImage(widget.imageUrl!),
+          fit: BoxFit.cover,
+          colorFilter: ColorFilter.mode(Colors.black.withOpacity(.38), BlendMode.darken),
+        ) : null,
+      ),
+      child: AnimatedBuilder(
+        animation: _motion,
+        builder: (context, child) {
+          final t = _motion.value;
+          final offset = switch (widget.animation) {
+            'marquee' => Offset(-.42 + .84 * t, 0),
+            'bounce' => Offset(0, -.10 * (1 - (2 * t - 1).abs())),
+            'slide' => Offset(-.12 + .24 * t, 0),
+            _ => Offset.zero,
+          };
+          final scale = widget.animation == 'pulse' ? 1 + (.035 * t) : 1.0;
+          final opacity = widget.animation == 'fade' ? .68 + (.32 * t) : 1.0;
+          final angle = widget.animation == 'sway' ? -.018 + (.036 * t) : 0.0;
+          return ClipRect(
+            child: Center(
+              child: Transform.translate(
+                offset: Offset(offset.dx * 120, offset.dy * 45),
+                child: Transform.rotate(
+                  angle: angle,
+                  child: Transform.scale(
+                    scale: scale,
+                    child: Opacity(
+                      opacity: opacity,
+                      child: child,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            if (widget.title.isNotEmpty)
+              Text(widget.title,
+                maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: widget.textColor, fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  shadows: const [Shadow(color: Colors.black54, blurRadius: 6)])),
+            if (widget.subtitle.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(widget.subtitle, maxLines: 1, softWrap: false,
+                overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                style: TextStyle(color: widget.textColor.withOpacity(.94), fontSize: 12,
+                  shadows: const [Shadow(color: Colors.black54, blurRadius: 5)])),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

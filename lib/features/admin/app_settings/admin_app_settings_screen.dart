@@ -362,6 +362,15 @@ class _BannerTile extends StatelessWidget {
           Expanded(
             child: Text(banner.title ?? '(untitled)', style: AppTextStyles.titleMedium(textColor)),
           ),
+          IconButton(
+            tooltip: 'Edit slide',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: () => showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => _BannerEditorSheet(banner: banner),
+            ),
+          ),
           Switch(
             value: banner.isActive,
             onChanged: (value) => BannerRepository().saveBanner(
@@ -398,7 +407,8 @@ class _BannerTile extends StatelessWidget {
 }
 
 class _BannerEditorSheet extends StatefulWidget {
-  const _BannerEditorSheet();
+  final BannerModel? banner;
+  const _BannerEditorSheet({this.banner});
 
   @override
   State<_BannerEditorSheet> createState() => _BannerEditorSheetState();
@@ -420,12 +430,39 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
   double _overlayOpacity = 0.42;
   int _durationSeconds = 6;
   bool _saving = false;
+  DateTime? _startsAt;
+  DateTime? _endsAt;
+  bool _isActive = true;
+  late final TextEditingController _orderController;
+
+  @override
+  void initState() {
+    super.initState();
+    final banner = widget.banner;
+    _orderController = TextEditingController(text: '${banner?.order ?? 0}');
+    if (banner != null) {
+      _titleController.text = banner.title ?? '';
+      _subtitleController.text = banner.subtitle ?? '';
+      _deepLinkController.text = banner.deepLink ?? '';
+      _mediaType = banner.mediaType;
+      _textAnimation = banner.textAnimation;
+      _transitionStyle = banner.transitionStyle;
+      _colorPreset = banner.colorPreset;
+      _textColor = banner.textColor;
+      _overlayOpacity = banner.overlayOpacity;
+      _durationSeconds = banner.durationSeconds;
+      _startsAt = banner.startsAt;
+      _endsAt = banner.endsAt;
+      _isActive = banner.isActive;
+    }
+  }
 
   @override
   void dispose() {
     _titleController.dispose();
     _subtitleController.dispose();
     _deepLinkController.dispose();
+    _orderController.dispose();
     super.dispose();
   }
 
@@ -484,9 +521,9 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
       return;
     }
     setState(() => _saving = true);
-    final bannerId = BannerRepository().newId();
-    var imageUrl = '';
-    String? mediaUrl;
+    final bannerId = widget.banner?.bannerId ?? BannerRepository().newId();
+    var imageUrl = widget.banner?.imageUrl ?? '';
+    String? mediaUrl = widget.banner?.mediaUrl;
     if (_imageBytes != null && _imageFileName != null) {
       final uploaded = await _upload(_imageBytes!, _imageFileName!, bannerId);
       if (uploaded == null) {
@@ -517,7 +554,11 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
         textColor: _textColor,
         overlayOpacity: _overlayOpacity,
         durationSeconds: _durationSeconds,
-      ));
+        order: int.tryParse(_orderController.text.trim()) ?? 0,
+        isActive: _isActive,
+        startsAt: _startsAt,
+        endsAt: _endsAt,
+      ), previous: widget.banner);
     } catch (e) {
       if (mounted) AppSnackbar.error(context, 'Could not save billboard slide: $e');
       if (mounted) setState(() => _saving = false);
@@ -525,6 +566,33 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
     }
     if (!mounted) return;
     Navigator.of(context).pop();
+  }
+
+  Future<void> _pickSchedule({required bool isStart}) async {
+    final current = isStart ? _startsAt : _endsAt;
+    final now = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: current ?? now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 10),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(current ?? now),
+    );
+    if (time == null || !mounted) return;
+    final selected = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    if (!isStart && _startsAt != null && selected.isBefore(_startsAt!)) {
+      AppSnackbar.error(context, 'End time must be after the start time.');
+      return;
+    }
+    if (isStart && _endsAt != null && selected.isAfter(_endsAt!)) {
+      AppSnackbar.error(context, 'Start time must be before the end time.');
+      return;
+    }
+    setState(() { if (isStart) { _startsAt = selected; } else { _endsAt = selected; } });
   }
 
   Widget _choice(String label, String value, List<DropdownMenuItem<String>> items,
@@ -549,7 +617,7 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('New Billboard Slide', style: AppTextStyles.headlineLarge(
+            Text(widget.banner == null ? 'New Billboard Slide' : 'Edit Billboard Slide', style: AppTextStyles.headlineLarge(
                 Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary)),
             const SizedBox(height: 8),
             Text('Build an image, video, or animated text promotion for the home dashboard.'),
@@ -622,8 +690,40 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
             Text('Slide duration: $_durationSeconds seconds'),
             Slider(value: _durationSeconds.toDouble(), min: 3, max: 30, divisions: 27,
                 onChanged: (v) => setState(() => _durationSeconds = v.round())),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _orderController,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Display order', helperText: 'Lower numbers appear first.'),
+            ),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Publish this slide'),
+              value: _isActive,
+              onChanged: (value) => setState(() => _isActive = value),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Start displaying'),
+              subtitle: Text(_startsAt == null ? 'Immediately' : _startsAt!.toLocal().toString()),
+              trailing: const Icon(Icons.schedule),
+              onTap: () => _pickSchedule(isStart: true),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Stop displaying'),
+              subtitle: Text(_endsAt == null ? 'No end date' : _endsAt!.toLocal().toString()),
+              trailing: const Icon(Icons.event_busy_outlined),
+              onTap: () => _pickSchedule(isStart: false),
+            ),
+            if (_startsAt != null || _endsAt != null)
+              TextButton(
+                onPressed: () => setState(() { _startsAt = null; _endsAt = null; }),
+                child: const Text('Clear schedule'),
+              ),
             const SizedBox(height: 16),
-            PrimaryButton(label: 'Publish billboard slide', isLoading: _saving, onPressed: _save),
+            PrimaryButton(label: widget.banner == null ? 'Publish billboard slide' : 'Save changes', isLoading: _saving, onPressed: _save),
           ],
         ),
       ),

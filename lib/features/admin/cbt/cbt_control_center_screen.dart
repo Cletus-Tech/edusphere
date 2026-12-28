@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../core/enums/content_type.dart';
+import '../../../models/app_settings_models.dart';
 import '../../../models/exam_model.dart';
 import '../../../models/exam_session_model.dart';
 import '../../../repositories/learning_repository.dart';
+import '../../../repositories/settings_repository.dart';
 import '../../../shared/widgets/custom_card.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
@@ -107,15 +109,27 @@ class CbtControlCenterScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          _SectionTile(
-            icon: Icons.monitor_heart_outlined,
-            accent: AppColors.success,
-            title: 'Live CBT Tracker',
-            description: 'Monitor active candidates, answered questions, current position, timer, and latest saved progress.',
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const CbtLiveTrackerScreen()),
-            ),
+          StreamBuilder<CbtSettingsModel>(
+            stream: AppSettingsRepository().watchCbtSettings(),
+            builder: (context, snapshot) {
+              final enabled = snapshot.data?.gigaticCbtEnabled ?? false;
+              return _SectionTile(
+                icon: Icons.monitor_heart_outlined,
+                accent: enabled ? AppColors.success : AppColors.textSecondary,
+                title: 'Live CBT Tracker',
+                description: enabled
+                    ? 'Monitor active candidates, answered questions, current position, timer, and latest saved progress.'
+                    : 'Gigatic CBT is off. Enable it in CBT Settings before opening live monitoring.',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => enabled
+                        ? const CbtLiveTrackerScreen()
+                        : const CbtSettingsScreen(),
+                  ),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 12),
           _SectionTile(

@@ -23,7 +23,8 @@ import '../../theme/app_text_styles.dart';
 /// it locally (and, on save, in Firestore too) so a student can never
 /// end up with a Department that doesn't belong to their Institution.
 class AcademicProfileScreen extends StatefulWidget {
-  const AcademicProfileScreen({super.key});
+  final bool initialSetup;
+  const AcademicProfileScreen({super.key, this.initialSetup = false});
 
   @override
   State<AcademicProfileScreen> createState() => _AcademicProfileScreenState();
@@ -135,8 +136,12 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
     setState(() => _saving = false);
     switch (result) {
       case Success():
-        AppSnackbar.success(context, 'Academic profile updated.');
-        Navigator.pop(context);
+        AppSnackbar.success(context, widget.initialSetup ? 'Your learning pathway is ready.' : 'Academic profile updated.');
+        if (widget.initialSetup) {
+          Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
+        } else {
+          Navigator.pop(context);
+        }
       case Failure(message: final m):
         AppSnackbar.error(context, m);
     }
@@ -177,7 +182,7 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
                     onChanged: (value) => setState(() {
                       _educationStage = value;
                       if (value == 'prevarsity') {
-                        _examTrack ??= 'JAMB';
+                        _examTrack = null;
                         _institutionType = null;
                         _institutionId = null;
                         _facultyId = null;
@@ -209,7 +214,7 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
                       onChanged: (value) => setState(() => _examTrack = value),
                     ),
                   ],
-                  if (_educationStage == 'university' || _educationStage == null) ...[
+                  if (_educationStage == 'university') ...[
                     const SizedBox(height: 20),
                     Text('Institution Type', style: AppTextStyles.bodySmall(bodyColor)),
                   const SizedBox(height: 6),

@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../models/app_settings_models.dart';
 import '../../services/config/branding_service.dart';
+import '../../services/firebase/auth_service.dart';
+import '../../repositories/user_repository.dart';
+import '../../models/user_model.dart';
+import '../../shared/widgets/app_avatar.dart';
+import '../../features/home/notifications_screen.dart';
 
 /// Compact reusable identity mark for places that need the Lenora logo.
 class LenoraBrandMark extends StatelessWidget {
@@ -116,6 +121,8 @@ class LenoraBrandHeader extends StatelessWidget {
                         color: dark ? Colors.white : const Color(0xFF102747)),
                     ),
                   ),
+                  const SizedBox(width: 6),
+                  _HeaderAccountActions(uid: AuthService().currentUser?.uid),
                 ],
               ),
               if (branding.brandDisplayEnabled) ...[
@@ -189,6 +196,41 @@ class LenoraBrandHeader extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+
+class _HeaderAccountActions extends StatelessWidget {
+  final String? uid;
+  const _HeaderAccountActions({required this.uid});
+
+  @override
+  Widget build(BuildContext context) {
+    final id = uid;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Notifications',
+          visualDensity: VisualDensity.compact,
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+          ),
+          icon: const Icon(Icons.notifications_none_rounded),
+        ),
+        if (id == null)
+          const AppAvatar(radius: 18)
+        else
+          StreamBuilder<UserModel?>(
+            stream: UserRepository().watchUser(id),
+            builder: (context, snapshot) => AppAvatar(
+              photoUrl: snapshot.data?.photoUrl,
+              name: snapshot.data?.fullName ?? AuthService().currentUser?.displayName,
+              radius: 18,
+            ),
+          ),
+      ],
     );
   }
 }

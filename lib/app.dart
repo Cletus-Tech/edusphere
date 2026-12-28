@@ -4,6 +4,10 @@ import 'core/routes/app_routes.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
 
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+final GlobalKey<ScaffoldMessengerState> rootScaffoldMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
 class LenoraApp extends StatelessWidget {
   const LenoraApp({super.key});
 
@@ -12,6 +16,8 @@ class LenoraApp extends StatelessWidget {
     final themeProvider = context.watch<ThemeProvider>();
 
     return MaterialApp(
+      navigatorKey: rootNavigatorKey,
+      scaffoldMessengerKey: rootScaffoldMessengerKey,
       title: 'Lenora',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,

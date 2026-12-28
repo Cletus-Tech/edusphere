@@ -191,7 +191,7 @@ class UserRepository {
     try {
       await _client.from('profiles').update({
         'preferences': <String, dynamic>{},
-        'notification_settings': <String, dynamic>{'push': true, 'email': true},
+        'notification_settings': <String, dynamic>{'push': false, 'email': true},
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', uid);
       return const Result.success(null);

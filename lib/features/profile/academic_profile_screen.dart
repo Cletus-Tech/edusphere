@@ -149,7 +149,7 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
       updatedAt: DateTime.now(),
     );
 
-    final result = await _userRepository.save(updated);
+    final result = await _userRepository.saveAcademicProfile(updated);
     if (!mounted) return;
     setState(() => _saving = false);
     switch (result) {

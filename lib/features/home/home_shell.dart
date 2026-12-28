@@ -27,14 +27,6 @@ class _HomeShellState extends State<HomeShell> {
 
   void _goToTab(int index) => setState(() => _currentIndex = index);
 
-  late final List<Widget> _pages = [
-    HomeScreen(onNavigateToTab: _goToTab),
-    const LearnScreen(),
-    const CommunityScreen(),
-    const AiTutorScreen(),
-    const ProfileScreen(),
-  ];
-
   final List<_NavItem> _items = const [
     _NavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Home'),
     _NavItem(icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded, label: 'Learn'),

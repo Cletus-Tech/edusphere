@@ -38,6 +38,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
   final GlobalKey _previewKey = GlobalKey();
   final GigaticFaceDetector _faceDetector = GigaticFaceDetector();
   final GigaticProctoringService _proctoring = GigaticProctoringService();
+  late final Stream<CbtSettingsModel> _settingsStream;
 
   Room? _room;
   VideoTrack? _track;
@@ -55,6 +56,12 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
   String? _error;
   String? _reportError;
   int? _lastFaceCount;
+
+  @override
+  void initState() {
+    super.initState();
+    _settingsStream = AppSettingsRepository().watchCbtSettings();
+  }
 
   void _notifyRequired(bool required) {
     if (_requiredReported == required) return;
@@ -372,7 +379,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<CbtSettingsModel>(
-      stream: AppSettingsRepository().watchCbtSettings(),
+      stream: _settingsStream,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           _notifyRequired(true);

@@ -118,14 +118,16 @@ class _CsvImportScreenState<T> extends State<CsvImportScreen<T>> {
     });
 
     var failed = 0;
+    final failureDetails = <String>[];
     for (final row in toUpload) {
       final result = await widget.spec.save(row.data as T);
       if (!mounted) return;
       switch (result) {
         case Success():
           setState(() => _uploadedCount++);
-        case Failure():
+        case Failure(message: final message):
           failed++;
+          failureDetails.add('Row ${row.rowNumber}: $message');
       }
     }
 
@@ -141,7 +143,7 @@ class _CsvImportScreenState<T> extends State<CsvImportScreen<T>> {
     } else {
       AppSnackbar.error(
         context,
-        'Uploaded $_uploadedCount, but $failed failed. Check your connection and try re-uploading the rest.',
+        'Uploaded $_uploadedCount, but $failed failed.\\n${failureDetails.take(5).join('\\n')}${failureDetails.length > 5 ? '\\n…and ${failureDetails.length - 5} more.' : ''}',
       );
     }
   }

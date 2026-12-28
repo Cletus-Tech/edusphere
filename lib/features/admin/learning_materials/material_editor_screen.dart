@@ -57,7 +57,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   LearningMaterialType _type = LearningMaterialType.pdf;
   MaterialPublicationStatus _status = MaterialPublicationStatus.draft;
   MaterialVisibility _visibility = MaterialVisibility.everyone;
-  String _audienceSegment = 'all';
+  String? _audienceSegment;
   String? _examTrack;
   bool _downloadsEnabled = true;
   DateTime? _scheduledFor;
@@ -85,7 +85,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     _type = e?.type ?? LearningMaterialType.pdf;
     _status = e?.status ?? MaterialPublicationStatus.draft;
     _visibility = e?.visibility ?? MaterialVisibility.everyone;
-    _audienceSegment = e?.audienceSegment ?? 'all';
+    _audienceSegment = e?.audienceSegment;
     _examTrack = e?.examTrack;
     _downloadsEnabled = e?.downloadsEnabled ?? true;
     _scheduledFor = e?.scheduledFor;
@@ -150,7 +150,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       scheduledFor: _scheduledFor,
       clearScheduledFor: _status != MaterialPublicationStatus.scheduled,
       visibility: _visibility,
-      audienceSegment: _audienceSegment,
+      audienceSegment: _audienceSegment ?? 'all',
       examTrack: _examTrack,
       clearExamTrack: _examTrack == null || _audienceSegment != 'prevarsity',
       downloadsEnabled: _downloadsEnabled,
@@ -169,6 +169,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   }
 
   Future<void> _save() async {
+    if (_audienceSegment == null) {
+      AppSnackbar.error(context, 'Choose who can see this material before saving.');
+      return;
+    }
     if (_type == LearningMaterialType.video &&
         _status == MaterialPublicationStatus.published &&
         (_saved?.thumbnailUrl == null || _saved!.thumbnailUrl!.isEmpty)) {
@@ -453,7 +457,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
               DropdownMenuItem(value: 'university', child: Text('University only')),
             ],
             onChanged: (value) => setState(() {
-              _audienceSegment = value ?? 'all';
+              _audienceSegment = value;
               if (_audienceSegment != 'prevarsity') _examTrack = null;
             }),
           ),

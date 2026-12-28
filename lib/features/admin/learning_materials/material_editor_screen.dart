@@ -57,6 +57,9 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   LearningMaterialType _type = LearningMaterialType.pdf;
   MaterialPublicationStatus _status = MaterialPublicationStatus.draft;
   MaterialVisibility _visibility = MaterialVisibility.everyone;
+  String _audienceSegment = 'all';
+  String? _examTrack;
+  bool _downloadsEnabled = true;
   DateTime? _scheduledFor;
   String? _courseId;
   bool _saving = false;
@@ -82,6 +85,9 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     _type = e?.type ?? LearningMaterialType.pdf;
     _status = e?.status ?? MaterialPublicationStatus.draft;
     _visibility = e?.visibility ?? MaterialVisibility.everyone;
+    _audienceSegment = e?.audienceSegment ?? 'all';
+    _examTrack = e?.examTrack;
+    _downloadsEnabled = e?.downloadsEnabled ?? true;
     _scheduledFor = e?.scheduledFor;
     _courseId = e?.courseId;
   }
@@ -140,6 +146,9 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       scheduledFor: _scheduledFor,
       clearScheduledFor: _status != MaterialPublicationStatus.scheduled,
       visibility: _visibility,
+      audienceSegment: _audienceSegment,
+      examTrack: _examTrack,
+      downloadsEnabled: _downloadsEnabled,
     );
 
     final result = _isEditing || _saved != null
@@ -155,6 +164,12 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   }
 
   Future<void> _save() async {
+    if (_type == LearningMaterialType.video &&
+        _status == MaterialPublicationStatus.published &&
+        (_saved?.thumbnailUrl == null || _saved!.thumbnailUrl!.isEmpty)) {
+      AppSnackbar.error(context, 'Add a video thumbnail before publishing this video.');
+      return;
+    }
     setState(() => _saving = true);
     final result = await _ensureSaved();
     if (!mounted) return;
@@ -390,6 +405,14 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
             ),
           const SizedBox(height: 20),
           Text('Thumbnail & Banner', style: AppTextStyles.titleMedium(AppColors.textPrimary)),
+          if (_type == LearningMaterialType.video)
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 8),
+              child: Text(
+                'A video thumbnail is required before publishing so learners can preview the video.',
+                style: AppTextStyles.bodySmall(bodyColor),
+              ),
+            ),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -409,6 +432,53 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 20),
+          Text('Audience & Access', style: AppTextStyles.titleMedium(AppColors.textPrimary)),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            value: _audienceSegment,
+            decoration: const InputDecoration(
+              labelText: 'Who can see this material?',
+              helperText: 'General materials can be seen by everyone.',
+            ),
+            items: const [
+              DropdownMenuItem(value: 'all', child: Text('Everyone')),
+              DropdownMenuItem(value: 'prevarsity', child: Text('Pre-varsity only')),
+              DropdownMenuItem(value: 'university', child: Text('University only')),
+            ],
+            onChanged: (value) => setState(() {
+              _audienceSegment = value ?? 'all';
+              if (_audienceSegment != 'prevarsity') _examTrack = null;
+            }),
+          ),
+          if (_audienceSegment == 'prevarsity') ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String?>(
+              value: _examTrack,
+              decoration: const InputDecoration(
+                labelText: 'Limit to examination (optional)',
+                helperText: 'Leave blank for all pre-varsity learners.',
+              ),
+              items: const [
+                DropdownMenuItem<String?>(value: null, child: Text('All pre-varsity exams')),
+                DropdownMenuItem<String?>(value: 'WAEC', child: Text('WAEC')),
+                DropdownMenuItem<String?>(value: 'NECO', child: Text('NECO')),
+                DropdownMenuItem<String?>(value: 'JAMB', child: Text('JAMB / UTME')),
+                DropdownMenuItem<String?>(value: 'NABTEB', child: Text('NABTEB')),
+                DropdownMenuItem<String?>(value: 'IJMB', child: Text('IJMB')),
+                DropdownMenuItem<String?>(value: 'JUPEB', child: Text('JUPEB')),
+                DropdownMenuItem<String?>(value: 'POST_UTME', child: Text('Post-UTME')),
+              ],
+              onChanged: (value) => setState(() => _examTrack = value),
+            ),
+          ],
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Allow downloads for premium members'),
+            subtitle: const Text('Free members can view this material but cannot download it.'),
+            value: _downloadsEnabled,
+            onChanged: (value) => setState(() => _downloadsEnabled = value),
           ),
           const SizedBox(height: 20),
           Text('Publishing', style: AppTextStyles.titleMedium(AppColors.textPrimary)),

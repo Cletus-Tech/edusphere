@@ -32,7 +32,18 @@ class BrandingService {
     _subscription = null;
   }
 
-  Stream<BrandingSettingsModel> watch() => _controller.stream;
+  /// Replay the latest branding settings to late subscribers. Without this,
+  /// the logo/header can miss the initial Supabase snapshot when its service
+  /// starts just before the first widget subscribes to this broadcast stream.
+  Stream<BrandingSettingsModel> watch() => Stream<BrandingSettingsModel>.multi((controller) {
+        controller.add(_current);
+        final subscription = _controller.stream.listen(
+          controller.add,
+          onError: controller.addError,
+          onDone: controller.close,
+        );
+        controller.onCancel = () { subscription.cancel(); };
+      });
 
   /// Stage 3.6.2 Part 3 — every branding update (logo, splash image,
   /// theme, contact info, social links, website, WhatsApp/email/phone)

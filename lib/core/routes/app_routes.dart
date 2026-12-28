@@ -10,6 +10,7 @@ import '../../features/waec/waec_dashboard_screen.dart';
 import '../../features/neco/neco_dashboard_screen.dart';
 import '../../features/cbt/cbt_screen.dart';
 import '../../features/university/university_dashboard_screen.dart';
+import '../../features/admin/cbt/cbt_malpractice_incidents_screen.dart';
 
 /// Central route table. Every new top-level screen — including future
 /// modules (Marketplace, Scholarships, etc.) — is registered here
@@ -36,6 +37,7 @@ class AppRoutes {
   // stand-in that pointed the "University" dashboard tile straight at
   // the Learn tab.
   static const String university = '/university';
+  static const String cbtMalpracticeIncidents = '/admin/cbt/malpractice';
 
   static Map<String, WidgetBuilder> routes = {
     splash: (_) => const SplashScreen(),
@@ -49,5 +51,6 @@ class AppRoutes {
     neco: (_) => const NecoDashboardScreen(),
     cbt: (_) => const CbtScreen(),
     university: (_) => const UniversityDashboardScreen(),
+    cbtMalpracticeIncidents: (_) => const CbtMalpracticeIncidentsScreen(),
   };
 }

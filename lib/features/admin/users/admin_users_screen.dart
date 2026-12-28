@@ -234,7 +234,10 @@ class _UserManagementSheetState extends State<_UserManagementSheet> {
     setState(() => _saving = true);
     final roleResult = await UserRepository().replaceRoles(widget.user, _selectedRoles);
     if (roleResult.isFailure) {
-      if (context.mounted) AppSnackbar.error(context, 'Could not update roles.');
+      if (context.mounted) {
+        setState(() => _saving = false);
+        AppSnackbar.error(context, 'Could not update roles.');
+      }
       return;
     }
     final premiumResult = await UserRepository().setPremium(widget.user, _isPremium);

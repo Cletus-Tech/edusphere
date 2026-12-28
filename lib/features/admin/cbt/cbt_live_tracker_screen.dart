@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'gigatic_admin_camera_view.dart';
 import '../../../core/enums/content_type.dart';
 import '../../../models/app_settings_models.dart';
 import '../../../models/exam_model.dart';
@@ -221,6 +222,11 @@ class _LiveSessionCard extends StatelessWidget {
               backgroundColor: AppColors.primaryBlue.withOpacity(0.10),
             ),
           ),
+          const SizedBox(height: 12),
+          const Divider(),
+          const Text('Live camera', style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          GigaticAdminCameraView(sessionId: session.sessionId),
           const SizedBox(height: 12),
           Wrap(
             spacing: 16,

@@ -1,18 +1,42 @@
-import '../core/constants/app_constants.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../models/engagement_models.dart';
 import 'base_repository.dart';
 
-class NotificationRepository extends BaseRepository<NotificationModel> {
-  NotificationRepository() : super(AppConstants.notificationsCollection);
+/// Supabase-backed notification history for Lenora. The table has RLS so
+/// users can only read their own notifications and can only update read_at.
+class NotificationRepository {
+  final SupabaseClient _client = Supabase.instance.client;
 
-  @override
-  NotificationModel fromMap(Map<String, dynamic> map, String id) => NotificationModel.fromMap(map, id);
+  Stream<List<NotificationModel>> watchByUser(String uid, {int limit = 50}) =>
+      _client
+          .from('lenora_notifications')
+          .stream(primaryKey: ['id'])
+          .eq('user_id', uid)
+          .order('created_at', ascending: false)
+          .limit(limit)
+          .map((rows) => rows
+              .map((row) => NotificationModel.fromMap(row, row['id'] as String))
+              .toList());
 
-  Stream<List<NotificationModel>> watchByUser(String uid, {int limit = 50}) {
-    return streamCollection(
-      query: (q) => q.where('uid', isEqualTo: uid).orderBy('createdAt', descending: true),
-      limit: limit,
-    );
+  Future<void> markRead(String notificationId) async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) return;
+    await _client
+        .from('lenora_notifications')
+        .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('id', notificationId)
+        .eq('user_id', uid);
+  }
+
+  Future<void> markAllRead() async {
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) return;
+    await _client
+        .from('lenora_notifications')
+        .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('user_id', uid)
+        .isFilter('read_at', null);
   }
 }
 

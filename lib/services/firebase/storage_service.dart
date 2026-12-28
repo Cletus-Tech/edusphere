@@ -31,6 +31,14 @@ class StorageService {
       if (uid == null) throw StateError('Sign in before uploading community media.');
       return (bucket: 'community-media', path: '$uid/${parts.sublist(1).join('/')}');
     }
+    if (parts.first == 'marketplace' && parts.length >= 3) {
+      final uid = _client.auth.currentUser?.id;
+      if (uid == null) throw StateError('Sign in before uploading marketplace images.');
+      return (bucket: 'marketplace-listing-images', path: '$uid/${parts.sublist(1).join('/')}');
+    }
+    if (parts.first == 'downloads' && parts.length >= 3) {
+      return (bucket: 'submissions', path: '${parts[1]}/downloads/${parts.sublist(2).join('/')}');
+    }
     if (parts.first == 'banners') {
       return (bucket: 'billboard-media', path: parts.join('/'));
     }

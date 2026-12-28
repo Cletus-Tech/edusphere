@@ -46,6 +46,35 @@ create trigger lenora_guard_premium_entitlement
 before update on public.profiles
 for each row execute function public.lenora_guard_premium_entitlement();
 
+-- A private-schema helper checks the parent post's audience without
+-- recursively invoking the lenora_documents RLS policy for comments.
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to anon, authenticated;
+
+create or replace function private.lenora_post_visible_to_current_user(p_post_id text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $
+  select auth.uid() is not null and exists (
+    select 1
+    from public.lenora_documents post
+    join public.profiles learner on learner.id = auth.uid()
+    where post.collection_name = 'posts'
+      and post.document_id = p_post_id
+      and coalesce(post.data ->> 'isFlagged', 'false') = 'false'
+      and (
+        coalesce(post.data ->> 'audienceSegment', 'all') = 'all'
+        or coalesce(post.data ->> 'audienceSegment', 'all') = learner.education_stage
+      )
+  );
+$;
+revoke all on function private.lenora_post_visible_to_current_user(text) from public;
+grant execute on function private.lenora_post_visible_to_current_user(text) to anon, authenticated;
+
 -- Replace the broad published-content read clause with pathway-aware rules.
 -- Admins retain moderation access; general content remains visible to all.
 drop policy if exists "Lenora document read access" on public.lenora_documents;
@@ -79,18 +108,7 @@ using (
   or (
     collection_name = 'comments'
     and coalesce(data ->> 'isFlagged', 'false') = 'false'
-    and exists (
-      select 1
-      from public.lenora_documents post
-      join public.profiles learner on learner.id = auth.uid()
-      where post.collection_name = 'posts'
-        and post.document_id = data ->> 'postId'
-        and coalesce(post.data ->> 'isFlagged', 'false') = 'false'
-        and (
-          coalesce(post.data ->> 'audienceSegment', 'all') = 'all'
-          or coalesce(post.data ->> 'audienceSegment', 'all') = learner.education_stage
-        )
-    )
+    and private.lenora_post_visible_to_current_user(data ->> 'postId')
   )
   or (
     collection_name <> 'learning_materials'

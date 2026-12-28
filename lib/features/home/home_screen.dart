@@ -4,9 +4,7 @@ import 'package:video_player/video_player.dart';
 import '../../core/routes/app_routes.dart';
 import '../../models/app_settings_models.dart';
 import '../../models/engagement_models.dart';
-import '../../models/learning_material_model.dart';
 import '../../repositories/engagement_repository.dart';
-import '../../repositories/learning_material_repository.dart';
 import '../../services/config/dashboard_config_service.dart';
 import '../../services/firebase/auth_service.dart';
 import '../../theme/app_colors.dart';
@@ -18,8 +16,8 @@ import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/search_field.dart';
 import '../../shared/widgets/section_header.dart';
 import '../../shared/widgets/state_views.dart';
-import '../learn/learning_materials/material_detail_screen.dart';
 import 'notifications_screen.dart';
+import 'education_updates_screen.dart';
 
 /// Home tab. Stage 2 replaces every no-op button from the Stage 1 mockup
 /// with a real destination: [DashboardConfigService] (already running
@@ -171,25 +169,36 @@ class HomeScreen extends StatelessWidget {
             _HeroBanner(onLearnMore: () => _openTile(context, 'learn')),
             const SizedBox(height: 24),
             SectionHeader(
+              title: 'Latest Education Updates',
+              actionLabel: 'See All',
+              onActionTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => EducationUpdatesScreen(
+                    audience: isAdmin ? null : educationStage,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            EducationUpdatesPreview(
+              audience: isAdmin ? null : educationStage,
+              onSeeAll: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => EducationUpdatesScreen(
+                    audience: isAdmin ? null : educationStage,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            SectionHeader(
               title: 'Explore',
               actionLabel: 'See All',
               onActionTap: () => onNavigateToTab(_tabLearn),
             ),
             const SizedBox(height: 12),
             _QuickAccessRow(educationStage: educationStage, isAdmin: isAdmin, onTileTap: (key, deepLink) => _openTile(context, key, deepLink: deepLink)),
-            const SizedBox(height: 24),
-            SectionHeader(
-              title: 'Recently Added',
-              actionLabel: 'See All',
-              onActionTap: () => onNavigateToTab(_tabLearn),
-            ),
-            const SizedBox(height: 12),
-            _RecentMaterials(
-              audienceSegment: isAdmin ? null : educationStage,
-              onOpenMaterial: (material) => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => MaterialDetailScreen(material: material)),
-              ),
-            ),
+
           ],
         ),
       ),
@@ -712,96 +721,6 @@ class _QuickAccessRow extends StatelessWidget {
               );
             },
           ),
-        );
-      },
-    );
-  }
-}
-
-/// Replaces the hardcoded "Data Structures and Algorithms — 45%" card
-/// with real, live content: the most recently published learning
-/// materials, via [LearningMaterialRepository.watchRecentlyAdded]. No
-/// fake progress bar is shown since no progress-tracking system exists
-/// yet (see docs/ARCHITECTURE.md's Phase 4 note).
-class _RecentMaterials extends StatelessWidget {
-  final ValueChanged<LearningMaterialModel> onOpenMaterial;
-  final String? audienceSegment;
-  const _RecentMaterials({required this.onOpenMaterial, required this.audienceSegment});
-
-  @override
-  Widget build(BuildContext context) {
-    final textColor = Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary;
-    final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
-
-    return StreamBuilder<List<LearningMaterialModel>>(
-      stream: LearningMaterialRepository().watchRecentlyAdded(limit: 3, audienceSegment: audienceSegment),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return CustomCard(
-            child: Text(
-              'Could not load recent materials: ${snapshot.error}',
-              style: AppTextStyles.bodyMedium(bodyColor),
-            ),
-          );
-        }
-        if (!snapshot.hasData) {
-          return const SizedBox(
-            height: 80,
-            child: Center(child: CircularProgressIndicator(strokeWidth: 2.6)),
-          );
-        }
-        final materials = snapshot.data!;
-        if (materials.isEmpty) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: EmptyView(
-              message: 'No learning materials have been published yet.',
-              icon: Icons.menu_book_outlined,
-            ),
-          );
-        }
-        return Column(
-          children: [
-            for (var i = 0; i < materials.length; i++) ...[
-              if (i > 0) const SizedBox(height: 10),
-              CustomCard(
-                onTap: () => onOpenMaterial(materials[i]),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: materials[i].type.color.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      child: Icon(materials[i].type.icon, color: materials[i].type.color),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            materials[i].title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.titleMedium(textColor),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            materials[i].type.label,
-                            style: AppTextStyles.bodySmall(bodyColor),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_right_rounded, color: bodyColor),
-                  ],
-                ),
-              ),
-            ],
-          ],
         );
       },
     );

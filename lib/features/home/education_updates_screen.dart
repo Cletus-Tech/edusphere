@@ -26,10 +26,36 @@ class _EducationUpdatesScreenState extends State<EducationUpdatesScreen> {
     super.dispose();
   }
 
+  bool _matchesCategory(AcademicNewsModel item) {
+    if (_category == 'all') return true;
+    final text = [
+      item.title, item.summary, item.body, ...item.tags,
+    ].join(' ').toLowerCase();
+    switch (_category) {
+      case 'admission':
+        return item.newsType == 'admission' ||
+            RegExp(r'\b(admission|post[- ]?utme|screening|jamb caps|cut[- ]off mark)\b').hasMatch(text);
+      case 'exam_update':
+        return item.newsType == 'exam_update' ||
+            RegExp(r'\b(waec|neco|nabteb|jamb|utme|cbt|examination|exam timetable|exam result)\b').hasMatch(text);
+      case 'institution_news':
+        return item.newsType == 'institution_news' ||
+            RegExp(r'\b(university|universities|polytechnic|campus|matriculation|senate|academic calendar)\b').hasMatch(text);
+      case 'scholarship':
+        return item.newsType == 'scholarship' ||
+            RegExp(r'\b(scholarship|bursary|nelfund|student loan|grant|financial aid)\b').hasMatch(text);
+      case 'deadline':
+        return item.newsType == 'deadline' ||
+            RegExp(r'\b(deadline|closing date|application closes|last date to apply|applications close)\b').hasMatch(text);
+      default:
+        return item.newsType == _category;
+    }
+  }
+
   List<AcademicNewsModel> _filterItems(List<AcademicNewsModel> items) {
     final query = _searchController.text.trim().toLowerCase();
     return items.where((item) {
-      final categoryMatches = _category == 'all' || item.newsType == _category;
+      final categoryMatches = _matchesCategory(item);
       final organizationMatches = _organization == null ||
           item.sourceName == _organization;
       final searchable = [

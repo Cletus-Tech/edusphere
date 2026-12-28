@@ -62,7 +62,7 @@ Deno.serve(async req => {
       const id = String(body.request_id ?? ""), secret = String(body.request_code ?? "");
       if (!id || secret.length < 32) return json({ error: "Recovery code is invalid." }, 400);
       const { data: row } = await admin.from("password_recovery_requests")
-        .select("id,user_id,status,admin_message,verification_questions,recovery_expires_at")
+        .select("id,user_id,status,admin_message,verification_questions,recovery_expires_at,updated_at")
         .eq("id", id).eq("request_secret_hash", await hash(secret)).maybeSingle();
       if (!row) return json({ error: "Recovery request not found." }, 404);
       if (action === "status") return json({ ok: true, status: row.status,

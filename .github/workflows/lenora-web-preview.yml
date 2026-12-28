@@ -3,6 +3,7 @@ name: Lenora Flutter Web Preview
 on:
   push:
     branches:
+      - main
       - rebrand/lenora-foundation
       - rebrand/lenora-implementation
     paths:

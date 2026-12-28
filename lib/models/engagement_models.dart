@@ -26,25 +26,25 @@ class NotificationModel extends Equatable implements FirestoreModel {
   factory NotificationModel.fromMap(Map<String, dynamic> map, String notificationId) {
     return NotificationModel(
       notificationId: notificationId,
-      uid: map['uid'] as String? ?? '',
+      uid: map['user_id'] as String? ?? '',
       title: map['title'] as String? ?? '',
       body: map['body'] as String? ?? '',
       type: map['type'] as String? ?? 'system',
-      deepLink: map['deepLink'] as String?,
-      isRead: map['isRead'] as bool? ?? false,
-      createdAt: FirestoreConvert.dateTime(map['createdAt']),
+      deepLink: map['href'] as String?,
+      isRead: map['read_at'] != null,
+      createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '')?.toLocal() ?? DateTime.now(),
     );
   }
 
   @override
   Map<String, dynamic> toMap() => {
-        'uid': uid,
+        'user_id': uid,
         'title': title,
         'body': body,
         'type': type,
-        'deepLink': deepLink,
-        'isRead': isRead,
-        'createdAt': FirestoreConvert.toTimestamp(createdAt),
+        'href': deepLink,
+        'read_at': isRead ? DateTime.now().toUtc().toIso8601String() : null,
+        'created_at': createdAt.toUtc().toIso8601String(),
       };
 
   NotificationModel copyWith({bool? isRead}) => NotificationModel(

@@ -93,6 +93,30 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     }
   }
 
+  Future<void> _resetPreferences() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Restore default preferences?'),
+        content: const Text('Your notification and personal app preferences will return to Lenora defaults. Your profile, learning records and password will not change.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Restore defaults')),
+        ],
+      ),
+    );
+    if (confirmed != true || _uid == null) return;
+    final result = await _userRepository.resetUserPreferences(_uid!);
+    if (!mounted) return;
+    switch (result) {
+      case Success():
+        setState(() { _pushNotifications = true; _emailNotifications = true; });
+        AppSnackbar.success(context, 'Your preferences have been restored.');
+      case Failure(message: final message):
+        AppSnackbar.error(context, message);
+    }
+  }
+
   Future<void> _changePassword() async {
     if (!_passwordFormKey.currentState!.validate()) return;
     setState(() => _savingPassword = true);

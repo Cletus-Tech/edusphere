@@ -77,6 +77,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
   bool _gigaticSettingsResolved = false;
   bool _gigaticRequired = false;
   bool _gigaticCameraReady = false;
+  bool _newSessionAwaitingCamera = false;
   String? _loadError;
   ExamSessionModel? _session;
   List<QuestionModel> _questions = const [];
@@ -131,8 +132,10 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     // session scoped to just those questions — resuming an old session
     // here would pull back the full original bank, defeating the point.
     var session = override == null ? await _sessionRepo.findResumableSession(uid, widget.exam.examId) : null;
+    var createdNewSession = false;
 
     if (session == null) {
+      createdNewSession = true;
       final order = bank.map((q) => q.questionId).toList();
       if (widget.exam.shuffleQuestions) order.shuffle();
 
@@ -192,6 +195,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
 
     setState(() {
       _session = session;
+      _newSessionAwaitingCamera = createdNewSession;
       _questions = ordered;
       _currentIndex = session!.currentQuestionIndex.clamp(0, ordered.length - 1);
       _elapsedSeconds = DateTime.now().difference(session.startedAt).inSeconds.clamp(0, 1 << 30);
@@ -219,7 +223,20 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
 
   void _onGigaticCameraReady(bool ready) {
     if (!mounted) return;
-    setState(() => _gigaticCameraReady = ready);
+    final current = _session;
+    if (ready && _newSessionAwaitingCamera && current != null) {
+      final now = DateTime.now();
+      final started = current.copyWith(startedAt: now, lastSavedAt: now);
+      setState(() {
+        _gigaticCameraReady = true;
+        _session = started;
+        _elapsedSeconds = 0;
+        _newSessionAwaitingCamera = false;
+      });
+      _sessionRepo.autoSave(started);
+    } else {
+      setState(() => _gigaticCameraReady = ready);
+    }
     if (_gigaticRequired && !ready) {
       _ticker?.cancel();
     } else if (_session != null) {

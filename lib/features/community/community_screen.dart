@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../models/community_models.dart';
+import '../../models/user_model.dart';
+import '../../repositories/user_repository.dart';
+import '../../services/firebase/auth_service.dart';
 import '../../repositories/community_repository.dart';
 import '../../shared/widgets/state_views.dart';
 import '../../theme/app_colors.dart';
@@ -16,8 +19,24 @@ class CommunityScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final uid = AuthService().currentUser?.uid;
     return Scaffold(
-      appBar: AppBar(title: const Text('Community'), centerTitle: false),
+      appBar: AppBar(
+        title: uid == null
+            ? const Text('Community')
+            : StreamBuilder<UserModel?>(
+                stream: UserRepository().watchUser(uid),
+                builder: (context, snapshot) {
+                  final stage = snapshot.data?.educationStage;
+                  return Text(stage == 'prevarsity'
+                      ? 'Pre-varsity Community'
+                      : stage == 'university'
+                          ? 'University Community'
+                          : 'Community');
+                },
+              ),
+        centerTitle: false,
+      ),
       body: StreamBuilder<List<PostModel>>(
         stream: PostRepository().watchFeed(),
         builder: (context, snapshot) {

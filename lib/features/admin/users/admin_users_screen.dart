@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/result.dart';
 import '../../../core/enums/user_role.dart';
 import '../../../models/user_model.dart';
 import '../../../repositories/user_repository.dart';
@@ -240,7 +241,10 @@ class _UserManagementSheetState extends State<_UserManagementSheet> {
       }
       return;
     }
-    final premiumResult = await UserRepository().setPremium(widget.user, _isPremium);
+    final canManagePremium = _viewerRoles.contains(UserRole.superAdmin);
+    final premiumResult = canManagePremium
+        ? await UserRepository().setPremium(widget.user, _isPremium)
+        : const Result.success(null);
     if (!context.mounted) return;
     setState(() => _saving = false);
     if (premiumResult.isFailure) {

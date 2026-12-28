@@ -6,6 +6,7 @@ import '../../core/constants/storage_paths.dart';
 import '../../core/utils/result.dart';
 import '../../models/community_models.dart';
 import '../../repositories/community_repository.dart';
+import '../../repositories/user_repository.dart';
 import '../../services/firebase/auth_service.dart';
 import '../../services/firebase/storage_service.dart';
 import '../../shared/widgets/state_views.dart';
@@ -163,11 +164,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       imageUrls = [(uploadResult as Success<String>).data];
     }
 
+    final profileResult = await UserRepository().getById(uid);
+    final audienceSegment = switch (profileResult) {
+      Success(data: final profile) => profile?.educationStage ?? 'all',
+      _ => 'all',
+    };
     final result = await postRepository.createPost(PostModel(
       postId: postId,
       authorId: uid,
       text: text,
       imageUrls: imageUrls,
+      audienceSegment: audienceSegment,
       createdAt: DateTime.now(),
     ));
 

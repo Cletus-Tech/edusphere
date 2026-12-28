@@ -64,6 +64,7 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
   DateTime? _availableUntil;
 
   bool _saving = false;
+  List<String> _existingTitles = [];
   String? _selectedCourseId;
   String? _selectedSubjectId;
 
@@ -103,6 +104,22 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
     _showResultsImmediately = e?.showResultsImmediately ?? true;
     _availableFrom = e?.availableFrom;
     _availableUntil = e?.availableUntil;
+    _loadExistingTitles();
+  }
+
+  Future<void> _loadExistingTitles() async {
+    final result = await _repository.getWhere(query: (q) => q, limit: 100);
+    if (!mounted) return;
+    final titles = switch (result) {
+      Success(data: final records) => records
+          .map((exam) => exam.title.trim())
+          .where((title) => title.isNotEmpty)
+          .toSet()
+          .toList()
+        ..sort(),
+      Failure() => <String>[],
+    };
+    setState(() => _existingTitles = titles);
   }
 
   @override
@@ -306,10 +323,25 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
             children: [
               const SectionHeader(title: 'Identity'),
               const SizedBox(height: 12),
-              AppTextField(
-                controller: _titleController,
-                hintText: 'Exam title',
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+              Row(
+                children: [
+                  Expanded(
+                    child: AppTextField(
+                      controller: _titleController,
+                      hintText: 'Exam title',
+                      validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Choose an existing exam title',
+                    enabled: _existingTitles.isNotEmpty,
+                    icon: const Icon(Icons.arrow_drop_down_circle_outlined),
+                    itemBuilder: (context) => _existingTitles
+                        .map((title) => PopupMenuItem<String>(value: title, child: Text(title)))
+                        .toList(),
+                    onSelected: (title) => setState(() => _titleController.text = title),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<ExamType>(

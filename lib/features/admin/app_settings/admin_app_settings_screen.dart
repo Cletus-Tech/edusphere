@@ -9,6 +9,7 @@ import '../../../models/user_model.dart';
 import '../../../repositories/settings_repository.dart';
 import '../../../repositories/user_repository.dart';
 import '../../../services/config/feature_flag_service.dart';
+import '../../../services/config/branding_service.dart';
 import '../../../services/firebase/auth_service.dart';
 import '../../../services/firebase/storage_service.dart';
 import '../../../shared/dialogs/app_dialog.dart';
@@ -35,7 +36,7 @@ class AdminAppSettingsScreen extends StatelessWidget {
     final uid = AuthService().currentUser?.uid;
 
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('App Settings'),
@@ -43,6 +44,7 @@ class AdminAppSettingsScreen extends StatelessWidget {
             Tab(text: 'Feature Flags'),
             Tab(text: 'Banners'),
             Tab(text: 'Uploads & App'),
+            Tab(text: 'Branding'),
           ]),
         ),
         body: StreamBuilder<UserModel?>(
@@ -58,6 +60,7 @@ class AdminAppSettingsScreen extends StatelessWidget {
                 isSuperAdmin
                     ? const _UploadsAndAppTab()
                     : const _SuperAdminRequired(section: 'Uploads & App Config'),
+                isSuperAdmin ? const _BrandingTab() : const _SuperAdminRequired(section: 'Branding'),
               ],
             );
           },
@@ -76,6 +79,137 @@ class _SuperAdminRequired extends StatelessWidget {
     return EmptyView(
       message: '$section requires Super Admin access.',
       icon: Icons.lock_outline_rounded,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------
+// Branding
+// ---------------------------------------------------------------------
+
+class _BrandingTab extends StatefulWidget {
+  const _BrandingTab();
+
+  @override
+  State<_BrandingTab> createState() => _BrandingTabState();
+}
+
+class _BrandingTabState extends State<_BrandingTab> {
+  final _title = TextEditingController();
+  final _tagline = TextEditingController();
+  bool _hydrated = false;
+  bool _saving = false;
+  Uint8List? _logoBytes;
+  String? _logoName;
+  String? _logoUrl;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _tagline.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickLogo() async {
+    final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+    if (picked == null) return;
+    final file = picked.files.single;
+    if (file.bytes == null) {
+      AppSnackbar.error(context, 'Could not read that logo image.');
+      return;
+    }
+    setState(() {
+      _logoBytes = file.bytes;
+      _logoName = file.name;
+    });
+  }
+
+  Future<void> _save(BrandingSettingsModel current) async {
+    setState(() => _saving = true);
+    var logoUrl = _logoUrl ?? current.logoUrl;
+    if (_logoBytes != null && _logoName != null) {
+      final result = await StorageService().uploadFile(
+        path: 'banners/branding/${DateTime.now().millisecondsSinceEpoch}_$_logoName',
+        bytes: _logoBytes!,
+        fileName: _logoName!,
+      );
+      if (result case Success(data: final url)) {
+        logoUrl = url;
+      } else if (result case Failure(message: final message)) {
+        if (mounted) {
+          setState(() => _saving = false);
+          AppSnackbar.error(context, message);
+        }
+        return;
+      }
+    }
+    try {
+      await BrandingService.instance.update(BrandingSettingsModel(
+        appTitle: _title.text.trim().isEmpty ? 'Lenora' : _title.text.trim(),
+        tagline: _tagline.text.trim().isEmpty ? 'Learn. Grow. Achieve.' : _tagline.text.trim(),
+        logoUrl: logoUrl,
+        splashImageUrl: current.splashImageUrl,
+        primaryColorHex: current.primaryColorHex,
+        secondaryColorHex: current.secondaryColorHex,
+        accentColorHex: current.accentColorHex,
+        announcementBannerIds: current.announcementBannerIds,
+      ));
+    } catch (e) {
+      if (mounted) AppSnackbar.error(context, 'Could not save branding: $e');
+    }
+    if (!mounted) return;
+    setState(() => _saving = false);
+    AppSnackbar.success(context, 'Branding updated across the app.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<BrandingSettingsModel>(
+      stream: BrandingService.instance.watch(),
+      builder: (context, snapshot) {
+        final branding = snapshot.data ?? BrandingService.instance.current;
+        if (!_hydrated) {
+          _title.text = branding.appTitle;
+          _tagline.text = branding.tagline;
+          _logoUrl = branding.logoUrl;
+          _hydrated = true;
+        }
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            CustomCard(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('App identity', style: AppTextStyles.titleMedium(
+                    Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary)),
+                const SizedBox(height: 8),
+                if (_logoBytes != null)
+                  Image.memory(_logoBytes!, height: 90, fit: BoxFit.contain)
+                else if ((_logoUrl ?? '').isNotEmpty)
+                  Image.network(_logoUrl!, height: 90, fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, size: 42))
+                else
+                  const LenoraBrandMark(height: 54, showTagline: true),
+                TextButton.icon(
+                  onPressed: _pickLogo,
+                  icon: const Icon(Icons.upload_file_rounded),
+                  label: Text(_logoBytes == null ? 'Upload logo' : 'Change logo'),
+                ),
+                const SizedBox(height: 8),
+                AppTextField(controller: _title, hintText: 'App name'),
+                const SizedBox(height: 12),
+                AppTextField(controller: _tagline, hintText: 'Tagline'),
+                const SizedBox(height: 16),
+                PrimaryButton(
+                  label: 'Save branding',
+                  isLoading: _saving,
+                  onPressed: () => _save(branding),
+                ),
+              ],
+            )),
+          ],
+        );
+      },
     );
   }
 }

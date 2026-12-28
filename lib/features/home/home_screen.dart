@@ -147,7 +147,11 @@ class HomeScreen extends StatelessWidget {
     final user = AuthService().currentUser;
     final newsAudience = isAdmin
         ? null
-        : (educationStage == 'university' ? 'tertiary' : educationStage);
+        : educationStage == 'university'
+            ? 'tertiary'
+            : educationStage == 'prevarsity'
+                ? 'prevarsity'
+                : 'all';
     final firstName = (user?.displayName?.split(' ').first.isNotEmpty ?? false)
         ? user!.displayName!.split(' ').first
         : 'there';

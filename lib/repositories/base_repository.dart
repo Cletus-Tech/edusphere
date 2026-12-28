@@ -60,18 +60,25 @@ class SupabaseCollectionQuery {
       switch (filter.op) {
         case 'eq':
           if (!_same(actual, expected)) return false;
+          break;
         case 'gt':
           if (comparison <= 0) return false;
+          break;
         case 'gte':
           if (comparison < 0) return false;
+          break;
         case 'lt':
           if (comparison >= 0) return false;
+          break;
         case 'lte':
           if (comparison > 0) return false;
+          break;
         case 'in':
           if (!(expected as List).any((value) => _same(actual, value))) return false;
+          break;
         case 'contains':
           if (actual is! List || !actual.any((value) => _same(value, expected))) return false;
+          break;
       }
     }
     if (_startAt.isNotEmpty) {

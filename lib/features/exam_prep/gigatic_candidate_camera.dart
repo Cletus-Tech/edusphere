@@ -390,7 +390,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
           _notifyReady(true);
           return const SizedBox.shrink();
         }
-        _notifyReady(_room != null && _track != null && !_violationLocked);
+        _notifyReady(_room != null && _track != null && _faceVerifiedAtStart && !_violationLocked);
         return _buildCameraPanel(context);
       },
     );

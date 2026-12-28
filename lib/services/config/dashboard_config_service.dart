@@ -18,6 +18,7 @@ class DashboardConfigService {
 
   StreamSubscription<DashboardConfigModel>? _configSub;
   StreamSubscription<List<BannerModel>>? _bannersSub;
+  Timer? _scheduleRefresh;
   final _controller = StreamController<DashboardConfigModel>.broadcast();
 
   DashboardConfigModel get config => _config;
@@ -32,11 +33,18 @@ class DashboardConfigService {
       _banners = banners;
       _controller.add(_config);
     });
+    // Re-evaluate scheduled banner start/end windows even when no database
+    // row changes at the exact activation boundary.
+    _scheduleRefresh ??= Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!_controller.isClosed) _controller.add(_config);
+    });
   }
 
   void dispose() {
     _configSub?.cancel();
     _bannersSub?.cancel();
+    _scheduleRefresh?.cancel();
+    _scheduleRefresh = null;
     _configSub = null;
     _bannersSub = null;
   }

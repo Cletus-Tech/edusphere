@@ -152,6 +152,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       visibility: _visibility,
       audienceSegment: _audienceSegment,
       examTrack: _examTrack,
+      clearExamTrack: _examTrack == null || _audienceSegment != 'prevarsity',
       downloadsEnabled: _downloadsEnabled,
     );
 

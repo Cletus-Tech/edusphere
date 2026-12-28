@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/storage_paths.dart';
 import '../core/enums/audit_action_type.dart';
@@ -29,26 +29,45 @@ import 'base_repository.dart';
 class CreatorProfileRepository {
   final StorageService _storage = StorageService();
 
-  CollectionReference<Map<String, dynamic>> get _collection =>
-      FirebaseFirestore.instance.collection(AppConstants.creatorProfileCollection);
+  final SupabaseClient _client = Supabase.instance.client;
 
-  Stream<CreatorProfileModel> watch() {
-    return _collection.doc(AppConstants.creatorProfileDoc).snapshots().map(
-          (snap) => snap.data() == null
-              ? const CreatorProfileModel()
-              : CreatorProfileModel.fromMap(snap.data()!, AppConstants.creatorProfileDoc),
-        );
-  }
+  Stream<CreatorProfileModel> watch() => _client
+      .from('lenora_documents')
+      .stream(primaryKey: ['collection_name', 'document_id'])
+      .eq('collection_name', AppConstants.creatorProfileCollection)
+      .eq('document_id', AppConstants.creatorProfileDoc)
+      .map((rows) => rows.isEmpty
+          ? const CreatorProfileModel()
+          : CreatorProfileModel.fromMap(
+              Map<String, dynamic>.from(rows.first['data'] as Map),
+              AppConstants.creatorProfileDoc,
+            ));
 
   Future<CreatorProfileModel> fetch() async {
-    final snap = await _collection.doc(AppConstants.creatorProfileDoc).get();
-    return snap.data() == null
+    final row = await _client
+        .from('lenora_documents')
+        .select('data')
+        .eq('collection_name', AppConstants.creatorProfileCollection)
+        .eq('document_id', AppConstants.creatorProfileDoc)
+        .maybeSingle();
+    return row == null
         ? const CreatorProfileModel()
-        : CreatorProfileModel.fromMap(snap.data()!, AppConstants.creatorProfileDoc);
+        : CreatorProfileModel.fromMap(
+            Map<String, dynamic>.from(row['data'] as Map),
+            AppConstants.creatorProfileDoc,
+          );
   }
 
   Future<void> save(CreatorProfileModel model, {CreatorProfileModel? previous}) async {
-    await _collection.doc(AppConstants.creatorProfileDoc).set(model.toMap(), SetOptions(merge: true));
+    final uid = _client.auth.currentUser?.id;
+    if (uid == null) throw StateError('Sign in before updating the creator profile.');
+    await _client.from('lenora_documents').upsert({
+      'collection_name': AppConstants.creatorProfileCollection,
+      'document_id': AppConstants.creatorProfileDoc,
+      'owner_id': uid,
+      'data': model.toMap(),
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }, onConflict: 'collection_name,document_id');
     AuditLogService.instance.log(
       action: AuditActionType.edit,
       module: AuditModules.creatorProfile,

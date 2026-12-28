@@ -48,6 +48,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
   bool _requiredReported = false;
   bool _readyReported = false;
   bool _violationLocked = false;
+  bool _faceVerifiedAtStart = false;
   int _missingSamples = 0;
   DateTime? _missingSince;
   String? _error;
@@ -241,6 +242,12 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
       if (_error != null) setState(() => _error = null);
 
       if (faceCount == 0) {
+        // Initial calibration is not an incident: the candidate must first
+        // place their face in view before the exam clock and enforcement start.
+        if (!_faceVerifiedAtStart) {
+          if (mounted) setState(() => _error = 'Position your face inside the camera frame to begin the exam.');
+          return;
+        }
         _missingSince ??= DateTime.now();
         _missingSamples += 1;
         final missingFor = DateTime.now().difference(_missingSince!);
@@ -251,6 +258,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
           await _reportFaceAbsence(missingFor);
         }
       } else {
+        _faceVerifiedAtStart = true;
         if (_missingSince != null || _missingSamples != 0) {
           setState(() {
             _missingSince = null;

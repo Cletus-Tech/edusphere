@@ -45,7 +45,7 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
 
   late ExamType _type;
   late bool _isActive;
-  late String _audienceSegment;
+  String? _audienceSegment;
   String? _examTrack;
   late CalculatorType _calculatorType;
   late bool _negativeMarkingEnabled;
@@ -86,7 +86,7 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
 
     _type = e?.type ?? ExamType.cbt;
     _isActive = e?.isActive ?? true;
-    _audienceSegment = e?.audienceSegment ?? 'all';
+    _audienceSegment = e?.audienceSegment;
     _examTrack = e?.examTrack;
     _calculatorType = e?.calculatorType ?? CalculatorType.none;
     _negativeMarkingEnabled = e?.negativeMarkingEnabled ?? false;
@@ -226,6 +226,10 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
 
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_audienceSegment == null) {
+      AppSnackbar.error(context, 'Choose who can access this exam.');
+      return;
+    }
     if (_supportedModes.isEmpty) {
       AppSnackbar.error(context, 'Select at least one supported exam mode.');
       return;
@@ -238,7 +242,7 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
       type: _type,
       courseId: _selectedCourseId,
       subjectId: _selectedSubjectId,
-      audienceSegment: _audienceSegment,
+      audienceSegment: _audienceSegment ?? 'all',
       examTrack: _audienceSegment == 'prevarsity' ? _examTrack : null,
       year: _yearController.text.trim().isEmpty ? null : int.tryParse(_yearController.text.trim()),
       paper: _paperController.text.trim().isEmpty ? null : _paperController.text.trim(),
@@ -365,6 +369,7 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 value: _audienceSegment,
+                hint: const Text('Select audience'),
                 decoration: const InputDecoration(
                   labelText: 'Who can access this exam?',
                   helperText: 'Separate pre-varsity learners from university students.',
@@ -375,7 +380,7 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
                   DropdownMenuItem(value: 'university', child: Text('University only')),
                 ],
                 onChanged: (value) => setState(() {
-                  _audienceSegment = value ?? 'all';
+                  _audienceSegment = value;
                   if (_audienceSegment != 'prevarsity') _examTrack = null;
                 }),
               ),

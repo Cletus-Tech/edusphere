@@ -269,16 +269,29 @@ class _Meta extends StatelessWidget {
 
 
 /// Live alert banner shown while an administrator is monitoring candidates.
-class _MalpracticeAlertBanner extends StatelessWidget {
+class _MalpracticeAlertBanner extends StatefulWidget {
   const _MalpracticeAlertBanner();
+
+  @override
+  State<_MalpracticeAlertBanner> createState() => _MalpracticeAlertBannerState();
+}
+
+class _MalpracticeAlertBannerState extends State<_MalpracticeAlertBanner> {
+  late final Stream<List<Map<String, dynamic>>> _incidentsStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _incidentsStream = Supabase.instance.client
+        .from('lenora_cbt_malpractice_incidents')
+        .stream(primaryKey: ['id'])
+        .order('detected_at', ascending: false);
+  }
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: Supabase.instance.client
-          .from('lenora_cbt_malpractice_incidents')
-          .stream(primaryKey: ['id'])
-          .order('detected_at', ascending: false),
+      stream: _incidentsStream,
       builder: (context, snapshot) {
         if (!snapshot.hasData) return const SizedBox.shrink();
         final unresolved = snapshot.data!.where((incident) {

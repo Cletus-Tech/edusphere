@@ -361,6 +361,7 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
                     const SizedBox(height: 16),
                   ],
 
+                  ],
                   if (_educationStage == 'university' || _educationStage == null) ...[
                     Text('Programme (optional)', style: AppTextStyles.bodySmall(bodyColor)),
                   const SizedBox(height: 6),

@@ -60,10 +60,6 @@ Deno.serve(async (request: Request) => {
       const { data: settings } = await adminClient.from("lenora_app_settings").select("value").eq("key", "cbt").maybeSingle();
       if (settings?.value?.gigaticCbtEnabled !== true) return json({ error: "Gigatic CBT is disabled." }, 403);
 
-      const { data: examRow } = await adminClient.from("lenora_documents")
-        .select("data").eq("collection_name", "exams").eq("document_id", String(session.examId ?? "")).maybeSingle();
-      if (examRow?.data?.proctoringEnabled !== true) return json({ error: "Camera monitoring is not enabled for this exam." }, 403);
-
       const evidence = body.evidence && typeof body.evidence === "object" ? body.evidence : {};
       const now = new Date().toISOString();
       const { data: incident, error: incidentError } = await adminClient
@@ -155,10 +151,6 @@ Deno.serve(async (request: Request) => {
       const { data: settings } = await adminClient.from("lenora_app_settings").select("value").eq("key", "cbt").maybeSingle();
       if (settings?.value?.gigaticCbtEnabled !== true) return json({ error: "Gigatic CBT is disabled." }, 403);
       if (session.status !== "inProgress") return json({ error: "This exam session is not active." }, 409);
-      const { data: examRow } = await adminClient.from("lenora_documents")
-        .select("data").eq("collection_name", "exams").eq("document_id", String(session.examId ?? "")).maybeSingle();
-      if (examRow?.data?.proctoringEnabled !== true) return json({ error: "Live camera monitoring is not enabled for this exam." }, 403);
-
       const livekitUrl = Deno.env.get("LIVEKIT_URL")?.trim().replace(/^https:/i, "wss:").replace(/^http:/i, "ws:").replace(/\/+$/, "");
       const apiKey = Deno.env.get("LIVEKIT_API_KEY");
       const apiSecret = Deno.env.get("LIVEKIT_API_SECRET");

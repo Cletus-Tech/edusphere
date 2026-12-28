@@ -74,6 +74,7 @@ class LearningMaterialRepository extends BaseRepository<LearningMaterialModel> {
     String? levelId,
     String? semesterId,
     String? type,
+    String? audienceSegment,
     int limit = 50,
   }) {
     return streamCollection(
@@ -94,16 +95,16 @@ class LearningMaterialRepository extends BaseRepository<LearningMaterialModel> {
         if (type != null && type.isNotEmpty) ref = ref.where('type', isEqualTo: type);
         return ref.orderBy('displayOrder').orderBy('createdAt', descending: true);
       },
-    ).map((list) => list.where((m) => !m.isDeleted).toList());
+    ).map((list) => list.where((m) => !m.isDeleted && (audienceSegment == null || m.audienceSegment == 'all' || m.audienceSegment == audienceSegment)).toList());
   }
 
-  Stream<List<LearningMaterialModel>> watchRecentlyAdded({int limit = 10}) {
+  Stream<List<LearningMaterialModel>> watchRecentlyAdded({int limit = 10, String? audienceSegment}) {
     return streamCollection(
       limit: limit,
       query: (q) => q
           .where('status', isEqualTo: MaterialPublicationStatus.published.id)
           .orderBy('createdAt', descending: true),
-    ).map((list) => list.where((m) => !m.isDeleted).toList());
+    ).map((list) => list.where((m) => !m.isDeleted && (audienceSegment == null || m.audienceSegment == 'all' || m.audienceSegment == audienceSegment)).toList());
   }
 
   /// Stage 4.5 — recent materials across a *known set* of course/subject
@@ -156,6 +157,7 @@ class LearningMaterialRepository extends BaseRepository<LearningMaterialModel> {
   Future<Result<List<LearningMaterialModel>>> searchMaterials(
     String query, {
     bool forAdmin = false,
+    String? audienceSegment,
     int limit = 30,
   }) async {
     final needle = query.trim().toLowerCase();
@@ -167,7 +169,7 @@ class LearningMaterialRepository extends BaseRepository<LearningMaterialModel> {
           .startAt([needle]).endAt(['$needle\uf8ff']),
     ).then((result) => switch (result) {
           Success(data: final data) => Result.success(
-              forAdmin ? data : data.where((m) => m.isPublished).toList(),
+              forAdmin ? data : data.where((m) => m.isPublished && (audienceSegment == null || m.audienceSegment == 'all' || m.audienceSegment == audienceSegment)).toList(),
             ),
           Failure(message: final m) => Result.failure(m),
         });

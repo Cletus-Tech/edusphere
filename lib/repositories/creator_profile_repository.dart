@@ -35,13 +35,15 @@ class CreatorProfileRepository {
       .from('lenora_documents')
       .stream(primaryKey: ['collection_name', 'document_id'])
       .eq('collection_name', AppConstants.creatorProfileCollection)
-      .eq('document_id', AppConstants.creatorProfileDoc)
-      .map((rows) => rows.isEmpty
-          ? const CreatorProfileModel()
-          : CreatorProfileModel.fromMap(
-              Map<String, dynamic>.from(rows.first['data'] as Map),
-              AppConstants.creatorProfileDoc,
-            ));
+      .map((rows) {
+        final matches = rows.where((row) => row['document_id'] == AppConstants.creatorProfileDoc).toList();
+        return matches.isEmpty
+            ? const CreatorProfileModel()
+            : CreatorProfileModel.fromMap(
+                Map<String, dynamic>.from(matches.first['data'] as Map),
+                AppConstants.creatorProfileDoc,
+              );
+      });
 
   Future<CreatorProfileModel> fetch() async {
     final row = await _client

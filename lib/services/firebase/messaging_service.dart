@@ -25,11 +25,15 @@ class MessagingService {
     if (_initialized) return;
     _initialized = true;
 
-    await _messaging.setForegroundNotificationPresentationOptions(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
+    try {
+      await _messaging.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+    } catch (error) {
+      if (kDebugMode) debugPrint('Foreground notification presentation setup failed: $error');
+    }
 
     FirebaseMessaging.onMessage.listen((message) {
       final title = message.notification?.title ?? 'Lenora update';
@@ -65,9 +69,13 @@ class MessagingService {
       await _registerIfAlreadyAllowed(nextUid);
     });
 
-    final initialMessage = await _messaging.getInitialMessage();
-    if (initialMessage != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _openNotifications());
+    try {
+      final initialMessage = await _messaging.getInitialMessage();
+      if (initialMessage != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _openNotifications());
+      }
+    } catch (error) {
+      if (kDebugMode) debugPrint('Could not inspect the initial push message: $error');
     }
     final uid = Supabase.instance.client.auth.currentUser?.id;
     if (uid != null) await _registerIfAlreadyAllowed(uid);
@@ -85,25 +93,30 @@ class MessagingService {
 
   /// Requests permission only when the user explicitly enables push in settings.
   Future<bool> enablePushNotifications() async {
-    if (kIsWeb || defaultTargetPlatform == TargetPlatform.windows ||
-        defaultTargetPlatform == TargetPlatform.linux ||
-        defaultTargetPlatform == TargetPlatform.macOS) {
+    try {
+      if (kIsWeb || defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux ||
+          defaultTargetPlatform == TargetPlatform.macOS) {
+        return false;
+      }
+      final settings = await _messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      final allowed = settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional;
+      if (!allowed) return false;
+      final uid = Supabase.instance.client.auth.currentUser?.id;
+      if (uid == null) return false;
+      final token = await _messaging.getToken();
+      if (token == null || token.isEmpty) return false;
+      await _saveToken(uid, token);
+      return true;
+    } catch (error) {
+      if (kDebugMode) debugPrint('Could not enable Lenora push notifications: $error');
       return false;
     }
-    final settings = await _messaging.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-    );
-    final allowed = settings.authorizationStatus == AuthorizationStatus.authorized ||
-        settings.authorizationStatus == AuthorizationStatus.provisional;
-    if (!allowed) return false;
-    final uid = Supabase.instance.client.auth.currentUser?.id;
-    if (uid == null) return false;
-    final token = await _messaging.getToken();
-    if (token == null || token.isEmpty) return false;
-    await _saveToken(uid, token);
-    return true;
   }
 
   Future<void> disablePushNotifications() => _removeCurrentRegistration();

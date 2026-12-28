@@ -158,7 +158,15 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
         startedAt: now,
         lastSavedAt: now,
       );
-      await _sessionRepo.save(session);
+      final savedSession = await _sessionRepo.save(session);
+      if (savedSession case Failure(message: final message)) {
+        if (!mounted) return;
+        setState(() {
+          _loading = false;
+          _loadError = 'Could not save this exam session: $message';
+        });
+        return;
+      }
     }
 
     final ordered = session.questionOrder.map((id) => byId[id]).whereType<QuestionModel>().toList();
@@ -275,8 +283,26 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
       submittedAt: now,
     );
 
-    await attemptRepo.save(attempt);
-    await _sessionRepo.save(session.copyWith(status: ExamSessionStatus.submitted, lastSavedAt: now));
+    final attemptSave = await attemptRepo.save(attempt);
+    if (attemptSave case Failure(message: final message)) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      _startTicker();
+      AppSnackbar.error(context, 'Could not save your exam result: $message');
+      return;
+    }
+
+    final sessionSave = await _sessionRepo.save(
+      session.copyWith(status: ExamSessionStatus.submitted, lastSavedAt: now),
+    );
+    if (sessionSave case Failure(message: final message)) {
+      await attemptRepo.delete(attempt.attemptId);
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      _startTicker();
+      AppSnackbar.error(context, 'Could not finish saving your exam session: $message');
+      return;
+    }
 
     if (!mounted) return;
     Navigator.of(context).pushReplacement(

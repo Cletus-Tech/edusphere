@@ -172,7 +172,7 @@ class HomeScreen extends StatelessWidget {
               onActionTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => EducationUpdatesScreen(
-                    audience: isAdmin ? null : educationStage,
+                    audience: isAdmin ? null : (educationStage == 'university' ? 'tertiary' : educationStage),
                   ),
                 ),
               ),

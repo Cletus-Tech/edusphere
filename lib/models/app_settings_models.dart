@@ -384,7 +384,7 @@ class UploadSettingsModel extends Equatable implements FirestoreModel {
     this.allowedExtensions = const [
       'jpg', 'jpeg', 'png', 'gif', 'webp',
       'pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt',
-      'mp4', 'mov', 'mp3', 'wav',
+      'mp4', 'mov', 'webm', 'mp3', 'wav',
     ],
     this.maxConcurrentUploads = 2,
     this.backgroundUploadsEnabled = false,

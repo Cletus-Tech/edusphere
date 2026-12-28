@@ -47,6 +47,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
   bool _reporting = false;
   bool _requiredReported = false;
   bool _readyReported = false;
+  bool? _lastEnabled;
   bool _violationLocked = false;
   bool _faceVerifiedAtStart = false;
   int _missingSamples = 0;
@@ -404,8 +405,22 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
         _notifyRequired(enabled);
         if (!enabled) {
           _notifyReady(true);
+          if (_lastEnabled == true) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              setState(() {
+                _track = null;
+                _faceVerifiedAtStart = false;
+                _missingSince = null;
+                _missingSamples = 0;
+              });
+              unawaited(_stopCamera());
+            });
+          }
+          _lastEnabled = false;
           return const SizedBox.shrink();
         }
+        _lastEnabled = true;
         _notifyReady(_room != null && _track != null && _faceVerifiedAtStart && !_violationLocked);
         return _buildCameraPanel(context);
       },

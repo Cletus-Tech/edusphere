@@ -14,7 +14,7 @@ android {
     // TODO: adjust to match Cletus Tech's real reverse-domain if different.
     namespace = "com.cletustech.edusphere"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = "27.0.12077973"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

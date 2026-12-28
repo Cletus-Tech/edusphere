@@ -326,7 +326,7 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
         evidence: {
           'face_count': _lastFaceCount ?? 0,
           'detection_source': 'livekit_preview_frame_mlkit',
-          'missing_duration_seconds': missingFor?.inSeconds ?? 4,
+          'missing_duration_seconds': missingFor == null ? 2 : missingFor.inMilliseconds / 1000,
           'consecutive_missing_checks': _missingSamples,
           'classification': 'suspected_malpractice',
         },

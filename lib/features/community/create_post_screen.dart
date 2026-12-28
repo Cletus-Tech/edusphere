@@ -169,6 +169,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       Success(data: final profile) => profile?.educationStage ?? 'all',
       _ => 'all',
     };
+    if (audienceSegment == 'all') {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+        AppSnackbar.error(context, 'Choose Pre-varsity or University in your Academic Profile before posting.');
+      }
+      return;
+    }
     final result = await postRepository.createPost(PostModel(
       postId: postId,
       authorId: uid,

@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../../shared/widgets/custom_card.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
+import '../../models/app_settings_models.dart';
+import '../../services/config/branding_service.dart';
+import '../../shared/widgets/lenora_brand_header.dart';
 
 class AboutLenoraScreen extends StatelessWidget {
   const AboutLenoraScreen({super.key});
@@ -20,15 +23,29 @@ class AboutLenoraScreen extends StatelessWidget {
           CustomCard(
             child: Column(
               children: [
-                const CircleAvatar(
-                  radius: 34,
-                  backgroundColor: AppColors.primaryGreen,
-                  child: Icon(Icons.school_outlined, color: AppColors.highlightGold, size: 34),
+                StreamBuilder<BrandingSettingsModel>(
+                  stream: BrandingService.instance.watch(),
+                  initialData: BrandingService.instance.current,
+                  builder: (context, snapshot) {
+                    final branding = snapshot.data ?? const BrandingSettingsModel();
+                    final logo = branding.logoUrl;
+                    return Column(
+                      children: [
+                        if (logo != null && logo.isNotEmpty)
+                          Image.network(logo, height: 88, fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => const LenoraBrandMark(height: 72))
+                        else
+                          const LenoraBrandMark(height: 72),
+                        const SizedBox(height: 12),
+                        Text(branding.appTitle.toUpperCase(),
+                          style: AppTextStyles.headlineLarge(textColor)),
+                        const SizedBox(height: 4),
+                        Text(branding.tagline,
+                          style: AppTextStyles.bodyLarge(AppColors.primaryGreen)),
+                      ],
+                    );
+                  },
                 ),
-                const SizedBox(height: 16),
-                Text('LENORA', style: AppTextStyles.headlineLarge(textColor)),
-                const SizedBox(height: 4),
-                Text('Learn. Grow. Achieve.', style: AppTextStyles.bodyLarge(AppColors.primaryGreen)),
               ],
             ),
           ),

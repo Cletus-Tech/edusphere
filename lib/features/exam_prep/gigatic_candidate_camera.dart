@@ -20,7 +20,6 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
   VideoTrack? _track;
   bool _starting = false;
   String? _error;
-  bool _accepted = false;
 
   Future<void> _start() async {
     if (_starting || _room != null) return;
@@ -44,7 +43,6 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
         if (mounted) setState(() { _starting = false; _error = 'Camera permission is required for this supervised exam.'; });
         return;
       }
-      _accepted = true;
       final response = await Supabase.instance.client.functions.invoke(
         'gigatic-cbt-proctoring',
         body: {'action': 'issue_livekit_token', 'session_id': widget.sessionId},
@@ -52,8 +50,12 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
       final data = Map<String, dynamic>.from(response.data as Map);
       final room = Room();
       await room.connect(data['url'] as String, data['token'] as String);
-      await room.localParticipant.setCameraEnabled(true);
-      final publications = room.localParticipant.videoTracks.values;
+      final localParticipant = room.localParticipant;
+      if (localParticipant == null) {
+        throw StateError('The camera participant could not be initialized.');
+      }
+      await localParticipant.setCameraEnabled(true);
+      final publications = localParticipant.videoTrackPublications.values;
       final publication = publications.isEmpty ? null : publications.first;
       if (publication?.track is VideoTrack) _track = publication!.track as VideoTrack;
       if (!mounted) {
@@ -71,8 +73,11 @@ class _GigaticCandidateCameraState extends State<GigaticCandidateCamera> {
 
   @override
   void dispose() {
-    _room?.localParticipant.setCameraEnabled(false);
-    _room?.disconnect();
+    final room = _room;
+    if (room != null) {
+      room.localParticipant?.setCameraEnabled(false);
+      room.disconnect();
+    }
     super.dispose();
   }
 

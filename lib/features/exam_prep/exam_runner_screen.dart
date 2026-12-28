@@ -77,6 +77,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
   bool _gigaticSettingsResolved = false;
   bool _gigaticRequired = false;
   bool _gigaticCameraReady = false;
+  bool _gigaticViolationLocked = false;
   bool _newSessionAwaitingCamera = false;
   String? _loadError;
   ExamSessionModel? _session;
@@ -219,6 +220,11 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     } else if (_session != null) {
       _startTicker();
     }
+  }
+
+  void _onGigaticViolationLockedChanged(bool locked) {
+    if (!mounted) return;
+    setState(() => _gigaticViolationLocked = locked);
   }
 
   void _onGigaticCameraReady(bool ready) {
@@ -469,7 +475,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop) return;
+        if (didPop || _gigaticViolationLocked) return;
         await _autoSave();
         if (mounted) Navigator.of(context).pop();
       },
@@ -543,6 +549,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
                 sessionId: session.sessionId,
                 onRequiredChanged: _onGigaticRequiredChanged,
                 onReadyChanged: _onGigaticCameraReady,
+        onViolationLockedChanged: _onGigaticViolationLockedChanged,
               ),
               Expanded(
                 child: AbsorbPointer(

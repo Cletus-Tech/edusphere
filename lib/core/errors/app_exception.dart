@@ -38,7 +38,9 @@ class AppException implements Exception {
       return AppException(AppErrorType.network,
         'No internet connection. Please check your network and try again.', cause: error);
     }
-    return AppException(AppErrorType.unknown, friendlyErrorMessage(error), cause: error);
+    final detail = error.toString().replaceAll(RegExp(r'\\s+'), ' ').trim();
+    final readable = detail.length > 240 ? '${detail.substring(0, 240)}…' : detail;
+    return AppException(AppErrorType.unknown, readable.isEmpty ? friendlyErrorMessage(error) : readable, cause: error);
   }
 
   @override

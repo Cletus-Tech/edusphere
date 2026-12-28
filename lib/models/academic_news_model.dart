@@ -1,16 +1,16 @@
 class AcademicNewsModel {
   final String id, title, summary, body, newsType, audience;
-  final String? sourceName, sourceUrl, imageUrl;
+  final String? sourceName, sourceUrl, imageUrl, institutionId;
   final List<String> tags;
   final bool isPinned;
   final DateTime? publishedAt;
-  const AcademicNewsModel({required this.id, required this.title, required this.summary, required this.body, required this.newsType, required this.audience, this.sourceName, this.sourceUrl, this.imageUrl, this.tags = const [], this.isPinned = false, this.publishedAt});
+  const AcademicNewsModel({required this.id, required this.title, required this.summary, required this.body, required this.newsType, required this.audience, this.sourceName, this.sourceUrl, this.imageUrl, this.institutionId, this.tags = const [], this.isPinned = false, this.publishedAt});
   factory AcademicNewsModel.fromMap(Map<String, dynamic> map) => AcademicNewsModel(
     id: map['id']?.toString() ?? '', title: map['title']?.toString() ?? '',
     summary: map['summary']?.toString() ?? '', body: map['body']?.toString() ?? '',
     newsType: map['news_type']?.toString() ?? 'general', audience: map['audience']?.toString() ?? 'all',
     sourceName: map['source_name']?.toString(), sourceUrl: map['source_url']?.toString(),
-    imageUrl: map['image_url']?.toString(),
+    imageUrl: map['image_url']?.toString(), institutionId: map['institution_id']?.toString(),
     tags: (map['tags'] as List<dynamic>? ?? const []).map((e) => e.toString()).toList(),
     isPinned: map['is_pinned'] as bool? ?? false,
     publishedAt: DateTime.tryParse(map['published_at']?.toString() ?? '')?.toLocal(),

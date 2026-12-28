@@ -1,26 +1,25 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
-/// Every backend model implements this so repositories can persist and
-/// rehydrate documents generically (see `BaseRepository`).
+/// Shared model contract for Lenora's Supabase-backed repositories.
 abstract class FirestoreModel {
   String get id;
   Map<String, dynamic> toMap();
 }
 
-/// Small helpers so every model converts Firestore Timestamps the same
-/// way instead of each file reinventing null-handling.
+/// Date and JSON helpers retained under the legacy class name so existing
+/// models can be migrated without changing every constructor at once.
 class FirestoreConvert {
   FirestoreConvert._();
 
   static DateTime dateTime(dynamic value, {DateTime? fallback}) {
-    if (value is Timestamp) return value.toDate();
     if (value is DateTime) return value;
+    if (value is String) return DateTime.tryParse(value) ?? fallback ?? DateTime.now();
+    if (value is num) return DateTime.fromMillisecondsSinceEpoch(value.toInt(), isUtc: true);
     return fallback ?? DateTime.now();
   }
 
   static DateTime? dateTimeOrNull(dynamic value) {
-    if (value is Timestamp) return value.toDate();
     if (value is DateTime) return value;
+    if (value is String) return DateTime.tryParse(value);
+    if (value is num) return DateTime.fromMillisecondsSinceEpoch(value.toInt(), isUtc: true);
     return null;
   }
 
@@ -29,7 +28,7 @@ class FirestoreConvert {
     return const [];
   }
 
-  static Timestamp toTimestamp(DateTime value) => Timestamp.fromDate(value);
+  static DateTime toTimestamp(DateTime value) => value;
 
   static Map<String, dynamic> map(dynamic value) {
     if (value is Map<String, dynamic>) return value;

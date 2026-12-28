@@ -11,6 +11,7 @@ import 'services/config/branding_service.dart';
 import 'services/config/dashboard_config_service.dart';
 import 'services/config/feature_flag_service.dart';
 import 'services/firebase/firebase_options.dart';
+import 'services/firebase/auth_service.dart';
 import 'services/firebase/messaging_service.dart';
 import 'services/upload/upload_engine.dart';
 import 'services/supabase/supabase_config.dart';
@@ -23,6 +24,7 @@ Future<void> main() async {
     url: SupabaseConfig.url,
     publishableKey: SupabaseConfig.publishableKey,
   );
+  AuthService().startPathwaySync();
 
   // Firebase is retained only as the current push-notification transport.
   // Authentication, database reads/writes, and file storage are Supabase-only.

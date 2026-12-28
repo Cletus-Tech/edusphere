@@ -19,8 +19,8 @@ dependencies:
 
   # Firebase remains only for FCM push notifications; app auth, database,
   # and object storage are provided by Supabase.
-  firebase_core: ^2.31.0
-  firebase_messaging: ^14.9.2
+  firebase_core: 4.7.0
+  firebase_messaging: 16.2.0
 
   # UI / UX
   google_fonts: ^6.2.1

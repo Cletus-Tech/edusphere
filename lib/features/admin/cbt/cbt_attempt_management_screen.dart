@@ -192,13 +192,13 @@ class _AttemptRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                attempt.resultReleased ? '${attempt.publishedScorePercent.toStringAsFixed(0)}%' : 'Pending',
+                (attempt.resultReleased ?? exam.showResultsImmediately) ? '${attempt.publishedScorePercent.toStringAsFixed(0)}%' : 'Pending',
                 style: AppTextStyles.titleMedium(
-                  attempt.resultReleased ? scoreColor : AppColors.highlightOrange,
+                  (attempt.resultReleased ?? exam.showResultsImmediately) ? scoreColor : AppColors.highlightOrange,
                 ),
               ),
               Text(
-                attempt.resultReleased ? (attempt.passed ? 'Passed' : 'Failed') : 'Awaiting release',
+                (attempt.resultReleased ?? exam.showResultsImmediately) ? (attempt.passed ? 'Passed' : 'Failed') : 'Awaiting release',
                 style: AppTextStyles.bodySmall(
                   attempt.resultReleased ? scoreColor : AppColors.highlightOrange,
                 ),

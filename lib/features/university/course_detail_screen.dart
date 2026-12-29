@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/enums/learning_material_type.dart';
+import '../../core/enums/content_type.dart';
 import '../../models/course_model.dart';
 import '../../models/learning_material_model.dart';
 import '../../repositories/learning_material_repository.dart';
@@ -10,6 +11,7 @@ import '../../theme/app_text_styles.dart';
 import '../learn/learning_materials/learning_library_screen.dart';
 import '../learn/learning_materials/material_detail_screen.dart';
 import '../learn/learning_materials/widgets/material_card.dart';
+import '../exam_prep/exam_list_screen.dart';
 
 /// Stage 4.4 Part 4 — the Course page. Deliberately does **not** stand
 /// up a second content system: every material shown here comes from the
@@ -165,16 +167,32 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
             ),
             const SizedBox(height: 4),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  TextButton.icon(
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ExamListScreen(
+                            examTypeId: ExamType.practiceTest.id,
+                            title: '${course.title} Practice',
+                            mode: ExamMode.practice,
+                            subjectIds: [course.courseId],
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(Icons.quiz_outlined),
+                      label: const Text('Practice this subject'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'Search all materials',
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => LearningLibraryScreen(courseId: course.courseId)),
                     ),
-                    icon: const Icon(Icons.search_rounded, size: 18),
-                    label: const Text('Search all materials'),
+                    icon: const Icon(Icons.search_rounded),
                   ),
                 ],
               ),

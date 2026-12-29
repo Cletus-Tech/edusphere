@@ -22,7 +22,7 @@ class ExamResultScreen extends StatelessWidget {
     final titleColor = Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary;
     final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
 
-    if (!exam.showResultsImmediately && !attempt.resultReleased) {
+    if (!attempt.resultReleased) {
       return Scaffold(
         appBar: AppBar(title: Text(exam.title), automaticallyImplyLeading: false),
         body: SafeArea(
@@ -100,6 +100,19 @@ class ExamResultScreen extends StatelessWidget {
                 ],
               ),
             ),
+            if ((attempt.adminRemark ?? '').trim().isNotEmpty) ...[
+              const SizedBox(height: 16),
+              CustomCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Administrator remark', style: AppTextStyles.titleMedium(titleColor)),
+                    const SizedBox(height: 6),
+                    Text(attempt.adminRemark!, style: AppTextStyles.bodyMedium(bodyColor)),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             Row(
               children: [

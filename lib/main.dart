@@ -26,6 +26,34 @@ void main() {
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
 
+    ErrorWidget.builder = (details) => const Material(
+      color: Color(0xFFF7F7F5),
+      child: Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.error_outline_rounded,
+                color: Color(0xFF8A6A25),
+                size: 34,
+              ),
+              SizedBox(height: 12),
+              Text(
+                "This part of Lenora couldn't load. Please go back and try again.",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFF303030),
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
     FlutterError.onError = (details) {
       FlutterError.presentError(details);
       AppLogger.error(

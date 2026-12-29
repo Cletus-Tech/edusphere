@@ -18,6 +18,7 @@ import '../../shared/widgets/section_header.dart';
 import '../../shared/widgets/state_views.dart';
 import 'notifications_screen.dart';
 import 'education_updates_screen.dart';
+import '../university/university_programme_search_screen.dart';
 
 /// Home tab. Stage 2 replaces every no-op button from the Stage 1 mockup
 /// with a real destination: [DashboardConfigService] (already running
@@ -78,6 +79,7 @@ class HomeScreen extends StatelessWidget {
     'neco': AppRoutes.neco,
     'cbt': AppRoutes.cbt,
     'university': AppRoutes.university,
+    'university_transition': AppRoutes.universityTransition,
   };
 
   // Stage CBT-2: 'cbt' added to the default fallback — `_openTile`
@@ -87,6 +89,7 @@ class HomeScreen extends StatelessWidget {
   // configurable architecture, not a Home redesign — one entry in an
   // existing list.
   static const List<(String, IconData, Color)> _fallbackQuickAccess = [
+    ('university_transition', Icons.explore_rounded, AppColors.primaryBlue),
     ('university', Icons.account_balance_rounded, AppColors.primaryBlue),
     ('cbt', Icons.laptop_chromebook_rounded, AppColors.secondaryIndigo),
     ('jamb', Icons.assignment_rounded, AppColors.secondaryIndigo),
@@ -109,7 +112,7 @@ class HomeScreen extends StatelessWidget {
   bool _isTileAllowed(String key) {
     if (isAdmin) return true;
     if (educationStage == 'university') {
-      return !{'jamb', 'waec', 'neco'}.contains(key);
+      return !{'jamb', 'waec', 'neco', 'university_transition'}.contains(key);
     }
     if (educationStage == 'prevarsity') return key != 'university';
     return false;
@@ -644,11 +647,11 @@ class _QuickAccessRow extends StatelessWidget {
         final allowedFallback = HomeScreen._fallbackQuickAccess
             .where((item) => isAdmin ||
                 (educationStage == 'prevarsity' && item.$1 != 'university') ||
-                (educationStage == 'university' && !{'jamb', 'waec', 'neco'}.contains(item.$1)))
+                (educationStage == 'university' && !{'jamb', 'waec', 'neco', 'university_transition'}.contains(item.$1)))
             .toList();
         final allowedConfigured = configuredCards.where((card) {
           if (isAdmin) return true;
-          if (educationStage == 'university') return !{'jamb', 'waec', 'neco'}.contains(card.key);
+          if (educationStage == 'university') return !{'jamb', 'waec', 'neco', 'university_transition'}.contains(card.key);
           if (educationStage == 'prevarsity') return card.key != 'university';
           return false;
         }).toList();
@@ -671,6 +674,7 @@ class _QuickAccessRow extends StatelessWidget {
                 final item = allowedFallback[i];
                 key = item.$1;
                 title = switch (key) {
+                  'university_transition' => 'University Pathway',
                   'university' => 'University',
                   'jamb' => 'JAMB',
                   'waec' => 'WAEC',

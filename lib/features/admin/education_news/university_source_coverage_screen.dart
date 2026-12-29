@@ -128,14 +128,14 @@ class _CoverageCard extends StatelessWidget {
           ],
           if (urls.isNotEmpty) ...[
             const SizedBox(height: 8),
-            const Text('Verified alternative channels', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+            const Text('Alternative / reference links', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
             ...urls.map((url) => Padding(
               padding: const EdgeInsets.only(top: 3),
               child: SelectableText(url, style: TextStyle(fontSize: 12, color: muted)),
             )),
           ] else ...[
             const SizedBox(height: 8),
-            Text('No verified alternative channel is configured yet.', style: TextStyle(fontSize: 12, color: muted)),
+            Text('No automated alternative feed is configured yet.', style: TextStyle(fontSize: 12, color: muted)),
           ],
           if (notes.isNotEmpty) ...[
             const SizedBox(height: 8),

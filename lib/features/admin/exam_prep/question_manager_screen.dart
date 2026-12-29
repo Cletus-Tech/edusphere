@@ -194,6 +194,7 @@ class _QuestionEditorScreenState extends State<_QuestionEditorScreen> {
   late final TextEditingController _textController;
   late final TextEditingController _explanationController;
   late final TextEditingController _topicController;
+  late final TextEditingController _aspectController;
   late final TextEditingController _pointsController;
   late final TextEditingController _shortAnswerController;
   late List<TextEditingController> _optionControllers;
@@ -210,6 +211,7 @@ class _QuestionEditorScreenState extends State<_QuestionEditorScreen> {
     _textController = TextEditingController(text: e?.text ?? '');
     _explanationController = TextEditingController(text: e?.explanation ?? '');
     _topicController = TextEditingController(text: e?.topic ?? '');
+    _aspectController = TextEditingController(text: e?.aspect ?? '');
     _pointsController = TextEditingController(text: (e?.points ?? 1).toString());
     _shortAnswerController = TextEditingController(
       text: e != null && (e.type == QuestionType.fillInTheBlank || e.type == QuestionType.shortAnswer)
@@ -252,6 +254,7 @@ class _QuestionEditorScreenState extends State<_QuestionEditorScreen> {
     _textController.dispose();
     _explanationController.dispose();
     _topicController.dispose();
+    _aspectController.dispose();
     _pointsController.dispose();
     _shortAnswerController.dispose();
     for (final c in _optionControllers) {
@@ -315,6 +318,7 @@ class _QuestionEditorScreenState extends State<_QuestionEditorScreen> {
       explanation: _explanationController.text.trim().isEmpty ? null : _explanationController.text.trim(),
       difficulty: _difficulty,
       topic: _topicController.text.trim().isEmpty ? null : _topicController.text.trim(),
+      aspect: _aspectController.text.trim().isEmpty ? null : _aspectController.text.trim(),
       tags: widget.existing?.tags ?? const [],
       imageUrl: widget.existing?.imageUrl,
       type: _type,
@@ -461,6 +465,8 @@ class _QuestionEditorScreenState extends State<_QuestionEditorScreen> {
               ),
               const SizedBox(height: 12),
               AppTextField(controller: _topicController, hintText: 'Topic (optional)'),
+              const SizedBox(height: 12),
+              AppTextField(controller: _aspectController, hintText: 'Topic aspect / subtopic (optional)'),
               const SizedBox(height: 12),
               AppTextField(
                 controller: _pointsController,

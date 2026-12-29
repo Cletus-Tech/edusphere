@@ -45,6 +45,9 @@ class _TaxonomyImportSpec implements CsvImportSpec<QuestionTaxonomyModel>, Prepa
 
   @override
   Future<void> prepare() async {
+    _subjectsByName.clear();
+    _existingKeys.clear();
+    _fileKeys.clear();
     final subjectsResult = await SubjectRepository().getWhere(
       query: (q) => q.where('categoryId', isEqualTo: categoryId).where('isActive', isEqualTo: true),
     );

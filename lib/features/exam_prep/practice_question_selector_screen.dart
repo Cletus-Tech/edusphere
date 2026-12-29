@@ -1,0 +1,299 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import '../../core/enums/content_type.dart';
+import '../../models/course_model.dart';
+import '../../models/exam_model.dart';
+import '../../models/exam_session_model.dart';
+import '../../models/exam_model.dart' show QuestionModel;
+import '../../models/question_taxonomy_model.dart';
+import '../../repositories/learning_repository.dart';
+import '../../repositories/question_taxonomy_repository.dart';
+import '../../shared/widgets/custom_card.dart';
+import '../../shared/widgets/state_views.dart';
+import '../../theme/app_colors.dart';
+import '../../theme/app_text_styles.dart';
+import 'exam_runner_screen.dart';
+
+/// Guided practice: choose an admin-configured practice exam, then narrow
+/// its question bank to a topic/aspect or mix everything. It never changes
+/// official/mock entry points and never edits the underlying question bank.
+class PracticeQuestionSelectorScreen extends StatefulWidget {
+  final CourseModel subject;
+  const PracticeQuestionSelectorScreen({super.key, required this.subject});
+
+  @override
+  State<PracticeQuestionSelectorScreen> createState() => _PracticeQuestionSelectorScreenState();
+}
+
+class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelectorScreen> {
+  late final Stream<List<ExamModel>> _exams;
+  ExamModel? _selectedExam;
+  Future<List<QuestionModel>>? _questionsFuture;
+  String? _topic;
+  String? _aspect;
+  int _questionCount = 0;
+  bool _shuffle = true;
+  bool _starting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _exams = ExamRepository().streamCollection();
+  }
+
+  Future<void> _chooseExam(ExamModel exam) async {
+    setState(() {
+      _selectedExam = exam;
+      _topic = null;
+      _aspect = null;
+      _questionCount = 0;
+      _questionsFuture = QuestionRepository().fetchPageForExam(
+        exam.examId,
+        limit: exam.totalQuestions > 0 ? exam.totalQuestions : 500,
+      );
+    });
+  }
+
+  List<String> _topics(List<QuestionModel> questions, List<QuestionTaxonomyModel> taxonomy) {
+    final values = <String>{
+      ...questions.map((q) => q.topic?.trim() ?? '').where((v) => v.isNotEmpty),
+      ...taxonomy.map((t) => t.topic.trim()).where((v) => v.isNotEmpty),
+    };
+    final sorted = values.toList()..sort();
+    return sorted;
+  }
+
+  List<String> _aspects(List<QuestionModel> questions, List<QuestionTaxonomyModel> taxonomy) {
+    final values = <String>{
+      ...questions
+          .where((q) => _topic == null || q.topic?.trim() == _topic)
+          .map((q) => q.aspect?.trim() ?? '')
+          .where((v) => v.isNotEmpty),
+      ...taxonomy
+          .where((t) => _topic == null || t.topic == _topic)
+          .map((t) => t.aspect?.trim() ?? '')
+          .where((v) => v.isNotEmpty),
+    };
+    final sorted = values.toList()..sort();
+    return sorted;
+  }
+
+  List<QuestionModel> _filtered(List<QuestionModel> questions) => questions.where((q) {
+        if (_topic != null && q.topic?.trim() != _topic) return false;
+        if (_aspect != null && q.aspect?.trim() != _aspect) return false;
+        return true;
+      }).toList();
+
+  Future<void> _startPractice(List<QuestionModel> questions) async {
+    final exam = _selectedExam;
+    if (exam == null || _starting) return;
+    var pool = _filtered(questions);
+    if (pool.isEmpty) return;
+    if (_questionCount > 0 && pool.length > _questionCount) {
+      pool = [...pool]..shuffle(Random());
+      pool = pool.take(_questionCount).toList();
+    }
+    final ids = pool.map((q) => q.questionId).toList();
+    setState(() => _starting = true);
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ExamRunnerScreen(
+          exam: exam,
+          mode: ExamMode.practice,
+          questionIdsOverride: ids,
+          shuffleQuestionsOverride: _shuffle,
+        ),
+      ),
+    );
+    if (mounted) setState(() => _starting = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final subject = widget.subject;
+    final textColor = Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary;
+    final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
+    return Scaffold(
+      appBar: AppBar(title: Text('${subject.title} Practice')),
+      body: SafeArea(
+        child: StreamBuilder<List<ExamModel>>(
+          stream: _exams,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
+            if (snapshot.hasError) return const ErrorView(message: 'Could not load practice sets right now.');
+            final exams = (snapshot.data ?? const <ExamModel>[]).where((exam) =>
+                exam.isCurrentlyAvailable &&
+                exam.supportedModes.contains(ExamMode.practice) &&
+                (exam.courseId == subject.courseId || exam.subjectId == subject.courseId)).toList()
+              ..sort((a, b) => a.title.compareTo(b.title));
+            if (exams.isEmpty) {
+              return const EmptyView(
+                icon: Icons.quiz_outlined,
+                message: 'No practice question sets are available for this subject yet.',
+              );
+            }
+            if (_selectedExam == null) {
+              return ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  Text('Choose what to practise', style: AppTextStyles.titleMedium(textColor)),
+                  const SizedBox(height: 6),
+                  Text('Select a practice set. You can then practise everything or focus on a topic and aspect.',
+                      style: AppTextStyles.bodySmall(bodyColor)),
+                  const SizedBox(height: 16),
+                  for (final exam in exams)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: CustomCard(
+                        onTap: () => _chooseExam(exam),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.menu_book_rounded, color: AppColors.accentGreen),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(exam.title, style: AppTextStyles.titleMedium(textColor)),
+                                  Text(
+                                    '${exam.totalQuestions > 0 ? exam.totalQuestions : 'Question bank'} questions · Practice',
+                                    style: AppTextStyles.bodySmall(bodyColor),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right_rounded),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            }
+
+            final exam = _selectedExam!;
+            return FutureBuilder<List<QuestionModel>>(
+              future: _questionsFuture,
+              builder: (context, questionSnapshot) {
+                if (questionSnapshot.connectionState == ConnectionState.waiting) return const LoadingView();
+                if (questionSnapshot.hasError) return const ErrorView(message: 'Could not load this question bank.');
+                final questions = questionSnapshot.data ?? const <QuestionModel>[];
+                if (questions.isEmpty) {
+                  return const EmptyView(icon: Icons.quiz_outlined, message: 'No questions have been added to this practice set yet.');
+                }
+                return StreamBuilder<List<QuestionTaxonomyModel>>(
+                  stream: QuestionTaxonomyRepository().watchBySubject(subject.courseId),
+                  builder: (context, taxonomySnapshot) {
+                    final taxonomy = taxonomySnapshot.data ?? const <QuestionTaxonomyModel>[];
+                    final topics = _topics(questions, taxonomy);
+                    final aspects = _aspects(questions, taxonomy);
+                    final matching = _filtered(questions);
+                    final counts = [0, 10, 20, 30, 50].where((n) => n == 0 || matching.length >= n).toList();
+                    if (!counts.contains(_questionCount)) _questionCount = 0;
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+                      children: [
+                        Row(
+                          children: [
+                            IconButton(
+                              onPressed: () => setState(() {
+                                _selectedExam = null;
+                                _questionsFuture = null;
+                              }),
+                              icon: const Icon(Icons.arrow_back_rounded),
+                            ),
+                            Expanded(child: Text(exam.title, style: AppTextStyles.titleMedium(textColor))),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text('Choose a topic or practise across the entire question bank.',
+                            style: AppTextStyles.bodySmall(bodyColor)),
+                        const SizedBox(height: 18),
+                        Text('Topic', style: AppTextStyles.titleMedium(textColor)),
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<String?>(
+                          value: _topic,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Question coverage'),
+                          items: [
+                            const DropdownMenuItem<String?>(value: null, child: Text('All topics / mixed practice')),
+                            ...topics.map((t) => DropdownMenuItem<String?>(value: t, child: Text(t))),
+                          ],
+                          onChanged: (value) => setState(() {
+                            _topic = value;
+                            _aspect = null;
+                            _questionCount = 0;
+                          }),
+                        ),
+                        if (aspects.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Text('Aspect / subtopic', style: AppTextStyles.titleMedium(textColor)),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<String?>(
+                            value: _aspect,
+                            isExpanded: true,
+                            decoration: const InputDecoration(labelText: 'Narrow the practice further'),
+                            items: [
+                              const DropdownMenuItem<String?>(value: null, child: Text('All aspects')),
+                              ...aspects.map((a) => DropdownMenuItem<String?>(value: a, child: Text(a))),
+                            ],
+                            onChanged: (value) => setState(() => _aspect = value),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        Text('Number of questions', style: AppTextStyles.titleMedium(textColor)),
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<int>(
+                          value: _questionCount,
+                          decoration: const InputDecoration(labelText: 'Practice length'),
+                          items: counts.map((n) => DropdownMenuItem<int>(
+                                value: n,
+                                child: Text(n == 0 ? 'All available (${matching.length})' : '$n questions'),
+                              )).toList(),
+                          onChanged: (value) => setState(() => _questionCount = value ?? 0),
+                        ),
+                        const SizedBox(height: 8),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Shuffle questions'),
+                          subtitle: const Text('Randomize the order for this practice session.'),
+                          value: _shuffle,
+                          onChanged: (value) => setState(() => _shuffle = value),
+                        ),
+                        const SizedBox(height: 8),
+                        CustomCard(
+                          child: Row(
+                            children: [
+                              const Icon(Icons.library_books_outlined, color: AppColors.accentGreen),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  '${matching.length} question${matching.length == 1 ? '' : 's'} match this selection.',
+                                  style: AppTextStyles.bodyMedium(textColor),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: matching.isEmpty || _starting ? null : () => _startPractice(questions),
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: Text(_starting ? 'Starting…' : 'Start practice'),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

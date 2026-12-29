@@ -13,6 +13,7 @@ import '../../../shared/widgets/custom_card.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
+import 'bulk_subject_upload_screen.dart';
 
 /// Stage 4.5 Part 5 — manages `subjects/{subjectId}` for one exam-prep
 /// category (`categoryId: 'waec'` today). Deliberately not
@@ -240,7 +241,23 @@ class _SubjectManagerScreenState extends State<SubjectManagerScreen> {
     final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
 
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.categoryLabel} Subjects')),
+      appBar: AppBar(
+        title: Text('${widget.categoryLabel} Subjects'),
+        actions: [
+          IconButton(
+            tooltip: 'Bulk upload subjects',
+            icon: const Icon(Icons.upload_file_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => BulkSubjectUploadScreen(
+                  categoryId: widget.categoryId,
+                  categoryLabel: widget.categoryLabel,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(),
         child: const Icon(Icons.add_rounded),

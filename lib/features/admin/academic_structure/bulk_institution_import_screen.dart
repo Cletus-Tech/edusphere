@@ -95,7 +95,23 @@ class _InstitutionImportSpec implements CsvImportSpec<Map<String, dynamic>> {
     if (!const ['federal', 'state', 'private', 'other'].contains(ownership)) {
       return ImportRowResult.invalid(row.rowNumber, 'ownershipType must be federal, state, private or other.');
     }
-    final website = f.length > 7 ? f[7].trim() : '';\n    final establishedRaw = f.length > 8 ? f[8].trim() : '';\n    final yearEstablished = establishedRaw.isEmpty ? null : int.tryParse(establishedRaw);\n    if (establishedRaw.isNotEmpty && (yearEstablished == null || yearEstablished < 1000 || yearEstablished > DateTime.now().year)) {\n      return ImportRowResult.invalid(row.rowNumber, 'yearEstablished must be a valid four-digit year.');\n    }\n    final sourceUrl = f.length > 9 ? f[9].trim() : '';\n    if (sourceUrl.isNotEmpty && (Uri.tryParse(sourceUrl)?.hasScheme != true || Uri.tryParse(sourceUrl)?.hasAuthority != true)) {\n      return ImportRowResult.invalid(row.rowNumber, 'sourceUrl must be a valid URL.');\n    }
+    final website = f.length > 7 ? f[7].trim() : '';
+    final establishedRaw = f.length > 8 ? f[8].trim() : '';
+    final yearEstablished = establishedRaw.isEmpty ? null : int.tryParse(establishedRaw);
+    if (establishedRaw.isNotEmpty &&
+        (yearEstablished == null ||
+            yearEstablished < 1000 ||
+            yearEstablished > DateTime.now().year)) {
+      return ImportRowResult.invalid(
+          row.rowNumber, 'yearEstablished must be a valid four-digit year.');
+    }
+    final sourceUrl = f.length > 9 ? f[9].trim() : '';
+    if (sourceUrl.isNotEmpty &&
+        (Uri.tryParse(sourceUrl)?.hasScheme != true ||
+            Uri.tryParse(sourceUrl)?.hasAuthority != true)) {
+      return ImportRowResult.invalid(
+          row.rowNumber, 'sourceUrl must be a valid URL.');
+    }
     if (website.isNotEmpty && (Uri.tryParse(website)?.hasScheme != true || Uri.tryParse(website)?.hasAuthority != true)) {
       return ImportRowResult.invalid(row.rowNumber, 'officialWebsite must be a valid URL.');
     }
@@ -108,7 +124,9 @@ class _InstitutionImportSpec implements CsvImportSpec<Map<String, dynamic>> {
       'state_region': state.isEmpty ? null : state,
       'country_code': 'NG',
       'ownership_type': ownership,
-      'official_website': website.isEmpty ? null : website,\n      'year_established': yearEstablished,\n      'verified_source_url': sourceUrl.isEmpty ? null : sourceUrl,
+      'official_website': website.isEmpty ? null : website,
+      'year_established': yearEstablished,
+      'verified_source_url': sourceUrl.isEmpty ? null : sourceUrl,
     });
   }
 

@@ -14,7 +14,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../exam_prep/exam_attempt_resolver.dart';
-import '../../exam_prep/exam_result_screen.dart';
+import 'exam_marking_screen.dart';
 
 /// Stage CBT-3 — "Attempt Management". Read access reuses
 /// [ExamAttemptRepository.watchRecentForAdmin] (new this stage, but a
@@ -26,12 +26,9 @@ import '../../exam_prep/exam_result_screen.dart';
 /// screen exposes a capability the security model already anticipated,
 /// rather than adding a new one.
 ///
-/// What this deliberately does NOT do: reset/edit an attempt's score,
-/// or resume it on the student's behalf. [ExamAttemptModel] is
-/// immutable-by-design once submitted (see [ExamAttemptRepository]'s
-/// own doc comment on why it's a separate collection from sessions) —
-/// the only admin action that respects that is delete (e.g. removing a
-/// duplicate or erroneous record), never a silent edit.
+/// The detail action now opens the dedicated marking centre. It preserves
+/// the original auto-score, stores an auditable admin score/remark, and only
+/// makes a deferred official result visible after an explicit release.
 class CbtAttemptManagementScreen extends StatefulWidget {
   const CbtAttemptManagementScreen({super.key});
 
@@ -131,7 +128,7 @@ class _CbtAttemptManagementScreenState extends State<CbtAttemptManagementScreen>
                         exam: exam,
                         onTap: () => Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => ExamResultScreen(exam: exam, attempt: attempt)),
+                          MaterialPageRoute(builder: (_) => ExamMarkingScreen(exam: exam, attempt: attempt)),
                         ),
                         onDelete: () => _delete(attempt, exam),
                       ),

@@ -14,6 +14,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import 'bulk_subject_upload_screen.dart';
+import 'bulk_question_taxonomy_upload_screen.dart';
 
 /// Stage 4.5 Part 5 — manages `subjects/{subjectId}` for one exam-prep
 /// category (`categoryId: 'waec'` today). Deliberately not
@@ -250,6 +251,18 @@ class _SubjectManagerScreenState extends State<SubjectManagerScreen> {
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => BulkSubjectUploadScreen(
+                  categoryId: widget.categoryId,
+                  categoryLabel: widget.categoryLabel,
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Bulk upload topics and aspects',
+            icon: const Icon(Icons.account_tree_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => BulkQuestionTaxonomyUploadScreen(
                   categoryId: widget.categoryId,
                   categoryLabel: widget.categoryLabel,
                 ),

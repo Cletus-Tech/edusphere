@@ -39,6 +39,8 @@ class _InstitutionImportSpec implements CsvImportSpec<Map<String, dynamic>> {
         'isActive',
         'ownershipType',
         'officialWebsite',
+        'yearEstablished',
+        'sourceUrl',
       ];
 
   @override
@@ -50,7 +52,7 @@ class _InstitutionImportSpec implements CsvImportSpec<Map<String, dynamic>> {
       '${columnOrder.join(', ')}\n\n'
       'Required: name, shortName, type. Type: university, polytechnic, collegeOfEducation, secondarySchool, trainingCenter. '
       'ownershipType: federal, state, private, other (defaults to other). '
-      'state and officialWebsite are optional. country defaults to Nigeria. '
+      'shortName, state, officialWebsite, yearEstablished and sourceUrl are optional. country defaults to Nigeria. '
       'isActive is retained for compatibility; new catalogue records are imported as unpublished drafts and must be verified before students can see them.';
 
   String _slug(String value) => value
@@ -69,7 +71,7 @@ class _InstitutionImportSpec implements CsvImportSpec<Map<String, dynamic>> {
     final shortName = f[1].trim();
     final rawType = f[2].trim().toLowerCase();
     if (name.isEmpty) return ImportRowResult.invalid(row.rowNumber, 'Institution name is empty.');
-    if (shortName.isEmpty) return ImportRowResult.invalid(row.rowNumber, 'Short name/code is empty.');
+
 
     final type = switch (rawType) {
       'university' => 'university',
@@ -93,27 +95,30 @@ class _InstitutionImportSpec implements CsvImportSpec<Map<String, dynamic>> {
     if (!const ['federal', 'state', 'private', 'other'].contains(ownership)) {
       return ImportRowResult.invalid(row.rowNumber, 'ownershipType must be federal, state, private or other.');
     }
-    final website = f.length > 7 ? f[7].trim() : '';
+    final website = f.length > 7 ? f[7].trim() : '';\n    final establishedRaw = f.length > 8 ? f[8].trim() : '';\n    final yearEstablished = establishedRaw.isEmpty ? null : int.tryParse(establishedRaw);\n    if (establishedRaw.isNotEmpty && (yearEstablished == null || yearEstablished < 1000 || yearEstablished > DateTime.now().year)) {\n      return ImportRowResult.invalid(row.rowNumber, 'yearEstablished must be a valid four-digit year.');\n    }\n    final sourceUrl = f.length > 9 ? f[9].trim() : '';\n    if (sourceUrl.isNotEmpty && (Uri.tryParse(sourceUrl)?.hasScheme != true || Uri.tryParse(sourceUrl)?.hasAuthority != true)) {\n      return ImportRowResult.invalid(row.rowNumber, 'sourceUrl must be a valid URL.');\n    }
     if (website.isNotEmpty && (Uri.tryParse(website)?.hasScheme != true || Uri.tryParse(website)?.hasAuthority != true)) {
       return ImportRowResult.invalid(row.rowNumber, 'officialWebsite must be a valid URL.');
     }
 
     return ImportRowResult.valid(row.rowNumber, {
       'name': name,
-      'shortName': shortName,
+      'shortName': shortName.isEmpty ? null : shortName,
       'slug': _slug(name),
       'institution_type': type,
       'state_region': state.isEmpty ? null : state,
       'country_code': 'NG',
       'ownership_type': ownership,
-      'official_website': website.isEmpty ? null : website,
+      'official_website': website.isEmpty ? null : website,\n      'year_established': yearEstablished,\n      'verified_source_url': sourceUrl.isEmpty ? null : sourceUrl,
     });
   }
 
   @override
   Future<Result<void>> save(Map<String, dynamic> item) async {
     try {
-      await _client.from('academic_institutions').upsert({
+      final existing = await _client.from('academic_institutions')
+          .select('id,verification_status,published,verified_at')
+          .eq('slug', item['slug']).maybeSingle();
+      final payload = <String, dynamic>{
         'slug': item['slug'],
         'name': item['name'],
         'institution_type': item['institution_type'],
@@ -121,9 +126,19 @@ class _InstitutionImportSpec implements CsvImportSpec<Map<String, dynamic>> {
         'state_region': item['state_region'],
         'official_website': item['official_website'],
         'ownership_type': item['ownership_type'],
-        'verification_status': 'draft',
-        'published': false,
-      }, onConflict: 'slug');
+        'year_established': item['year_established'],
+        'verified_source_url': item['verified_source_url'],
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
+      if (existing == null) {
+        payload.addAll({'verification_status': 'draft', 'published': false});
+        await _client.from('academic_institutions').insert(payload);
+      } else {
+        // Refresh catalogue metadata without silently unpublishing a record
+        // that an administrator has already verified.
+        await _client.from('academic_institutions')
+            .update(payload).eq('id', existing['id']);
+      }
       return const Result.success(null);
     } catch (error) {
       return Result.failure(error.toString().replaceFirst('Exception: ', '').trim());
@@ -132,7 +147,7 @@ class _InstitutionImportSpec implements CsvImportSpec<Map<String, dynamic>> {
 
   @override
   String describeValid(Map<String, dynamic> item) =>
-      '${item['name']} (${item['shortName']}) · ${item['ownership_type']}';
+      '${item['name']}${item['shortName'] == null ? '' : ' (${item['shortName']})'} · ${item['ownership_type']}';
 
   @override
   void logImport(int uploadedCount) {

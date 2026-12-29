@@ -22,46 +22,46 @@ The column order is strict. Include the header row exactly as shown.
 ### Faculties
 ```csv
 institutionName,name,description,sortOrder
-Federal University of Technology, Akure,School of Electrical System Engineering,Official faculty name,1
+"Federal University of Technology, Akure","School of Electrical System Engineering","Official faculty name",1
 ```
 
 ### Departments
 ```csv
 institutionName,facultyName,name,description,sortOrder
-Federal University of Technology, Akure,School of Electrical System Engineering,Information and Communication Technology,Official department name,1
+"Federal University of Technology, Akure","School of Electrical System Engineering","Information and Communication Technology","Official department name",1
 ```
 
 ### Programmes
 ```csv
 institutionName,departmentName,name,slug,qualification,programmeCode,durationYears
-Federal University of Technology, Akure,Information and Communication Technology,Bachelor of Engineering in Information and Communication Technology,bachelor-of-engineering-in-information-and-communication-technology,B.Eng.,,5
+"Federal University of Technology, Akure","Information and Communication Technology","Bachelor of Engineering in Information and Communication Technology",bachelor-of-engineering-in-information-and-communication-technology,B.Eng.,,5
 ```
 
 ### Programme levels
 ```csv
 institutionName,programmeName,label,levelCode,sortOrder
-Federal University of Technology, Akure,Information and Communication Technology,100 Level,100L,1
+"Federal University of Technology, Akure","Bachelor of Engineering in Information and Communication Technology","100 Level",100L,1
 ```
 
 ### Academic terms
 ```csv
 institutionName,name,academicYear,termIndex,startsOn,endsOn
-Federal University of Technology, Akure,First Semester,2026/2027,1,,
+"Federal University of Technology, Akure",First Semester,2026/2027,1,,
 ```
 
 ### Courses
 ```csv
 institutionName,programmeName,levelLabel,termName,academicYear,courseCode,title,description,creditUnits
-Federal University of Technology, Akure,Bachelor of Engineering in Information and Communication Technology,100 Level,First Semester,2026/2027,ICT101,Introduction to ICT,,2
+"Federal University of Technology, Akure","Bachelor of Engineering in Information and Communication Technology","100 Level","First Semester",2026/2027,ICT101,"Introduction to ICT",,2
 ```
 
 ## Institution catalogue CSV
 
-The institution importer accepts these columns:
+The institution importer accepts these columns. `shortName`, `state`, `officialWebsite`, `yearEstablished` and `sourceUrl` are optional; use an empty value when unknown:
 
 ```csv
-name,shortName,type,state,country,isActive,ownershipType,officialWebsite
-Federal University of Technology, Akure,FUTA,university,Ondo,Nigeria,true,federal,https://www.futa.edu.ng
+name,shortName,type,state,country,isActive,ownershipType,officialWebsite,yearEstablished,sourceUrl
+"Federal University of Technology, Akure",FUTA,university,Ondo,Nigeria,true,federal,https://www.futa.edu.ng,1981,https://enuc.nuc.edu.ng/nus
 ```
 
 Allowed ownership values: `federal`, `state`, `private`, `other`. Institution imports are saved as drafts. Do not mark an institution verified unless its status and official details have been checked against the NUC directory or its official website.

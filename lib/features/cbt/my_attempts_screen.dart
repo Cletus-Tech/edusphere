@@ -150,16 +150,16 @@ class _AttemptTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                !attempt.resultReleased ? 'Pending' : '${attempt.publishedScorePercent.toStringAsFixed(0)}%',
+                attempt.resultReleased == false ? 'Pending' : '${attempt.publishedScorePercent.toStringAsFixed(0)}%',
                 style: AppTextStyles.titleMedium(
-                  attempt.resultReleased ? scoreColor : AppColors.highlightOrange,
+                  attempt.resultReleased == false ? AppColors.highlightOrange : scoreColor,
                 ).copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 2),
               Text(
-                attempt.resultReleased ? (attempt.passed ? 'Passed' : 'Failed') : 'Awaiting release',
+                attempt.resultReleased == false ? 'Awaiting release' : (attempt.passed ? 'Passed' : 'Failed'),
                 style: AppTextStyles.bodySmall(
-                  attempt.resultReleased ? scoreColor : AppColors.highlightOrange,
+                  attempt.resultReleased == false ? AppColors.highlightOrange : scoreColor,
                 ),
               ),
             ],

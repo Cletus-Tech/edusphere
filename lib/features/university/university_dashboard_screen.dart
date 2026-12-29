@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/enums/content_type.dart';
 import '../../models/learning_material_model.dart';
 import '../../models/user_model.dart';
 import '../../repositories/learning_material_repository.dart';
@@ -200,7 +201,8 @@ class _MyInstitutionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stream = Supabase.instance.client.from('academic_institutions')
-        .stream(primaryKey: ['id']).eq('id', institutionId);
+        .stream(primaryKey: ['id']).map((items) => items
+            .where((row) => row['id']?.toString() == institutionId).toList());
     return StreamBuilder<List<Map<String, dynamic>>>(
       stream: stream,
       builder: (context, snapshot) {
@@ -235,8 +237,15 @@ class _MyCoursesList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stream = Supabase.instance.client.from('academic_courses')
-        .stream(primaryKey: ['id']).eq('department_id', departmentId)
-        .eq('programme_level_id', levelId).eq('published', true).order('course_code');
+        .stream(primaryKey: ['id']).map((items) {
+          final rows = items.where((row) =>
+              row['department_id']?.toString() == departmentId &&
+              row['programme_level_id']?.toString() == levelId &&
+              row['published'] == true).toList();
+          rows.sort((a, b) => (a['course_code'] ?? '').toString()
+              .compareTo((b['course_code'] ?? '').toString()));
+          return rows;
+        });
     return StreamBuilder<List<Map<String, dynamic>>>(
       stream: stream,
       builder: (context, snapshot) {

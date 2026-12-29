@@ -25,8 +25,6 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _currentIndex = 0;
 
-  void _goToTab(int index) => setState(() => _currentIndex = index);
-
   final List<_NavItem> _items = const [
     _NavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Home'),
     _NavItem(icon: Icons.menu_book_outlined, activeIcon: Icons.menu_book_rounded, label: 'Learn'),
@@ -44,6 +42,7 @@ class _HomeShellState extends State<HomeShell> {
 
     return StreamBuilder<UserModel?>(
       stream: UserRepository().watchUser(uid),
+      initialData: UserRepository.cachedUser(uid),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
           return const Scaffold(body: LoadingView());
@@ -89,6 +88,8 @@ class _HomeShellState extends State<HomeShell> {
       },
     );
   }
+
+  void _goToTab(int index) => setState(() => _currentIndex = index);
 }
 
 class _NavItem {

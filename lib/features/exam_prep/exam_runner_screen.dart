@@ -119,7 +119,9 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
       return;
     }
 
-    final bankLimit = widget.exam.totalQuestions > 0 ? widget.exam.totalQuestions : 50;
+    final bankLimit = widget.exam.totalQuestions > 0
+        ? widget.exam.totalQuestions
+        : (widget.questionIdsOverride != null ? 500 : 50);
     final fullBank = await _questionRepo.fetchPageForExam(widget.exam.examId, limit: bankLimit);
     final override = widget.questionIdsOverride;
     final bank = override == null

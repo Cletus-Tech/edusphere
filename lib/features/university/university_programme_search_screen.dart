@@ -13,6 +13,7 @@ class _UniversityProgrammeSearchScreenState extends State<UniversityProgrammeSea
   String? _courseArea;
   String? _priority;
   String _ownership = '';
+  bool _openingResults = false;
 
   static const _zones = <String, List<String>>{
     'North Central': ['Benue','FCT','Kogi','Kwara','Nasarawa','Niger','Plateau'],
@@ -50,19 +51,26 @@ class _UniversityProgrammeSearchScreenState extends State<UniversityProgrammeSea
   Future<void> _pickLocation() async {
     final options = _zones.entries.expand((e) => [e.key, ...e.value]).toList();
     final result = await _select('Choose a location', options, _state);
-    if (result != null) setState(() {
-      _state = result == '__none__' ? null : result;
-    });
+    if (result != null) {
+      setState(() => _state = result == '__none__' ? null : result);
+      _maybeOpenCompletedPreferences();
+    }
   }
 
   Future<void> _pickCourse() async {
     final v = await _select('Choose a course area', _courses, _courseArea);
-    if (v != null) setState(() => _courseArea = v == '__none__' ? null : v);
+    if (v != null) {
+      setState(() => _courseArea = v == '__none__' ? null : v);
+      _maybeOpenCompletedPreferences();
+    }
   }
 
   Future<void> _pickPriority() async {
     final v = await _select('What matters most to you?', _priorities, _priority);
-    if (v != null) setState(() => _priority = v == '__none__' ? null : v);
+    if (v != null) {
+      setState(() => _priority = v == '__none__' ? null : v);
+      _maybeOpenCompletedPreferences();
+    }
   }
 
   String get _query {
@@ -80,11 +88,24 @@ class _UniversityProgrammeSearchScreenState extends State<UniversityProgrammeSea
 
   void _reset() => setState(() {
     _search.clear(); _state = null; _courseArea = null; _priority = null; _ownership = '';
+    _openingResults = false;
   });
 
+  void _maybeOpenCompletedPreferences() {
+    // Auto-open only when all three optional preference categories have a value.
+    // Users who skip any category can still use the visible search button.
+    if (_state != null && _courseArea != null && _priority != null) {
+      _showResults();
+    }
+  }
+
   Future<void> _showResults() async {
-    await Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => _UniversitySearchResultsPage(
+    if (_openingResults || !mounted) return;
+    _openingResults = true;
+    await Navigator.of(context).push(PageRouteBuilder(
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (_, __, ___) => _UniversitySearchResultsPage(
         query: _query,
         ownership: _ownership,
         location: _state,
@@ -92,6 +113,7 @@ class _UniversityProgrammeSearchScreenState extends State<UniversityProgrammeSea
         priority: _priority,
       ),
     ));
+    _openingResults = false;
   }
 
   Widget _choiceTile({required IconData icon, required String title, required String value, required VoidCallback onTap}) {

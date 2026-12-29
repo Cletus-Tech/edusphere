@@ -102,8 +102,8 @@ class CbtControlCenterScreen extends StatelessWidget {
           _SectionTile(
             icon: Icons.fact_check_outlined,
             accent: AppColors.primaryBlue,
-            title: 'Attempt Management',
-            description: 'Review and, if genuinely necessary, remove a recorded attempt.',
+            title: 'Exam Submissions & Marking',
+            description: 'Review submitted answers, enter or adjust marks, save drafts, and release results to students.',
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const CbtAttemptManagementScreen()),

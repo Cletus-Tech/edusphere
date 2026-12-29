@@ -105,7 +105,7 @@ class _UniversitySourceCoverageScreenState extends State<UniversitySourceCoverag
       if (!oldUrls.contains(uri.toString())) oldUrls.add(uri.toString());
       await _client.from('lenora_university_source_coverage').update({
         'fallback_urls': oldUrls,
-        'fallback_status': 'available',
+        'fallback_status': 'partial',
         'coverage_notes': 'Alternative channel registered in Lenora source collection. Items remain subject to admin review.',
         'last_verified_at': DateTime.now().toUtc().toIso8601String(),
         'updated_at': DateTime.now().toUtc().toIso8601String(),

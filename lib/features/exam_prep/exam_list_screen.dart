@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../core/enums/content_type.dart';
 import '../../models/exam_model.dart';
+import '../../repositories/settings_repository.dart';
+import '../../repositories/user_repository.dart';
 import '../../repositories/learning_repository.dart';
 import '../../services/firebase/auth_service.dart';
 import '../../shared/widgets/custom_card.dart';
@@ -105,19 +107,58 @@ class ExamListScreen extends StatelessWidget {
       return;
     }
 
-    // Resuming an existing attempt is never blocked by the attempt
-    // limit — the limit caps how many *new* attempts a student can
-    // start, not whether they can finish one already in progress.
+    final cbtSettings = await AppSettingsRepository().watchCbtSettings().first;
+    if (mode == ExamMode.practice && !cbtSettings.practiceEnabled) {
+      if (context.mounted) _showBlockedDialog(context, 'Practice unavailable', 'The administrator has disabled practice sessions.');
+      return;
+    }
+    if (mode == ExamMode.mock && !cbtSettings.mockEnabled) {
+      if (context.mounted) _showBlockedDialog(context, 'Mock exams unavailable', 'The administrator has disabled mock examinations.');
+      return;
+    }
+
+    final requiresPremium = exam.isPremium ||
+        (mode == ExamMode.practice && cbtSettings.requirePremiumForPractice) ||
+        (mode == ExamMode.mock && cbtSettings.requirePremiumForMock);
+    var isPremiumUser = false;
+    if (requiresPremium || (mode == ExamMode.practice && cbtSettings.freeAttemptLimit != null)) {
+      final profileResult = await UserRepository().getById(uid);
+      if (!context.mounted) return;
+      if (profileResult case Failure(message: final message)) {
+        _showBlockedDialog(context, 'Account check failed', message);
+        return;
+      }
+      final profile = profileResult.dataOrNull;
+      if (profile == null) {
+        _showBlockedDialog(context, 'Account unavailable', 'Your student profile could not be verified.');
+        return;
+      }
+      isPremiumUser = profile.isPremium;
+      if (requiresPremium && !isPremiumUser) {
+        _showBlockedDialog(context, 'Premium required', 'This exam or practice mode requires a premium account.');
+        return;
+      }
+    }
+
+    // Resuming an existing attempt is never blocked by an attempt
+    // limit — the limit caps new attempts, not finishing a session.
     final resumable = await ExamSessionRepository().findResumableSession(uid, exam.examId);
-    if (resumable == null && exam.attemptLimit != null) {
+    final globalFreeLimit = mode == ExamMode.practice && !isPremiumUser ? cbtSettings.freeAttemptLimit : null;
+    if (resumable == null && (exam.attemptLimit != null || globalFreeLimit != null)) {
       final pastAttempts = await ExamAttemptRepository().fetchAttemptsForExam(uid, exam.examId);
-      if (pastAttempts.length >= exam.attemptLimit!) {
+      if (exam.attemptLimit != null && pastAttempts.length >= exam.attemptLimit!) {
         if (context.mounted) {
           _showBlockedDialog(
             context,
             'Attempt limit reached',
             "You've used all ${exam.attemptLimit} attempt${exam.attemptLimit == 1 ? '' : 's'} for this exam.",
           );
+        }
+        return;
+      }
+      if (globalFreeLimit != null && pastAttempts.length >= globalFreeLimit) {
+        if (context.mounted) {
+          _showBlockedDialog(context, 'Practice limit reached', 'You have used all $globalFreeLimit free practice attempts for this set.');
         }
         return;
       }

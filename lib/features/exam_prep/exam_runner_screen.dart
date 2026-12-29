@@ -61,12 +61,17 @@ class ExamRunnerScreen extends StatefulWidget {
   /// When null, the administrator's exam-level setting remains authoritative.
   final bool? shuffleQuestionsOverride;
 
+  /// Maximum number of questions in a newly-created practice session.
+  /// Null leaves the exam's full question bank available.
+  final int? maxQuestionsOverride;
+
   const ExamRunnerScreen({
     super.key,
     required this.exam,
     this.questionIdsOverride,
     this.mode = ExamMode.practice,
     this.shuffleQuestionsOverride,
+    this.maxQuestionsOverride,
   });
 
   @override
@@ -145,7 +150,12 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     if (session == null) {
       createdNewSession = true;
       final order = bank.map((q) => q.questionId).toList();
-      if (widget.shuffleQuestionsOverride ?? widget.exam.shuffleQuestions) order.shuffle();
+      final shouldShuffle = widget.shuffleQuestionsOverride ?? widget.exam.shuffleQuestions;
+      if (shouldShuffle) order.shuffle();
+      final maxQuestions = widget.maxQuestionsOverride;
+      if (maxQuestions != null && maxQuestions > 0 && order.length > maxQuestions) {
+        order.removeRange(maxQuestions, order.length);
+      }
 
       final optionOrder = <String, dynamic>{};
       if (widget.exam.shuffleOptions) {

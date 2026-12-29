@@ -336,6 +336,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
       timeTakenSeconds: now.difference(session.startedAt).inSeconds,
       topicBreakdown: result.topicBreakdown,
       submittedAt: now,
+      resultReleased: widget.exam.showResultsImmediately || session.mode != ExamMode.official,
     );
 
     final attemptSave = await attemptRepo.save(attempt);

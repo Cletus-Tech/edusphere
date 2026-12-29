@@ -1,5 +1,4 @@
 import 'package:equatable/equatable.dart';
-import '../core/constants/app_constants.dart';
 import 'firestore_model.dart';
 
 /// Admin-defined topic/aspect catalogue for one exam-board subject.

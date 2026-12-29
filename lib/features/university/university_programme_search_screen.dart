@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,18 +8,13 @@ class UniversityProgrammeSearchScreen extends StatefulWidget {
 }
 
 class _UniversityProgrammeSearchScreenState extends State<UniversityProgrammeSearchScreen> {
-  final _controller = TextEditingController();
-  List<Map<String, dynamic>> _results = [];
-  String _ownership = '';
-  String _query = '';
-  String? _priority;
-  String? _zone;
+  final _search = TextEditingController();
   String? _state;
-  String? _specialisation;
-  bool _loading = false;
-  String? _error;
+  String? _courseArea;
+  String? _priority;
+  String _ownership = '';
 
-  static const _statesByZone = <String, List<String>>{
+  static const _zones = <String, List<String>>{
     'North Central': ['Benue','FCT','Kogi','Kwara','Nasarawa','Niger','Plateau'],
     'North East': ['Adamawa','Bauchi','Borno','Gombe','Taraba','Yobe'],
     'North West': ['Jigawa','Kaduna','Kano','Katsina','Kebbi','Sokoto','Zamfara'],
@@ -28,31 +22,54 @@ class _UniversityProgrammeSearchScreenState extends State<UniversityProgrammeSea
     'South South': ['Akwa Ibom','Bayelsa','Cross River','Delta','Edo','Rivers'],
     'South West': ['Ekiti','Lagos','Ogun','Ondo','Osun','Oyo'],
   };
-
-  static const _specialisations = [
-    'Engineering and Technology','Medicine and Health Sciences','Education',
-    'Agriculture','Business and Management','Law','Sciences',
-    'Arts and Humanities','Social Sciences','Environmental Sciences',
-    'Other professional fields',
-  ];
-
-  static const _priorities = [
-    'Close to home','Preferred course','Engineering and technology',
-    'Medicine and health','Education','Explore all universities',
-  ];
+  static const _courses = ['Engineering and Technology','Medicine and Health Sciences','Education','Agriculture','Business and Management','Law','Sciences','Arts and Humanities','Social Sciences','Environmental Sciences','Other professional fields'];
+  static const _priorities = ['Close to home','Preferred course','Engineering and technology','Medicine and health','Education','Explore all universities'];
 
   @override
-  void initState() { super.initState(); _runSearch(); }
+  void dispose() { _search.dispose(); super.dispose(); }
 
-  @override
-  void dispose() { _controller.dispose(); super.dispose(); }
+  Future<String?> _select(String title, List<String> options, String? selected) async {
+    return showModalBottomSheet<String>(
+      context: context, showDragHandle: true, isScrollControlled: true,
+      builder: (ctx) => SafeArea(child: SizedBox(
+        height: MediaQuery.of(ctx).size.height * .72,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: Text(title, style: Theme.of(ctx).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          Expanded(child: ListView(children: [
+            ListTile(title: const Text('No preference'), trailing: selected == null ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(ctx, '__none__')),
+            ...options.map((v) => ListTile(title: Text(v), trailing: selected == v ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(ctx, v))),
+          ])),
+        ]),
+      )),
+    );
+  }
 
-  String get _effectiveQuery {
-    final typed = _controller.text.trim();
+  Future<void> _pickLocation() async {
+    final options = _zones.entries.expand((e) => [e.key, ...e.value]).toList();
+    final result = await _select('Choose a location', options, _state);
+    if (result != null) setState(() {
+      _state = result == '__none__' ? null : result;
+    });
+  }
+
+  Future<void> _pickCourse() async {
+    final v = await _select('Choose a course area', _courses, _courseArea);
+    if (v != null) setState(() => _courseArea = v == '__none__' ? null : v);
+  }
+
+  Future<void> _pickPriority() async {
+    final v = await _select('What matters most to you?', _priorities, _priority);
+    if (v != null) setState(() => _priority = v == '__none__' ? null : v);
+  }
+
+  String get _query {
+    final typed = _search.text.trim();
     if (typed.isNotEmpty) return typed;
     if (_state != null) return _state!;
-    if (_specialisation != null) return _specialisation!;
-    if (_zone != null) return _zone!;
+    if (_courseArea != null) return _courseArea!;
     return switch (_priority) {
       'Engineering and technology' => 'Engineering',
       'Medicine and health' => 'Medicine',
@@ -61,13 +78,134 @@ class _UniversityProgrammeSearchScreenState extends State<UniversityProgrammeSea
     };
   }
 
-  Future<void> _runSearch() async {
-    setState(() { _loading = true; _error = null; _query = _effectiveQuery; });
+  void _reset() => setState(() {
+    _search.clear(); _state = null; _courseArea = null; _priority = null; _ownership = '';
+  });
+
+  Future<void> _showResults() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => _UniversitySearchResultsPage(
+        query: _query,
+        ownership: _ownership,
+        location: _state,
+        courseArea: _courseArea,
+        priority: _priority,
+      ),
+    ));
+  }
+
+  Widget _choiceTile({required IconData icon, required String title, required String value, required VoidCallback onTap}) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap, borderRadius: BorderRadius.circular(12),
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
+          child: Row(children: [
+            Icon(icon, color: theme.colorScheme.primary),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 4),
+              Text(value, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+            ])),
+            const Icon(Icons.chevron_right),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Find a University'), actions: [
+        TextButton(onPressed: _reset, child: const Text('Reset')),
+      ]),
+      body: SafeArea(child: ListView(
+        padding: const EdgeInsets.fromLTRB(22, 24, 22, 28),
+        children: [
+          Text('Find your university', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Text('Tell us what you are looking for. You can leave every option blank and search all available universities.',
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 28),
+          Text('SEARCH', style: theme.textTheme.labelLarge?.copyWith(letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _search,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _showResults(),
+            decoration: InputDecoration(
+              hintText: 'University, course or keyword',
+              prefixIcon: const Icon(Icons.search),
+              filled: true,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            ),
+          ),
+          const SizedBox(height: 28),
+          Text('OPTIONAL PREFERENCES', style: theme.textTheme.labelLarge?.copyWith(letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          _choiceTile(icon: Icons.place_outlined, title: 'Preferred location', value: _state ?? 'Anywhere in Nigeria', onTap: _pickLocation),
+          const SizedBox(height: 10),
+          _choiceTile(icon: Icons.menu_book_outlined, title: 'Course area', value: _courseArea ?? 'Any course area', onTap: _pickCourse),
+          const SizedBox(height: 10),
+          _choiceTile(icon: Icons.tune, title: 'Your priority', value: _priority ?? 'No specific priority', onTap: _pickPriority),
+          const SizedBox(height: 24),
+          Text('INSTITUTION TYPE', style: theme.textTheme.labelLarge?.copyWith(letterSpacing: 1.2, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            _ownershipOption('All', ''), _ownershipOption('Federal', 'federal'),
+            _ownershipOption('State', 'state'), _ownershipOption('Private', 'private'),
+          ]),
+          const SizedBox(height: 32),
+          SizedBox(height: 54, child: FilledButton(
+            onPressed: _showResults,
+            child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('Show matching universities'), SizedBox(width: 8), Icon(Icons.arrow_forward),
+            ]),
+          )),
+          const SizedBox(height: 12),
+          Center(child: Text('You can change your preferences at any time.', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
+        ],
+      )),
+    );
+  }
+
+  Widget _ownershipOption(String label, String value) => ChoiceChip(
+    label: Text(label), selected: _ownership == value,
+    onSelected: (_) => setState(() => _ownership = value),
+  );
+}
+
+class _UniversitySearchResultsPage extends StatefulWidget {
+  final String query;
+  final String ownership;
+  final String? location;
+  final String? courseArea;
+  final String? priority;
+  const _UniversitySearchResultsPage({required this.query, required this.ownership, this.location, this.courseArea, this.priority});
+  @override
+  State<_UniversitySearchResultsPage> createState() => _UniversitySearchResultsPageState();
+}
+
+class _UniversitySearchResultsPageState extends State<_UniversitySearchResultsPage> {
+  List<Map<String, dynamic>> _results = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
     try {
-      final response = await Supabase.instance.client.rpc(
-        'search_university_programmes',
-        params: {'search_text': _query, 'ownership_filter': _ownership.isEmpty ? null : _ownership},
-      );
+      final response = await Supabase.instance.client.rpc('search_university_programmes', params: {
+        'search_text': widget.query,
+        'ownership_filter': widget.ownership.isEmpty ? null : widget.ownership,
+      });
       if (!mounted) return;
       setState(() {
         _results = (response as List).map((r) => Map<String, dynamic>.from(r as Map)).toList();
@@ -79,230 +217,46 @@ class _UniversityProgrammeSearchScreenState extends State<UniversityProgrammeSea
     }
   }
 
-  Future<void> _choose({
-    required String title,
-    required List<String> options,
-    required String? selected,
-    required ValueChanged<String?> onSelected,
-  }) async {
-    final result = await showModalBottomSheet<String?>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.of(sheetContext).size.height * .68,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: Text(title, style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-              ),
-              Expanded(child: ListView(
-                children: [
-                  RadioListTile<String?>(
-                    value: null, groupValue: selected,
-                    title: const Text('No preference'),
-                    onChanged: (_) => Navigator.pop(sheetContext, '__none__'),
-                  ),
-                  ...options.map((option) => RadioListTile<String?>(
-                    value: option, groupValue: selected,
-                    title: Text(option),
-                    onChanged: (_) => Navigator.pop(sheetContext, option),
-                  )),
-                ],
-              )),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (result == null) return;
-    onSelected(result == '__none__' ? null : result);
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _chooseLocation() async {
-    final result = await showModalBottomSheet<String?>(
-      context: context, isScrollControlled: true, showDragHandle: true,
-      builder: (sheetContext) => SafeArea(child: SizedBox(
-        height: MediaQuery.of(sheetContext).size.height * .72,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-            child: Text('Preferred location', style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
-          Expanded(child: ListView(children: [
-            RadioListTile<String?>(value: null, groupValue: _state,
-              title: const Text('Anywhere in Nigeria'),
-              onChanged: (_) => Navigator.pop(sheetContext, '__none__')),
-            ..._statesByZone.entries.expand((entry) => [
-              Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-                child: Text(entry.key, style: Theme.of(sheetContext).textTheme.labelLarge)),
-              ...entry.value.map((state) => RadioListTile<String?>(
-                value: state, groupValue: _state, title: Text(state),
-                onChanged: (_) => Navigator.pop(sheetContext, state),
-              )),
-            ]),
-          ])),
-        ]),
-      )),
-    );
-    if (result == null) return;
-    setState(() {
-      _state = result == '__none__' ? null : result;
-      _zone = _state == null ? null : _statesByZone.entries.firstWhere((e) => e.value.contains(_state)).key;
-    });
-  }
-
-  void _clearFilters() {
-    setState(() {
-      _priority = null; _zone = null; _state = null; _specialisation = null;
-      _ownership = ''; _controller.clear(); _query = '';
-    });
-    _runSearch();
-  }
-
-  String _filterLabel(String? value, String fallback) => value ?? fallback;
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Find a University')),
-      body: SafeArea(child: Column(children: [
-        Expanded(child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-          children: [
-            Text('Your next step starts here.', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            Text('Search universities and programmes across Nigeria. You can search directly or add optional preferences.',
-              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            const SizedBox(height: 22),
-            TextField(
-              controller: _controller,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _runSearch(),
-              decoration: InputDecoration(
-                hintText: 'Enter a university or course',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _controller.text.isEmpty ? null : IconButton(
-                  tooltip: 'Clear search text',
-                  onPressed: () { _controller.clear(); setState(() {}); _runSearch(); },
-                  icon: const Icon(Icons.close),
-                ),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(children: [
-              Expanded(child: Text('Refine your search', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-              TextButton(onPressed: _clearFilters, child: const Text('Reset')),
-            ]),
-            const SizedBox(height: 8),
-            _filterButton(
-              icon: Icons.location_on_outlined,
-              title: 'Location',
-              value: _state ?? _zone ?? 'Anywhere in Nigeria',
-              onTap: _chooseLocation,
-            ),
-            const SizedBox(height: 10),
-            _filterButton(
-              icon: Icons.school_outlined,
-              title: 'Course area',
-              value: _filterLabel(_specialisation, 'Any course area'),
-              onTap: () => _choose(title: 'Choose a course area', options: _specialisations,
-                selected: _specialisation, onSelected: (v) => _specialisation = v),
-            ),
-            const SizedBox(height: 10),
-            _filterButton(
-              icon: Icons.tune,
-              title: 'What matters to you?',
-              value: _filterLabel(_priority, 'No specific priority'),
-              onTap: () => _choose(title: 'Choose your priority', options: _priorities,
-                selected: _priority, onSelected: (v) => _priority = v),
-            ),
-            const SizedBox(height: 20),
-            Text('Institution ownership', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              _ownershipChip('All', ''),
-              _ownershipChip('Federal', 'federal'),
-              _ownershipChip('State', 'state'),
-              _ownershipChip('Private', 'private'),
-            ]),
-            const SizedBox(height: 20),
-            SizedBox(height: 50, child: FilledButton.icon(
-              onPressed: _loading ? null : _runSearch,
-              icon: const Icon(Icons.search),
-              label: const Text('Search universities'),
-            )),
-          ],
-        )),
-        const Divider(height: 1),
-        Expanded(flex: 2, child: _loading && _results.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-            ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(
-                mainAxisSize: MainAxisSize.min, children: [
-                  Text(_error!, textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
-                  OutlinedButton(onPressed: _runSearch, child: const Text('Try again')),
-                ],
-              )))
-            : _results.isEmpty
-              ? Center(child: Padding(padding: const EdgeInsets.all(28), child: Text(
-                  _query.isEmpty
-                    ? 'No verified university programmes have been published yet.'
-                    : 'No published programme matched “$_query”. Try another search.',
-                  textAlign: TextAlign.center,
-                )))
-              : RefreshIndicator(onRefresh: _runSearch, child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+      appBar: AppBar(title: const Text('University results')),
+      body: _loading
+        ? const Center(child: CircularProgressIndicator())
+        : _error != null
+          ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 12),
+              OutlinedButton(onPressed: _load, child: const Text('Try again')),
+            ])))
+          : _results.isEmpty
+            ? Center(child: Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.search_off, size: 42),
+                const SizedBox(height: 14),
+                Text(widget.query.isEmpty ? 'No verified university programmes are available yet.' : 'No published programme matched “${widget.query}”.',
+                  textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.tune), label: const Text('Edit search')),
+              ])))
+            : Column(children: [
+                Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 8), child: Row(children: [
+                  Expanded(child: Text('${_results.length} matching results', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
+                  TextButton.icon(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.edit_outlined, size: 18), label: const Text('Edit')),
+                ])),
+                Expanded(child: RefreshIndicator(onRefresh: _load, child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
                   itemCount: _results.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) => _ProgrammeResultCard(row: _results[index]),
-                )),
-        ),
-      ])),
+                ))),
+              ]),
     );
   }
-
-  Widget _filterButton({required IconData icon, required String title, required String value, required VoidCallback onTap}) {
-    final theme = Theme.of(context);
-    return Material(
-      color: theme.colorScheme.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: theme.dividerColor.withOpacity(.55))),
-          child: Row(children: [
-            Icon(icon, color: theme.colorScheme.primary),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-              const SizedBox(height: 3),
-              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-            ])),
-            const Icon(Icons.chevron_right),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Widget _ownershipChip(String label, String value) => ChoiceChip(
-    label: Text(label), selected: _ownership == value,
-    onSelected: (_) { setState(() => _ownership = value); _runSearch(); },
-  );
 }
 
 class _ProgrammeResultCard extends StatelessWidget {
   final Map<String, dynamic> row;
   const _ProgrammeResultCard({required this.row});
-
   @override
   Widget build(BuildContext context) {
     final criteria = (row['admission_criteria'] as List?) ?? const [];
@@ -311,18 +265,14 @@ class _ProgrammeResultCard extends StatelessWidget {
       if ((row['ownership_type'] ?? '').toString().isNotEmpty) row['ownership_type'].toString(),
       if ((row['state_region'] ?? '').toString().isNotEmpty) row['state_region'].toString(),
     ].join(' · ');
-    return Card(margin: EdgeInsets.zero, child: Padding(
-      padding: const EdgeInsets.all(15),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(row['institution_name']?.toString() ?? 'University',
-          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+    return Card(margin: EdgeInsets.zero, child: Padding(padding: const EdgeInsets.all(16), child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(row['institution_name']?.toString() ?? 'University', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         if (location.isNotEmpty) Text(location, style: theme.textTheme.bodySmall),
-        const Divider(height: 20),
-        Text((row['programme_name'] ?? '').toString().isEmpty
-            ? 'Programme details not yet added' : row['programme_name'].toString(),
+        const Divider(height: 22),
+        Text((row['programme_name'] ?? '').toString().isEmpty ? 'Programme details not yet added' : row['programme_name'].toString(),
           style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-        if ((row['department_name'] ?? '').toString().isNotEmpty)
-          Text('Department: ${row['department_name']}', style: theme.textTheme.bodySmall),
+        if ((row['department_name'] ?? '').toString().isNotEmpty) Text('Department: ${row['department_name']}', style: theme.textTheme.bodySmall),
         if ((row['programme_name'] ?? '').toString().isEmpty)
           const Text('This institution is listed, but its programme catalogue has not yet been verified and published.', style: TextStyle(fontSize: 12)),
         const SizedBox(height: 10),
@@ -332,43 +282,31 @@ class _ProgrammeResultCard extends StatelessWidget {
           ...criteria.map((raw) => _AdmissionCriteriaView(criteria: Map<String, dynamic>.from(raw as Map))),
         if ((row['official_website'] ?? '').toString().isNotEmpty) ...[
           const SizedBox(height: 8),
-          SelectableText('Official website: ${row['official_website']}',
-            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary)),
+          SelectableText('Official website: ${row['official_website']}', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.primary)),
         ],
-      ]),
-    ));
+      ],
+    )));
   }
 }
 
 class _AdmissionCriteriaView extends StatelessWidget {
   final Map<String, dynamic> criteria;
   const _AdmissionCriteriaView({required this.criteria});
-
   @override
   Widget build(BuildContext context) {
     final subjects = (criteria['utme_subject_requirements'] as List?) ?? const [];
     final olevel = (criteria['olevel_requirements'] as List?) ?? const [];
-    return Padding(padding: const EdgeInsets.only(bottom: 8), child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Verified admission information · ${criteria['admission_session'] ?? 'Session not stated'}',
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
-        if (criteria['jamb_minimum_score'] != null) Text('JAMB minimum: ${criteria['jamb_minimum_score']}'),
-        if (criteria['historical_cutoff_score'] != null)
-          Text('Historical ${criteria['cutoff_type'] ?? 'cut-off'}: ${criteria['historical_cutoff_score']} (not a guaranteed current cut-off)'),
-        if (criteria['post_utme_required'] != null)
-          Text(criteria['post_utme_required'] == true ? 'Post-UTME: Required' : 'Post-UTME: Not required'),
-        if ((criteria['screening_method'] ?? '').toString().isNotEmpty)
-          Text('Screening: ${criteria['screening_method']}'),
-        if (subjects.isNotEmpty) Text('UTME subjects: ${subjects.join(', ')}'),
-        if (olevel.isNotEmpty) Text('O’Level: ${olevel.join(', ')}'),
-        if ((criteria['additional_requirements'] ?? '').toString().isNotEmpty)
-          Text(criteria['additional_requirements'].toString()),
-        if ((criteria['source_name'] ?? '').toString().isNotEmpty)
-          Text('Source: ${criteria['source_name']}', style: Theme.of(context).textTheme.bodySmall),
-        if ((criteria['source_url'] ?? '').toString().isNotEmpty)
-          SelectableText(criteria['source_url'].toString(), style: Theme.of(context).textTheme.bodySmall),
-      ],
-    ));
+    return Padding(padding: const EdgeInsets.only(bottom: 8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Verified admission information · ${criteria['admission_session'] ?? 'Session not stated'}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
+      if (criteria['jamb_minimum_score'] != null) Text('JAMB minimum: ${criteria['jamb_minimum_score']}'),
+      if (criteria['historical_cutoff_score'] != null) Text('Historical ${criteria['cutoff_type'] ?? 'cut-off'}: ${criteria['historical_cutoff_score']} (not a guaranteed current cut-off)'),
+      if (criteria['post_utme_required'] != null) Text(criteria['post_utme_required'] == true ? 'Post-UTME: Required' : 'Post-UTME: Not required'),
+      if ((criteria['screening_method'] ?? '').toString().isNotEmpty) Text('Screening: ${criteria['screening_method']}'),
+      if (subjects.isNotEmpty) Text('UTME subjects: ${subjects.join(', ')}'),
+      if (olevel.isNotEmpty) Text('O’Level: ${olevel.join(', ')}'),
+      if ((criteria['additional_requirements'] ?? '').toString().isNotEmpty) Text(criteria['additional_requirements'].toString()),
+      if ((criteria['source_name'] ?? '').toString().isNotEmpty) Text('Source: ${criteria['source_name']}', style: Theme.of(context).textTheme.bodySmall),
+      if ((criteria['source_url'] ?? '').toString().isNotEmpty) SelectableText(criteria['source_url'].toString(), style: Theme.of(context).textTheme.bodySmall),
+    ]));
   }
 }

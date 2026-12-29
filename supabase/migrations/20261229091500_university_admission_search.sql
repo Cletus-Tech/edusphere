@@ -110,12 +110,13 @@ as $function$
       ) order by c.admission_session desc)
       from public.academic_admission_criteria c
       where c.institution_id = i.id
-        and (c.programme_id = p.id or (p.id is null and c.programme_id is null))
+        and (c.programme_id = p.id or c.programme_id is null)
         and c.published = true and c.verification_status = 'verified'
     ), '[]'::jsonb)
   from public.academic_institutions i
   left join public.academic_programmes p
     on p.institution_id = i.id and p.published = true
+   and exists (select 1 from public.academic_departments pd where pd.id = p.department_id and pd.published = true)
   left join public.academic_departments d
     on d.id = p.department_id and d.published = true
   cross join terms t
@@ -135,7 +136,7 @@ as $function$
             and exists (
               select 1 from public.academic_admission_criteria ac
               where ac.institution_id = i.id
-                and (ac.programme_id = p.id or (p.id is null and ac.programme_id is null))
+                and (ac.programme_id = p.id or ac.programme_id is null)
                 and ac.published = true and ac.verification_status = 'verified'
             )
           )

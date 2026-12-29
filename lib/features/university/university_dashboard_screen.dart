@@ -1,11 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../core/enums/content_type.dart';
-import '../../models/course_model.dart';
-import '../../models/institution_model.dart';
 import '../../models/learning_material_model.dart';
 import '../../models/user_model.dart';
-import '../../repositories/course_repository.dart';
-import '../../repositories/institution_repository.dart';
 import '../../repositories/learning_material_repository.dart';
 import '../../repositories/user_repository.dart';
 import '../../services/firebase/auth_service.dart';
@@ -18,10 +13,9 @@ import '../../theme/app_text_styles.dart';
 import '../learn/learning_materials/material_detail_screen.dart';
 import '../learn/learning_materials/widgets/material_card.dart';
 import '../profile/academic_profile_screen.dart';
-import 'course_detail_screen.dart';
-import 'institution_browse_screen.dart';
 import 'institution_detail_screen.dart';
 import 'university_programme_search_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Stage 4.4 Part 2 — the University Dashboard: `Home → University`'s
 /// real destination, replacing the old shortcut where the dashboard's
@@ -58,7 +52,7 @@ class UniversityDashboardScreen extends StatelessWidget {
                       children: [
                         _QuickActionsRow(
                           onBrowse: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const InstitutionBrowseScreen()),
+                            MaterialPageRoute(builder: (_) => const UniversityProgrammeSearchScreen()),
                           ),
                           onCbt: () => Navigator.of(context).push(
                             MaterialPageRoute(
@@ -205,38 +199,28 @@ class _MyInstitutionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<InstitutionModel?>(
-      stream: InstitutionRepository().streamById(institutionId),
+    final stream = Supabase.instance.client.from('academic_institutions')
+        .stream(primaryKey: ['id']).eq('id', institutionId);
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: stream,
       builder: (context, snapshot) {
-        final institution = snapshot.data;
-        if (institution == null) return const SizedBox.shrink();
+        final row = snapshot.data?.isNotEmpty == true ? snapshot.data!.first : null;
+        if (row == null) return const SizedBox.shrink();
         final titleColor = Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary;
         final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
         return CustomCard(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => InstitutionDetailScreen(institutionId: institutionId)),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryBlue.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.account_balance_rounded, color: AppColors.primaryBlue),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  institution.name,
-                  style: AppTextStyles.bodyLarge(titleColor).copyWith(fontWeight: FontWeight.w600),
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: bodyColor),
-            ],
-          ),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => InstitutionDetailScreen(institutionId: institutionId))),
+          child: Row(children: [
+            Container(width: 44, height: 44,
+              decoration: BoxDecoration(color: AppColors.primaryBlue.withOpacity(.1),
+                borderRadius: BorderRadius.circular(12)),
+              child: const Icon(Icons.account_balance_rounded, color: AppColors.primaryBlue)),
+            const SizedBox(width: 12),
+            Expanded(child: Text(row['name']?.toString() ?? 'My institution',
+              style: AppTextStyles.bodyLarge(titleColor).copyWith(fontWeight: FontWeight.w600))),
+            Icon(Icons.chevron_right_rounded, color: bodyColor),
+          ]),
         );
       },
     );
@@ -250,44 +234,38 @@ class _MyCoursesList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<CourseModel>>(
-      stream: CourseRepository().watchByDepartmentAndLevel(departmentId: departmentId, levelId: levelId),
+    final stream = Supabase.instance.client.from('academic_courses')
+        .stream(primaryKey: ['id']).eq('department_id', departmentId)
+        .eq('programme_level_id', levelId).eq('published', true).order('course_code');
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: stream,
       builder: (context, snapshot) {
-        final courses = snapshot.data ?? const <CourseModel>[];
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const SizedBox(height: 60, child: LoadingView());
         }
-        if (courses.isEmpty) {
-          return const EmptyView(message: 'No courses found for your level yet.', icon: Icons.menu_book_outlined);
+        if (snapshot.hasError) {
+          return const Text('Your course list is temporarily unavailable.');
         }
-        final titleColor = Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary;
-        final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
-        return Column(
-          children: courses
-              .take(5)
-              .map(
-                (course) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: CustomCard(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => CourseDetailScreen(course: course)),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            course.title,
-                            style: AppTextStyles.bodyMedium(titleColor).copyWith(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        Icon(Icons.chevron_right_rounded, color: bodyColor),
-                      ],
-                    ),
-                  ),
-                ),
-              )
-              .toList(),
-        );
+        final courses = snapshot.data ?? const <Map<String, dynamic>>[];
+        if (courses.isEmpty) {
+          return const EmptyView(message: 'No published courses found for your level yet.',
+              icon: Icons.menu_book_outlined);
+        }
+        return Column(children: courses.take(8).map((course) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: CustomCard(child: Row(children: [
+            const Icon(Icons.menu_book_outlined, color: AppColors.primaryBlue),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(course['title']?.toString() ?? 'Course',
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text([
+                if ((course['course_code'] ?? '').toString().isNotEmpty) course['course_code'].toString(),
+                if (course['credit_units'] != null) '${course['credit_units']} credit units',
+              ].join(' · '), style: Theme.of(context).textTheme.bodySmall),
+            ])),
+          ])),
+        )).toList());
       },
     );
   }

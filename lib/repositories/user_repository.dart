@@ -91,6 +91,23 @@ class UserRepository {
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       };
 
+  /// Streams all profiles visible to the signed-in administrator.
+  /// Supabase Row Level Security remains the authority for which rows can
+  /// be read; this method does not bypass profile access policies.
+  Stream<List<UserModel>> watchAllUsers() => _client
+      .from('profiles')
+      .stream(primaryKey: ['id'])
+      .map((rows) {
+        final users = rows
+            .map((row) => fromMap(row, row['id'].toString()))
+            .toList()
+          ..sort((a, b) => a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()));
+        for (final user in users) {
+          _preloadedUsers[user.uid] = user;
+        }
+        return users;
+      });
+
   Stream<UserModel?> watchUser(String uid) => _client
       .from('profiles')
       .stream(primaryKey: ['id'])

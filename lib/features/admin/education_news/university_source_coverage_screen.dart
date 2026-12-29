@@ -79,8 +79,9 @@ class _UniversitySourceCoverageScreenState extends State<UniversitySourceCoverag
       final universityName = (university['university_name'] ?? '').toString();
       String? institutionId;
       if (kind == 'official') {
+        final normalizedUniversityName = universityName.replaceAll(RegExp(r'\\s*\\([^)]*\\)'), '').trim();
         final institution = await _client.from('academic_institutions').select('id')
-            .ilike('name', universityName).limit(1).maybeSingle();
+            .ilike('name', normalizedUniversityName).limit(1).maybeSingle();
         institutionId = institution?['id']?.toString();
       }
       final sourceType = kind == 'publisher' ? 'publisher' : 'institution';
@@ -121,11 +122,13 @@ class _UniversitySourceCoverageScreenState extends State<UniversitySourceCoverag
 
   Future<void> _pauseChannel(String url) async {
     try {
+      final source = await _client.from('lenora_education_sources').select('enabled').eq('source_url', url).maybeSingle();
+      final nextEnabled = source?['enabled'] != true;
       await _client.from('lenora_education_sources').update({
-        'enabled': false, 'updated_at': DateTime.now().toUtc().toIso8601String(),
+        'enabled': nextEnabled, 'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('source_url', url);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Collection paused. The reference link remains recorded.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(nextEnabled ? 'Collection resumed.' : 'Collection paused. The reference link remains recorded.')));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not pause channel: $error')));
@@ -217,7 +220,7 @@ class _CoverageCard extends StatelessWidget {
           const Text('Registered alternative channels', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
           ...urls.map((url) => Padding(padding: const EdgeInsets.only(top: 5), child: Row(children: [
             Expanded(child: SelectableText(url, style: TextStyle(fontSize: 12, color: muted))),
-            IconButton(tooltip: 'Pause automatic collection', icon: const Icon(Icons.pause_circle_outline), onPressed: () => onPause(url)),
+            IconButton(tooltip: 'Pause or resume automatic collection', icon: const Icon(Icons.pause_circle_outline), onPressed: () => onPause(url)),
           ]))),
         ] else ...[
           const SizedBox(height: 8), Text('No alternative collection channel is configured yet.', style: TextStyle(fontSize: 12, color: muted)),

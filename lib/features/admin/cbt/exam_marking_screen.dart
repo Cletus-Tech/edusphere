@@ -25,7 +25,6 @@ class _ExamMarkingScreenState extends State<ExamMarkingScreen> {
   final ExamSessionRepository _sessions = ExamSessionRepository();
   final QuestionRepository _questionsRepository = QuestionRepository();
   final ExamAttemptRepository _attempts = ExamAttemptRepository();
-  final TextEditingController _score = TextEditingController();
   final TextEditingController _remark = TextEditingController();
 
   ExamSessionModel? _session;
@@ -37,14 +36,12 @@ class _ExamMarkingScreenState extends State<ExamMarkingScreen> {
   @override
   void initState() {
     super.initState();
-    _score.text = widget.attempt.publishedScorePercent.toStringAsFixed(1);
     _remark.text = widget.attempt.adminRemark ?? '';
     _load();
   }
 
   @override
   void dispose() {
-    _score.dispose();
     _remark.dispose();
     super.dispose();
   }
@@ -94,22 +91,13 @@ class _ExamMarkingScreenState extends State<ExamMarkingScreen> {
   }
 
   Future<void> _save({required bool release}) async {
-    final score = double.tryParse(_score.text.trim());
-    if (score == null || score < 0 || score > 100) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid score from 0 to 100.')),
-      );
-      return;
-    }
     setState(() => _saving = true);
     final uid = Supabase.instance.client.auth.currentUser?.id;
     final updated = widget.attempt.copyWith(
-      adminScorePercent: score,
       adminRemark: _remark.text.trim(),
       reviewedBy: uid,
       reviewedAt: DateTime.now().toUtc(),
       resultReleased: release || widget.attempt.resultReleased,
-      passed: score >= widget.exam.passMarkPercent,
     );
     final result = await _attempts.save(updated);
     if (!mounted) return;
@@ -119,7 +107,7 @@ class _ExamMarkingScreenState extends State<ExamMarkingScreen> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(release ? 'Result released to the student.' : 'Marking saved as a draft.')),
+      SnackBar(content: Text(release ? 'Automatically calculated result released to the student.' : 'Review saved.')),
     );
     if (release) Navigator.of(context).pop();
   }
@@ -148,9 +136,9 @@ class _ExamMarkingScreenState extends State<ExamMarkingScreen> {
                           Text('Submitted: ${widget.attempt.submittedAt.toLocal()}', style: AppTextStyles.bodySmall(bodyColor)),
                           const SizedBox(height: 8),
                           Text(
-                            widget.attempt.resultReleased ? 'Result already released' : 'Awaiting admin marking and release',
+                            (widget.attempt.resultReleased ?? widget.exam.showResultsImmediately) ? 'Result already released' : 'Awaiting admin review and release',
                             style: AppTextStyles.bodyMedium(
-                              widget.attempt.resultReleased ? AppColors.success : AppColors.highlightOrange,
+                              (widget.attempt.resultReleased ?? widget.exam.showResultsImmediately) ? AppColors.success : AppColors.highlightOrange,
                             ),
                           ),
                         ],
@@ -187,12 +175,22 @@ class _ExamMarkingScreenState extends State<ExamMarkingScreen> {
                           ),
                         ),
                     const SizedBox(height: 12),
-                    Text('Final score', style: AppTextStyles.titleMedium(titleColor)),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: _score,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'Score (%)', hintText: '0–100'),
+                    CustomCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Automatic score', style: AppTextStyles.bodySmall(bodyColor)),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${widget.attempt.scorePercent.toStringAsFixed(1)}%',
+                            style: AppTextStyles.headlineSmall(titleColor),
+                          ),
+                          Text(
+                            '${widget.attempt.correctCount} correct · ${widget.attempt.incorrectCount} incorrect · ${widget.attempt.unansweredCount} unanswered',
+                            style: AppTextStyles.bodySmall(bodyColor),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
@@ -206,20 +204,12 @@ class _ExamMarkingScreenState extends State<ExamMarkingScreen> {
                       ),
                     ),
                     const SizedBox(height: 18),
-                    OutlinedButton(
-                      onPressed: _saving ? null : () => _save(release: false),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        child: Text('Save marking'),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
                     ElevatedButton.icon(
                       onPressed: _saving ? null : () => _save(release: true),
                       icon: const Icon(Icons.publish_rounded),
                       label: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Text(_saving ? 'Saving…' : 'Release result to student'),
+                        child: Text(_saving ? 'Saving…' : 'Release automatic result to student'),
                       ),
                     ),
                   ],

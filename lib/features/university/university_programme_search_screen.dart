@@ -139,10 +139,14 @@ class _ProgrammeResultCard extends StatelessWidget {
           style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         if (location.isNotEmpty) Text(location, style: theme.textTheme.bodySmall),
         const Divider(height: 20),
-        Text(row['programme_name']?.toString() ?? 'Programme',
+        Text((row['programme_name'] ?? '').toString().isEmpty
+            ? 'Programme details not yet added'
+            : row['programme_name'].toString(),
           style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
         if ((row['department_name'] ?? '').toString().isNotEmpty)
           Text('Department: ${row['department_name']}', style: theme.textTheme.bodySmall),
+        if ((row['programme_name'] ?? '').toString().isEmpty)
+          const Text('This institution is listed, but its programme catalogue has not yet been verified and published.', style: TextStyle(fontSize: 12)),
         const SizedBox(height: 10),
         if (criteria.isEmpty)
           const Text('Admission requirements have not yet been verified and published for this programme.',

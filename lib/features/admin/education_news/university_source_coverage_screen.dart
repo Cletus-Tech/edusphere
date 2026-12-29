@@ -79,7 +79,7 @@ class _UniversitySourceCoverageScreenState extends State<UniversitySourceCoverag
       final universityName = (university['university_name'] ?? '').toString();
       String? institutionId;
       if (kind == 'official') {
-        final normalizedUniversityName = universityName.replaceAll(RegExp(r'\\s*\\([^)]*\\)'), '').trim();
+        final normalizedUniversityName = universityName.replaceAll(RegExp(r'\s*\([^)]*\)'), '').trim();
         final institution = await _client.from('academic_institutions').select('id')
             .ilike('name', normalizedUniversityName).limit(1).maybeSingle();
         institutionId = institution?['id']?.toString();

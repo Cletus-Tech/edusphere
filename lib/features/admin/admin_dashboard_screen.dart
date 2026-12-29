@@ -18,6 +18,7 @@ import 'education_news/education_news_sources_screen.dart';
 import 'education_news/education_news_review_screen.dart';
 import 'education_news/university_source_coverage_screen.dart';
 import 'moderation/moderation_screen.dart';
+import 'support/support_inbox_screen.dart';
 import 'users/admin_users_screen.dart';
 
 /// Admin Dashboard entry point (Stage 3.5). Nothing in this app builds an
@@ -142,6 +143,17 @@ class AdminDashboardScreen extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const EducationNewsReviewScreen()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _AdminModuleTile(
+            icon: Icons.support_agent_rounded,
+            accent: AppColors.highlightOrange,
+            title: 'Support & Feedback Inbox',
+            description: 'Read user submissions, track new requests, and update their resolution status.',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SupportInboxScreen()),
             ),
           ),
           const SizedBox(height: 12),

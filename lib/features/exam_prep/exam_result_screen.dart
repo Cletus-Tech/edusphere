@@ -22,7 +22,7 @@ class ExamResultScreen extends StatelessWidget {
     final titleColor = Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary;
     final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
 
-    if (!exam.showResultsImmediately) {
+    if (!exam.showResultsImmediately && !attempt.resultReleased) {
       return Scaffold(
         appBar: AppBar(title: Text(exam.title), automaticallyImplyLeading: false),
         body: SafeArea(
@@ -59,6 +59,7 @@ class ExamResultScreen extends StatelessWidget {
       );
     }
 
+    final score = attempt.publishedScorePercent;
     final passColor = attempt.passed ? AppColors.success : AppColors.error;
 
     return Scaffold(
@@ -83,7 +84,7 @@ class ExamResultScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '${attempt.scorePercent.toStringAsFixed(1)}%',
+                    '${score.toStringAsFixed(1)}%',
                     style: AppTextStyles.displayLarge(passColor),
                   ),
                   const SizedBox(height: 4),

@@ -78,7 +78,7 @@ class _TaxonomyImportSpec implements CsvImportSpec<QuestionTaxonomyModel>, Prepa
   String get screenTitle => 'Bulk Upload Topics & Aspects';
 
   @override
-  List<String> get allowedExtensions => const ['csv'];
+  List<String> get allowedExtensions => const ['csv', 'json'];
 
   @override
   List<String> get columnOrder => const ['subject', 'topic', 'aspect'];

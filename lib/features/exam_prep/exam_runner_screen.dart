@@ -57,11 +57,16 @@ class ExamRunnerScreen extends StatefulWidget {
   /// unless a caller opts in.
   final ExamMode mode;
 
+  /// Optional per-session shuffle choice used by guided practice.
+  /// When null, the administrator's exam-level setting remains authoritative.
+  final bool? shuffleQuestionsOverride;
+
   const ExamRunnerScreen({
     super.key,
     required this.exam,
     this.questionIdsOverride,
     this.mode = ExamMode.practice,
+    this.shuffleQuestionsOverride,
   });
 
   @override
@@ -138,7 +143,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     if (session == null) {
       createdNewSession = true;
       final order = bank.map((q) => q.questionId).toList();
-      if (widget.exam.shuffleQuestions) order.shuffle();
+      if (widget.shuffleQuestionsOverride ?? widget.exam.shuffleQuestions) order.shuffle();
 
       final optionOrder = <String, dynamic>{};
       if (widget.exam.shuffleOptions) {

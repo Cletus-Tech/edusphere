@@ -52,9 +52,6 @@ class UniversityDashboardScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _QuickActionsRow(
-                          onBrowse: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const UniversityProgrammeSearchScreen()),
-                          ),
                           onCbt: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               builder: (_) => ExamListScreen(examTypeId: ExamType.postUtme.id, title: 'Post-UTME Practice'),
@@ -114,48 +111,32 @@ class UniversityDashboardScreen extends StatelessWidget {
 }
 
 class _QuickActionsRow extends StatelessWidget {
-  final VoidCallback onBrowse;
   final VoidCallback onCbt;
 
-  const _QuickActionsRow({required this.onBrowse, required this.onCbt});
+  const _QuickActionsRow({required this.onCbt});
 
   @override
   Widget build(BuildContext context) {
     final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
-    return Row(
-      children: [
-        Expanded(
-          child: CustomCard(
-            onTap: onBrowse,
+    return CustomCard(
+      onTap: onCbt,
+      child: Row(
+        children: [
+          const Icon(Icons.quiz_rounded, color: AppColors.secondaryIndigo),
+          const SizedBox(width: 12),
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.search_rounded, color: AppColors.primaryBlue),
-                const SizedBox(height: 8),
-                const Text('Find Universities & Courses', style: TextStyle(fontWeight: FontWeight.w600)),
+                const Text('Post-UTME CBT Practice', style: TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
-                Text('Search courses, schools and requirements', style: TextStyle(fontSize: 12, color: bodyColor)),
+                Text('Prepare with university entrance mock exams', style: TextStyle(fontSize: 12, color: bodyColor)),
               ],
             ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: CustomCard(
-            onTap: onCbt,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.quiz_rounded, color: AppColors.secondaryIndigo),
-                const SizedBox(height: 8),
-                const Text('CBT Practice', style: TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 2),
-                Text('Post-UTME mock exams', style: TextStyle(fontSize: 12, color: bodyColor)),
-              ],
-            ),
-          ),
-        ),
-      ],
+          const Icon(Icons.chevron_right_rounded),
+        ],
+      ),
     );
   }
 }

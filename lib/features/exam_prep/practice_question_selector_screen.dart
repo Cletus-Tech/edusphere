@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import '../../core/enums/content_type.dart';
+import '../../core/utils/result.dart';
 import '../../models/app_settings_models.dart';
 import '../../models/course_model.dart';
 import '../../models/exam_model.dart';
@@ -112,7 +113,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not verify your account: $message')));
       return;
     }
-    final user = (profileResult as Success).data;
+    final user = profileResult.dataOrNull;
     if (user == null) {
       setState(() => _starting = false);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Your student profile could not be loaded.')));
@@ -185,6 +186,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
           stream: _settings,
           builder: (context, settingsSnapshot) {
             if (settingsSnapshot.connectionState == ConnectionState.waiting) return const LoadingView();
+            if (settingsSnapshot.hasError) return const ErrorView(message: 'Could not verify practice settings.');
             final settings = settingsSnapshot.data ?? const CbtSettingsModel();
             if (!settings.practiceEnabled) {
               return const EmptyView(

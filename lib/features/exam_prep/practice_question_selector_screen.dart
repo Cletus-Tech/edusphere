@@ -293,6 +293,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                           value: _topic,
                           isExpanded: true,
                           decoration: const InputDecoration(labelText: 'Question coverage'),
+                          hint: const Text('All topics / mixed practice'),
                           items: [
                             const DropdownMenuItem<String?>(value: null, child: Text('All topics / mixed practice')),
                             ...topics.map((t) => DropdownMenuItem<String?>(value: t, child: Text(t))),
@@ -311,6 +312,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                             value: _aspect,
                             isExpanded: true,
                             decoration: const InputDecoration(labelText: 'Narrow the practice further'),
+                            hint: const Text('All aspects'),
                             items: [
                               const DropdownMenuItem<String?>(value: null, child: Text('All aspects')),
                               ...aspects.map((a) => DropdownMenuItem<String?>(value: a, child: Text(a))),

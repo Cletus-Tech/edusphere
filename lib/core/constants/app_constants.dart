@@ -48,6 +48,7 @@ class AppConstants {
   static const String learningContentCollection = 'learning_content';
   static const String examsCollection = 'exams';
   static const String questionsCollection = 'questions';
+  static const String questionTaxonomyCollection = 'question_taxonomy';
   // Stage 4.8A — CBT Engine Core.
   static const String examSessionsCollection = 'exam_sessions';
   static const String examAttemptsCollection = 'exam_attempts';

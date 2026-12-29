@@ -200,7 +200,7 @@ class _AttemptRow extends StatelessWidget {
               Text(
                 (attempt.resultReleased ?? exam.showResultsImmediately) ? (attempt.passed ? 'Passed' : 'Failed') : 'Awaiting release',
                 style: AppTextStyles.bodySmall(
-                  attempt.resultReleased ? scoreColor : AppColors.highlightOrange,
+                  (attempt.resultReleased ?? exam.showResultsImmediately) ? scoreColor : AppColors.highlightOrange,
                 ),
               ),
             ],

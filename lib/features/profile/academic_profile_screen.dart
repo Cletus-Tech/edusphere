@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/enums/institution_type.dart';
 import '../../core/enums/user_role.dart';
 import '../../core/utils/result.dart';
-import '../../models/institution_model.dart';
 import '../../models/user_model.dart';
-import '../../repositories/institution_repository.dart';
 import '../../repositories/user_repository.dart';
 import '../../services/firebase/auth_service.dart';
 import '../../shared/widgets/app_text_field.dart';
@@ -13,15 +12,8 @@ import '../../shared/widgets/state_views.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 
-/// Lets a signed-in user set/edit their place in the academic hierarchy
-/// — Stage 4.3, Part 3 ("editable later from the profile"). Reuses the
-/// same repositories the admin Academic Structure screens read from, so
-/// a student only ever picks from institutions/faculties/departments/
-/// levels/semesters an admin has actually created.
-///
-/// Selections cascade: changing a higher level clears everything below
-/// it locally (and, on save, in Firestore too) so a student can never
-/// end up with a Department that doesn't belong to their Institution.
+/// Student academic selectors read only from the normalized, published
+/// Supabase catalogue. Every selection cascades from its actual parent.
 class AcademicProfileScreen extends StatefulWidget {
   final bool initialSetup;
   const AcademicProfileScreen({super.key, this.initialSetup = false});
@@ -32,18 +24,11 @@ class AcademicProfileScreen extends StatefulWidget {
 
 class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
   final UserRepository _userRepository = UserRepository();
-  final InstitutionRepository _institutionRepository = InstitutionRepository();
-  final FacultyRepository _facultyRepository = FacultyRepository();
-  final DepartmentRepository _departmentRepository = DepartmentRepository();
-  final LevelRepository _levelRepository = LevelRepository();
-  final SemesterRepository _semesterRepository = SemesterRepository();
-
+  final SupabaseClient _client = Supabase.instance.client;
   UserModel? _user;
   bool _loading = true;
   bool _saving = false;
-
   String? _educationStage;
-  String? _examTrack;
   final Set<String> _examTracks = <String>{};
   static const Map<String, String> _availableExams = {
     'WAEC': 'WAEC', 'NECO': 'NECO', 'JAMB': 'JAMB / UTME',
@@ -54,6 +39,7 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
   String? _institutionId;
   String? _facultyId;
   String? _departmentId;
+  String? _programmeId;
   String? _levelId;
   String? _semesterId;
   final _programmeController = TextEditingController();
@@ -67,7 +53,7 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
   Future<void> _load() async {
     final uid = AuthService().currentUser?.uid;
     if (uid == null) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
       return;
     }
     final result = await _userRepository.getById(uid);
@@ -79,16 +65,14 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
     setState(() {
       _user = user;
       _educationStage = user?.educationStage;
-      _examTrack = user?.examTrack;
       _examTracks
         ..clear()
-        ..addAll(
-          (user?.preferences['examTracks'] as List?)
-                  ?.map((value) => value.toString()) ??
-              (user?.examTrack == null ? const <String>[] : [user!.examTrack!]),
-        );
-      _institutionType =
-          user?.institutionType != null ? InstitutionType.fromId(user!.institutionType!) : null;
+        ..addAll((user?.preferences['examTracks'] as List?)
+            ?.map((v) => v.toString()) ??
+            (user?.examTrack == null ? const <String>[] : [user!.examTrack!]));
+      _institutionType = user?.institutionType == null
+          ? null
+          : InstitutionType.fromId(user!.institutionType!);
       _institutionId = user?.institutionId;
       _facultyId = user?.facultyId;
       _departmentId = user?.departmentId;
@@ -99,10 +83,82 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
     });
   }
 
-  @override
-  void dispose() {
-    _programmeController.dispose();
-    super.dispose();
+  String _databaseInstitutionType(InstitutionType type) => switch (type) {
+    InstitutionType.university => 'university',
+    InstitutionType.polytechnic => 'polytechnic',
+    InstitutionType.collegeOfEducation => 'college',
+    InstitutionType.secondarySchool => 'other',
+    InstitutionType.trainingCenter => 'other',
+  };
+
+  Stream<List<Map<String, dynamic>>> _catalogue(
+    String table, {
+    String? parentColumn,
+    String? parentId,
+    String labelColumn = 'name',
+    String? institutionType,
+  }) {
+    var query = _client.from(table).stream(primaryKey: ['id'])
+        .eq('published', true);
+    if (parentColumn != null && parentId != null) {
+      query = query.eq(parentColumn, parentId);
+    }
+    if (table == 'academic_institutions') {
+      query = query.eq('verification_status', 'verified')
+          .eq('institution_type', institutionType ?? 'university');
+    }
+    return query.order(labelColumn);
+  }
+
+  Widget _catalogueDropdown({
+    required String table,
+    required String label,
+    required String? selectedId,
+    required ValueChanged<Map<String, dynamic>?> onChanged,
+    String? parentColumn,
+    String? parentId,
+    String labelColumn = 'name',
+    String? institutionType,
+    String? hint,
+  }) {
+    if (parentColumn != null && parentId == null) return const SizedBox.shrink();
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: _catalogue(table, parentColumn: parentColumn, parentId: parentId,
+          labelColumn: labelColumn, institutionType: institutionType),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text('$label could not be loaded. Check your connection.',
+                style: const TextStyle(color: AppColors.error)),
+          );
+        }
+        final rows = snapshot.data ?? const <Map<String, dynamic>>[];
+        final validId = rows.any((row) => row['id'].toString() == selectedId)
+            ? selectedId : null;
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: DropdownButtonFormField<String>(
+            value: validId,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: label,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            hint: Text(hint ?? 'Select $label'),
+            items: rows.map((row) => DropdownMenuItem<String>(
+              value: row['id'].toString(),
+              child: Text((row[labelColumn] ?? '').toString(),
+                  overflow: TextOverflow.ellipsis),
+            )).toList(),
+            onChanged: snapshot.connectionState == ConnectionState.waiting
+                ? null
+                : (id) => onChanged(id == null ? null :
+                    rows.firstWhere((row) => row['id'].toString() == id)),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _save() async {
@@ -113,29 +169,26 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
       return;
     }
     if (_educationStage == 'prevarsity' && _examTracks.isEmpty) {
-      AppSnackbar.error(context, 'Choose your main examination first.');
+      AppSnackbar.error(context, 'Choose at least one examination.');
       return;
     }
     setState(() => _saving = true);
-
     final updated = UserModel(
-      uid: user.uid,
-      fullName: user.fullName,
-      email: user.email,
-      photoUrl: user.photoUrl,
-      school: user.school,
-      course: user.course,
+      uid: user.uid, fullName: user.fullName, email: user.email,
+      photoUrl: user.photoUrl, school: user.school, course: user.course,
       createdAt: user.createdAt,
       roles: user.roles.isEmpty ? const {UserRole.student} : user.roles,
-      institutionId: _institutionId,
-      facultyId: _facultyId,
-      departmentId: _departmentId,
-      levelId: _levelId,
-      institutionType: _institutionType?.id,
-      semesterId: _semesterId,
-      programme: _programmeController.text.trim().isEmpty ? null : _programmeController.text.trim(),
+      institutionId: _educationStage == 'university' ? _institutionId : null,
+      facultyId: _educationStage == 'university' ? _facultyId : null,
+      departmentId: _educationStage == 'university' ? _departmentId : null,
+      levelId: _educationStage == 'university' ? _levelId : null,
+      institutionType: _educationStage == 'university' ? _institutionType?.id : null,
+      semesterId: _educationStage == 'university' ? _semesterId : null,
+      programme: _educationStage == 'university' && _programmeController.text.trim().isNotEmpty
+          ? _programmeController.text.trim() : null,
       educationStage: _educationStage,
-      examTrack: _educationStage == 'prevarsity' ? _examTracks.first : null,
+      examTrack: _educationStage == 'prevarsity'
+          ? _availableExams.keys.firstWhere(_examTracks.contains) : null,
       isPremium: user.isPremium,
       preferences: {
         ...user.preferences,
@@ -144,297 +197,176 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
             : <String>[],
       },
       notificationSettings: user.notificationSettings,
-      isVerified: user.isVerified,
-      isSuspended: user.isSuspended,
+      isVerified: user.isVerified, isSuspended: user.isSuspended,
       updatedAt: DateTime.now(),
     );
-
     final result = await _userRepository.saveAcademicProfile(updated);
     if (!mounted) return;
     setState(() => _saving = false);
     switch (result) {
       case Success():
-        AppSnackbar.success(context, widget.initialSetup ? 'Your learning pathway is ready.' : 'Academic profile updated.');
+        AppSnackbar.success(context, widget.initialSetup
+            ? 'Your learning pathway is ready.' : 'Academic profile updated.');
         if (widget.initialSetup) {
           Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
         } else {
           Navigator.pop(context);
         }
-      case Failure(message: final m):
-        AppSnackbar.error(context, m);
+      case Failure(message: final message):
+        AppSnackbar.error(context, message);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
+  void dispose() {
+    _programmeController.dispose();
+    super.dispose();
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ??
+        AppColors.textSecondary;
     return Scaffold(
       appBar: AppBar(title: const Text('Academic Profile')),
-      body: _loading
-          ? const LoadingView()
-          : SafeArea(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-                children: [
-                  Text(
-                    'This powers personalized content across Lenora — Learning Materials, '
-                    'exams, and community are all scoped to what you pick here.',
-                    style: AppTextStyles.bodySmall(bodyColor),
-                  ),
-                  const SizedBox(height: 20),
-
-                  Text('Education Pathway', style: AppTextStyles.bodySmall(bodyColor)),
-                  const SizedBox(height: 6),
-                  DropdownButtonFormField<String>(
-                    value: _educationStage,
-                    isExpanded: true,
-                    hint: const Text('Choose pre-varsity or university'),
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: AppColors.darkSurface,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(color: Colors.white.withOpacity(.10)),
-                      ),
-                      helperText: 'Pre-varsity is for learners preparing for entry into higher education. University is for students already enrolled in a tertiary institution.',
-                    ),
-                    dropdownColor: AppColors.darkSurface,
-                    items: const [
-                      DropdownMenuItem(value: 'prevarsity', child: Text('Pre-varsity')),
-                      DropdownMenuItem(value: 'university', child: Text('University')),
-                    ],
-                    onChanged: (value) => setState(() {
-                      _educationStage = value;
-                      if (value == 'prevarsity') {
-                        _examTrack = null;
-                        _institutionType = null;
-                        _institutionId = null;
-                        _facultyId = null;
-                        _departmentId = null;
-                        _levelId = null;
-                        _semesterId = null;
-                      } else {
-                        _examTrack = null;
-                      }
-                    }),
-                  ),
-                  if (_educationStage == 'prevarsity') ...[
-                    const SizedBox(height: 16),
-                    Text('Main Examination', style: AppTextStyles.bodySmall(bodyColor)),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.darkSurface,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.white.withOpacity(.10)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Select one or more examinations',
-                            style: TextStyle(fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 8),
-                          ..._availableExams.entries.map((entry) => CheckboxListTile(
-                            contentPadding: EdgeInsets.zero,
-                            dense: true,
-                            controlAffinity: ListTileControlAffinity.leading,
-                            activeColor: AppColors.primaryGreen,
-                            title: Text(entry.value),
-                            value: _examTracks.contains(entry.key),
-                            onChanged: (checked) => setState(() {
-                              if (checked == true) {
-                                _examTracks.add(entry.key);
-                              } else {
-                                _examTracks.remove(entry.key);
-                              }
-                              _examTrack = _examTracks.isEmpty ? null : _examTracks.first;
-                            }),
-                          )),
-                          const SizedBox(height: 4),
-                          Text(
-                            _examTracks.isEmpty
-                                ? 'Choose at least one examination.'
-                                : '${_examTracks.length} examination(s) selected',
-                            style: AppTextStyles.bodySmall(bodyColor),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  if (_educationStage == 'university') ...[
-                    const SizedBox(height: 20),
-                    Text('Institution Type', style: AppTextStyles.bodySmall(bodyColor)),
-                  const SizedBox(height: 6),
-                  DropdownButtonFormField<InstitutionType>(
-                    value: _institutionType,
-                    isExpanded: true,
-                    hint: const Text('Select institution type'),
-                    items: InstitutionType.values
-                        .map((t) => DropdownMenuItem(value: t, child: Text(t.label)))
-                        .toList(),
-                    onChanged: (v) => setState(() {
-                      _institutionType = v;
-                      _institutionId = null;
-                      _facultyId = null;
-                      _departmentId = null;
-                      _levelId = null;
-                      _semesterId = null;
-                    }),
-                  ),
-                  const SizedBox(height: 16),
-
-                  if (_educationStage != 'prevarsity' && _institutionType != null) ...[
-                    Text('Institution', style: AppTextStyles.bodySmall(bodyColor)),
-                    const SizedBox(height: 6),
-                    StreamBuilder<List<InstitutionModel>>(
-                      stream: _institutionRepository.watchActive(typeId: _institutionType!.id),
-                      builder: (context, snapshot) {
-                        final institutions = snapshot.data ?? const <InstitutionModel>[];
-                        final validValue =
-                            institutions.any((i) => i.institutionId == _institutionId) ? _institutionId : null;
-                        return DropdownButtonFormField<String>(
-                          value: validValue,
-                          isExpanded: true,
-                          hint: const Text('Select institution'),
-                          items: institutions
-                              .map((i) => DropdownMenuItem(value: i.institutionId, child: Text(i.name)))
-                              .toList(),
-                          onChanged: (v) => setState(() {
-                            _institutionId = v;
-                            _facultyId = null;
-                            _departmentId = null;
-                            _levelId = null;
-                            _semesterId = null;
-                          }),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-
-                  if (_institutionId != null) ...[
-                    Text('Faculty / College', style: AppTextStyles.bodySmall(bodyColor)),
-                    const SizedBox(height: 6),
-                    StreamBuilder<List<AcademicNodeModel>>(
-                      stream: _facultyRepository.watchByInstitution(_institutionId!),
-                      builder: (context, snapshot) {
-                        final faculties = snapshot.data ?? const <AcademicNodeModel>[];
-                        final validValue = faculties.any((f) => f.nodeId == _facultyId) ? _facultyId : null;
-                        return DropdownButtonFormField<String>(
-                          value: validValue,
-                          isExpanded: true,
-                          hint: const Text('Select faculty/college'),
-                          items: faculties
-                              .map((f) => DropdownMenuItem(value: f.nodeId, child: Text(f.name)))
-                              .toList(),
-                          onChanged: (v) => setState(() {
-                            _facultyId = v;
-                            _departmentId = null;
-                            _levelId = null;
-                            _semesterId = null;
-                          }),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-
-                  if (_facultyId != null) ...[
-                    Text('Department', style: AppTextStyles.bodySmall(bodyColor)),
-                    const SizedBox(height: 6),
-                    StreamBuilder<List<AcademicNodeModel>>(
-                      stream: _departmentRepository.watchByFaculty(_facultyId!),
-                      builder: (context, snapshot) {
-                        final departments = snapshot.data ?? const <AcademicNodeModel>[];
-                        final validValue =
-                            departments.any((d) => d.nodeId == _departmentId) ? _departmentId : null;
-                        return DropdownButtonFormField<String>(
-                          value: validValue,
-                          isExpanded: true,
-                          hint: const Text('Select department'),
-                          items: departments
-                              .map((d) => DropdownMenuItem(value: d.nodeId, child: Text(d.name)))
-                              .toList(),
-                          onChanged: (v) => setState(() {
-                            _departmentId = v;
-                            _levelId = null;
-                            _semesterId = null;
-                          }),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-
-                  if (_departmentId != null) ...[
-                    Text('Level', style: AppTextStyles.bodySmall(bodyColor)),
-                    const SizedBox(height: 6),
-                    StreamBuilder<List<AcademicNodeModel>>(
-                      stream: _levelRepository.watchByDepartment(_departmentId!),
-                      builder: (context, snapshot) {
-                        final levels = snapshot.data ?? const <AcademicNodeModel>[];
-                        final validValue = levels.any((l) => l.nodeId == _levelId) ? _levelId : null;
-                        return DropdownButtonFormField<String>(
-                          value: validValue,
-                          isExpanded: true,
-                          hint: const Text('Select level'),
-                          items:
-                              levels.map((l) => DropdownMenuItem(value: l.nodeId, child: Text(l.name))).toList(),
-                          onChanged: (v) => setState(() {
-                            _levelId = v;
-                            _semesterId = null;
-                          }),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-
-                  if (_levelId != null) ...[
-                    Text('Semester', style: AppTextStyles.bodySmall(bodyColor)),
-                    const SizedBox(height: 6),
-                    StreamBuilder<List<AcademicNodeModel>>(
-                      stream: _semesterRepository.watchByLevel(_levelId!),
-                      builder: (context, snapshot) {
-                        final semesters = snapshot.data ?? const <AcademicNodeModel>[];
-                        final validValue =
-                            semesters.any((s) => s.nodeId == _semesterId) ? _semesterId : null;
-                        return DropdownButtonFormField<String>(
-                          value: validValue,
-                          isExpanded: true,
-                          hint: const Text('Select semester'),
-                          items: semesters
-                              .map((s) => DropdownMenuItem(value: s.nodeId, child: Text(s.name)))
-                              .toList(),
-                          onChanged: (v) => setState(() => _semesterId = v),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-
-                  ],
-                  if (_educationStage == 'university' || _educationStage == null) ...[
-                    Text('Programme (optional)', style: AppTextStyles.bodySmall(bodyColor)),
-                  const SizedBox(height: 6),
-                    AppTextField(
-                      controller: _programmeController,
-                      hintText: 'e.g. B.Eng, HND, ND',
-                    ),
-                  ],
-                  const SizedBox(height: 28),
-
-                  PrimaryButton(
-                    label: 'Save',
-                    isLoading: _saving,
-                    onPressed: _saving || _user == null ? null : _save,
-                  ),
-                ],
-              ),
+      body: _loading ? const LoadingView() : SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          children: [
+            Text('Your selections personalize learning materials, examinations and academic updates.',
+                style: AppTextStyles.bodySmall(bodyColor)),
+            const SizedBox(height: 20),
+            DropdownButtonFormField<String>(
+              value: _educationStage,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Education pathway'),
+              hint: const Text('Choose pre-varsity or university'),
+              items: const [
+                DropdownMenuItem(value: 'prevarsity', child: Text('Pre-varsity')),
+                DropdownMenuItem(value: 'university', child: Text('University / Tertiary')),
+              ],
+              onChanged: (value) => setState(() {
+                _educationStage = value;
+                if (value == 'prevarsity') {
+                  _institutionType = null; _institutionId = null;
+                  _facultyId = null; _departmentId = null;
+                  _programmeId = null; _levelId = null; _semesterId = null;
+                } else {
+                  _examTracks.clear();
+                }
+              }),
             ),
+            if (_educationStage == 'prevarsity') ...[
+              const SizedBox(height: 16),
+              const Text('Examinations you are preparing for'),
+              ..._availableExams.entries.map((entry) => CheckboxListTile(
+                contentPadding: EdgeInsets.zero, dense: true,
+                title: Text(entry.value),
+                value: _examTracks.contains(entry.key),
+                onChanged: (checked) => setState(() {
+                  if (checked == true) { _examTracks.add(entry.key); }
+                  else { _examTracks.remove(entry.key); }
+                }),
+              )),
+            ],
+            if (_educationStage == 'university') ...[
+              const SizedBox(height: 16),
+              DropdownButtonFormField<InstitutionType>(
+                value: _institutionType,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Institution type'),
+                items: InstitutionType.values.where((t) =>
+                    t == InstitutionType.university ||
+                    t == InstitutionType.polytechnic ||
+                    t == InstitutionType.collegeOfEducation)
+                    .map((t) => DropdownMenuItem(value: t, child: Text(t.label))).toList(),
+                onChanged: (type) => setState(() {
+                  _institutionType = type; _institutionId = null;
+                  _facultyId = null; _departmentId = null;
+                  _programmeId = null; _levelId = null; _semesterId = null;
+                  _programmeController.clear();
+                }),
+              ),
+              const SizedBox(height: 14),
+              if (_institutionType != null)
+                _catalogueDropdown(
+                  table: 'academic_institutions', label: 'Institution',
+                  selectedId: _institutionId,
+                  institutionType: _databaseInstitutionType(_institutionType!),
+                  onChanged: (row) => setState(() {
+                    _institutionId = row?['id']?.toString();
+                    _facultyId = null; _departmentId = null;
+                    _programmeId = null; _levelId = null; _semesterId = null;
+                    _programmeController.clear();
+                  }),
+                ),
+              if (_institutionId != null)
+                _catalogueDropdown(
+                  table: 'academic_faculties', label: 'Faculty / School',
+                  selectedId: _facultyId, parentColumn: 'institution_id',
+                  parentId: _institutionId,
+                  onChanged: (row) => setState(() {
+                    _facultyId = row?['id']?.toString();
+                    _departmentId = null; _programmeId = null;
+                    _levelId = null; _semesterId = null;
+                    _programmeController.clear();
+                  }),
+                ),
+              if (_facultyId != null)
+                _catalogueDropdown(
+                  table: 'academic_departments', label: 'Department',
+                  selectedId: _departmentId, parentColumn: 'faculty_id',
+                  parentId: _facultyId,
+                  onChanged: (row) => setState(() {
+                    _departmentId = row?['id']?.toString();
+                    _programmeId = null; _levelId = null; _semesterId = null;
+                    _programmeController.clear();
+                  }),
+                ),
+              if (_departmentId != null)
+                _catalogueDropdown(
+                  table: 'academic_programmes', label: 'Programme / Course of study',
+                  selectedId: _programmeId, parentColumn: 'department_id',
+                  parentId: _departmentId,
+                  onChanged: (row) => setState(() {
+                    _programmeId = row?['id']?.toString();
+                    _programmeController.text = (row?['name'] ?? '').toString();
+                    _levelId = null; _semesterId = null;
+                  }),
+                ),
+              if (_programmeId != null)
+                _catalogueDropdown(
+                  table: 'academic_programme_levels', label: 'Current level',
+                  selectedId: _levelId, parentColumn: 'programme_id',
+                  parentId: _programmeId, labelColumn: 'label',
+                  onChanged: (row) => setState(() {
+                    _levelId = row?['id']?.toString(); _semesterId = null;
+                  }),
+                ),
+              if (_institutionId != null)
+                _catalogueDropdown(
+                  table: 'academic_terms', label: 'Academic term / semester',
+                  selectedId: _semesterId, parentColumn: 'institution_id',
+                  parentId: _institutionId, labelColumn: 'name',
+                  onChanged: (row) => setState(() => _semesterId = row?['id']?.toString()),
+                ),
+              if (_institutionId == null)
+                const Padding(
+                  padding: EdgeInsets.only(top: 4, bottom: 12),
+                  child: Text('Choose an institution type and a verified institution to continue.'),
+                ),
+            ],
+            if (_educationStage == 'university' || _educationStage == null) ...[
+              const SizedBox(height: 8),
+              AppTextField(controller: _programmeController,
+                  hintText: 'Programme (optional, if not listed)'),
+            ],
+            const SizedBox(height: 24),
+            PrimaryButton(label: 'Save', isLoading: _saving,
+                onPressed: _saving || _user == null ? null : _save),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -122,7 +122,9 @@ class ExamListScreen extends StatelessWidget {
         (mode == ExamMode.practice && cbtSettings.requirePremiumForPractice) ||
         (mode == ExamMode.mock && cbtSettings.requirePremiumForMock);
     var isPremiumUser = false;
-    if (requiresPremium || (mode == ExamMode.practice && cbtSettings.freeAttemptLimit != null)) {
+    if (requiresPremium ||
+        (mode == ExamMode.practice &&
+            (cbtSettings.freeAttemptLimit != null || cbtSettings.freeUserQuestionLimit != null))) {
       final profileResult = await UserRepository().getById(uid);
       if (!context.mounted) return;
       if (profileResult case Failure(message: final message)) {
@@ -167,7 +169,15 @@ class ExamListScreen extends StatelessWidget {
 
     if (context.mounted) {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ExamRunnerScreen(exam: exam, mode: mode)),
+        MaterialPageRoute(
+          builder: (_) => ExamRunnerScreen(
+            exam: exam,
+            mode: mode,
+            maxQuestionsOverride: mode == ExamMode.practice && !isPremiumUser
+                ? cbtSettings.freeUserQuestionLimit
+                : null,
+          ),
+        ),
       );
     }
   }

@@ -10,6 +10,8 @@ import '../../models/question_taxonomy_model.dart';
 import '../../repositories/learning_repository.dart';
 import '../../repositories/question_taxonomy_repository.dart';
 import '../../repositories/settings_repository.dart';
+import '../../repositories/user_repository.dart';
+import '../../services/firebase/auth_service.dart';
 import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/state_views.dart';
 import '../../theme/app_colors.dart';
@@ -93,14 +95,71 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
   Future<void> _startPractice(List<QuestionModel> questions) async {
     final exam = _selectedExam;
     if (exam == null || _starting) return;
+    setState(() => _starting = true);
+    final uid = AuthService().currentUser?.uid;
+    if (uid == null) {
+      if (mounted) {
+        setState(() => _starting = false);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sign in to start practice.')));
+      }
+      return;
+    }
+
+    final profileResult = await UserRepository().getById(uid);
+    if (!mounted) return;
+    if (profileResult case Failure(message: final message)) {
+      setState(() => _starting = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not verify your account: $message')));
+      return;
+    }
+    final user = (profileResult as Success).data;
+    if (user == null) {
+      setState(() => _starting = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Your student profile could not be loaded.')));
+      return;
+    }
+
+    final settings = await AppSettingsRepository().watchCbtSettings().first;
+    if (!mounted) return;
+    if (!settings.practiceEnabled) {
+      setState(() => _starting = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Practice has been disabled by the administrator.')));
+      return;
+    }
+    if ((settings.requirePremiumForPractice || exam.isPremium) && !user.isPremium) {
+      setState(() => _starting = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This practice set requires a premium account.')));
+      return;
+    }
+
+    final attempts = await ExamAttemptRepository().fetchAttemptsForExam(uid, exam.examId);
+    if (!mounted) return;
+    final examLimit = exam.attemptLimit;
+    final globalFreeLimit = user.isPremium ? null : settings.freeAttemptLimit;
+    if ((examLimit != null && attempts.length >= examLimit) ||
+        (globalFreeLimit != null && attempts.length >= globalFreeLimit)) {
+      setState(() => _starting = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You have reached the allowed practice attempts for this set.')));
+      return;
+    }
+
     var pool = _filtered(questions);
-    if (pool.isEmpty) return;
+    if (pool.isEmpty) {
+      setState(() => _starting = false);
+      return;
+    }
     if (_questionCount > 0 && pool.length > _questionCount) {
       pool = [...pool]..shuffle(Random());
       pool = pool.take(_questionCount).toList();
     }
+    final freeQuestionLimit = user.isPremium ? null : settings.freeUserQuestionLimit;
+    if (freeQuestionLimit != null && freeQuestionLimit > 0 && pool.length > freeQuestionLimit) {
+      pool = pool.take(freeQuestionLimit).toList();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Your current plan allows up to $freeQuestionLimit questions per practice session.')),
+      );
+    }
     final ids = pool.map((q) => q.questionId).toList();
-    setState(() => _starting = true);
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ExamRunnerScreen(

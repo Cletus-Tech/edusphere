@@ -50,7 +50,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
     _taxonomy = QuestionTaxonomyRepository().watchBySubject(widget.subject.courseId);
   }
 
-  Future<void> _chooseExam(ExamModel exam) async {
+  void _chooseExam(ExamModel exam) {
     setState(() {
       _selectedExam = exam;
       _topic = null;

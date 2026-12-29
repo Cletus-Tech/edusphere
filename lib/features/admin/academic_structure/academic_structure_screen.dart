@@ -144,6 +144,12 @@ class _AcademicStructureScreenState extends State<AcademicStructureScreen> {
                 Text('${rows.length} institution records · ${rows.where((r) => r['published'] == true && r['verification_status'] == 'verified').length} verified and visible to students.'),
                 const SizedBox(height: 8),
                 const Text('New imports remain drafts. Verify official details before publishing them to student search.', style: TextStyle(color: AppColors.textSecondary)),
+                const SizedBox(height: 14),
+                SizedBox(width: double.infinity, child: FilledButton.icon(
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BulkInstitutionImportScreen())),
+                  icon: const Icon(Icons.upload_file_rounded),
+                  label: const Text('Bulk upload institutions (CSV / JSON)'),
+                )),
               ])),
               const SizedBox(height: 12),
               ...rows.map((item) {

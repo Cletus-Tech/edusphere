@@ -207,6 +207,14 @@ class ExamAttemptModel extends Equatable implements FirestoreModel {
   final DateTime submittedAt;
   final SyncStatus syncStatus;
 
+  /// Manual-release workflow. Legacy attempts default to released so existing
+  /// student history remains visible; new deferred-release attempts set false.
+  final bool resultReleased;
+  final double? adminScorePercent;
+  final String? adminRemark;
+  final String? reviewedBy;
+  final DateTime? reviewedAt;
+
   const ExamAttemptModel({
     required this.attemptId,
     required this.examId,
@@ -223,6 +231,11 @@ class ExamAttemptModel extends Equatable implements FirestoreModel {
     this.topicBreakdown = const {},
     required this.submittedAt,
     this.syncStatus = SyncStatus.synced,
+    this.resultReleased = true,
+    this.adminScorePercent,
+    this.adminRemark,
+    this.reviewedBy,
+    this.reviewedAt,
   });
 
   factory ExamAttemptModel.fromMap(Map<String, dynamic> map, String attemptId) {
@@ -242,6 +255,11 @@ class ExamAttemptModel extends Equatable implements FirestoreModel {
       topicBreakdown: FirestoreConvert.map(map['topicBreakdown']),
       submittedAt: FirestoreConvert.dateTime(map['submittedAt']),
       syncStatus: SyncStatus.fromId(map['syncStatus'] as String? ?? ''),
+      resultReleased: map['resultReleased'] as bool? ?? true,
+      adminScorePercent: (map['adminScorePercent'] as num?)?.toDouble(),
+      adminRemark: map['adminRemark'] as String?,
+      reviewedBy: map['reviewedBy'] as String?,
+      reviewedAt: FirestoreConvert.dateTimeOrNull(map['reviewedAt']),
     );
   }
 
@@ -261,7 +279,44 @@ class ExamAttemptModel extends Equatable implements FirestoreModel {
         'topicBreakdown': topicBreakdown,
         'submittedAt': FirestoreConvert.toTimestamp(submittedAt),
         'syncStatus': syncStatus.id,
+        'resultReleased': resultReleased,
+        'adminScorePercent': adminScorePercent,
+        'adminRemark': adminRemark,
+        'reviewedBy': reviewedBy,
+        if (reviewedAt != null) 'reviewedAt': FirestoreConvert.toTimestamp(reviewedAt!),
       };
+
+  double get publishedScorePercent => adminScorePercent ?? scorePercent;
+
+  ExamAttemptModel copyWith({
+    bool? resultReleased,
+    double? adminScorePercent,
+    String? adminRemark,
+    String? reviewedBy,
+    DateTime? reviewedAt,
+    bool? passed,
+  }) => ExamAttemptModel(
+        attemptId: attemptId,
+        examId: examId,
+        userId: userId,
+        sessionId: sessionId,
+        mode: mode,
+        totalQuestions: totalQuestions,
+        correctCount: correctCount,
+        incorrectCount: incorrectCount,
+        unansweredCount: unansweredCount,
+        scorePercent: scorePercent,
+        passed: passed ?? this.passed,
+        timeTakenSeconds: timeTakenSeconds,
+        topicBreakdown: topicBreakdown,
+        submittedAt: submittedAt,
+        syncStatus: syncStatus,
+        resultReleased: resultReleased ?? this.resultReleased,
+        adminScorePercent: adminScorePercent ?? this.adminScorePercent,
+        adminRemark: adminRemark ?? this.adminRemark,
+        reviewedBy: reviewedBy ?? this.reviewedBy,
+        reviewedAt: reviewedAt ?? this.reviewedAt,
+      );
 
   @override
   String get id => attemptId;

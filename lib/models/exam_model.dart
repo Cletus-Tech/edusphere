@@ -228,6 +228,8 @@ class QuestionModel extends Equatable implements FirestoreModel {
   final String? explanation;
   final QuestionDifficulty difficulty;
   final String? topic;
+  /// Optional subtopic/aspect within [topic], used by focused practice filters.
+  final String? aspect;
   final List<String> tags;
   final String? imageUrl;
 
@@ -258,6 +260,7 @@ class QuestionModel extends Equatable implements FirestoreModel {
     this.explanation,
     this.difficulty = QuestionDifficulty.medium,
     this.topic,
+    this.aspect,
     this.tags = const [],
     this.imageUrl,
     this.type = QuestionType.singleChoice,
@@ -278,6 +281,7 @@ class QuestionModel extends Equatable implements FirestoreModel {
       explanation: map['explanation'] as String?,
       difficulty: QuestionDifficulty.fromId(map['difficulty'] as String? ?? ''),
       topic: map['topic'] as String?,
+      aspect: map['aspect'] as String?,
       tags: FirestoreConvert.stringList(map['tags']),
       imageUrl: map['imageUrl'] as String?,
       type: QuestionType.fromId(map['type'] as String? ?? ''),
@@ -298,6 +302,7 @@ class QuestionModel extends Equatable implements FirestoreModel {
         'explanation': explanation,
         'difficulty': difficulty.id,
         'topic': topic,
+        'aspect': aspect,
         'tags': tags,
         'imageUrl': imageUrl,
         'type': type.id,
@@ -311,5 +316,5 @@ class QuestionModel extends Equatable implements FirestoreModel {
   String get id => questionId;
 
   @override
-  List<Object?> get props => [questionId, examId, text, correctOptionIndex, type];
+  List<Object?> get props => [questionId, examId, text, correctOptionIndex, type, topic, aspect];
 }

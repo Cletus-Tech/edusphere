@@ -4,6 +4,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import 'academic_structure/academic_structure_screen.dart';
 import 'academic_structure/academic_programme_manager_screen.dart';
+import 'academic_structure/academic_faculty_department_manager_screen.dart';
 import 'app_settings/admin_app_settings_screen.dart';
 import 'audit_log/audit_log_screen.dart';
 import 'cbt/cbt_control_center_screen.dart';
@@ -55,11 +56,22 @@ class AdminDashboardScreen extends StatelessWidget {
           _AdminModuleTile(
             icon: Icons.school_rounded,
             accent: AppColors.primaryBlue,
-            title: 'Programmes & Departments',
+            title: 'Programme Catalogue',
             description: 'Manage verified faculties, departments and programmes used by university search.',
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const AcademicProgrammeManagerScreen()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _AdminModuleTile(
+            icon: Icons.account_tree_rounded,
+            accent: AppColors.accentGreen,
+            title: 'Faculties & Departments',
+            description: 'Create and maintain the faculty and department hierarchy for each institution.',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AcademicFacultyDepartmentManagerScreen()),
             ),
           ),
           const SizedBox(height: 12),

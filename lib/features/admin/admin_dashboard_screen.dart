@@ -16,6 +16,7 @@ import 'exam_prep/subject_manager_screen.dart';
 import 'learning_materials/admin_learning_materials_screen.dart';
 import 'education_news/education_news_sources_screen.dart';
 import 'education_news/education_news_review_screen.dart';
+import 'education_news/university_source_coverage_screen.dart';
 import 'moderation/moderation_screen.dart';
 import 'users/admin_users_screen.dart';
 
@@ -122,6 +123,17 @@ class AdminDashboardScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          const SizedBox(height: 12),
+          _AdminModuleTile(
+            icon: Icons.hub_rounded,
+            accent: AppColors.secondaryIndigo,
+            title: 'University Information Coverage',
+            description: 'Track blocked university websites and verified alternative public information channels.',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const UniversitySourceCoverageScreen()),
+            ),
+          ),
           _AdminModuleTile(
             icon: Icons.fact_check_outlined,
             accent: AppColors.highlightOrange,

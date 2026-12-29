@@ -94,7 +94,7 @@ class _InstitutionImportSpec implements CsvImportSpec<Map<String, dynamic>> {
       return ImportRowResult.invalid(row.rowNumber, 'ownershipType must be federal, state, private or other.');
     }
     final website = f.length > 7 ? f[7].trim() : '';
-    if (website.isNotEmpty && Uri.tryParse(website)?.hasAbsolutePath != true) {
+    if (website.isNotEmpty && (Uri.tryParse(website)?.hasScheme != true || Uri.tryParse(website)?.hasAuthority != true)) {
       return ImportRowResult.invalid(row.rowNumber, 'officialWebsite must be a valid URL.');
     }
 
@@ -104,7 +104,7 @@ class _InstitutionImportSpec implements CsvImportSpec<Map<String, dynamic>> {
       'slug': _slug(name),
       'institution_type': type,
       'state_region': state.isEmpty ? null : state,
-      'country_code': country.toLowerCase() == 'nigeria' ? 'NG' : country,
+      'country_code': 'NG',
       'ownership_type': ownership,
       'official_website': website.isEmpty ? null : website,
     });

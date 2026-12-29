@@ -30,7 +30,7 @@ T? _firstWhereOrNull<T>(Iterable<T> items, bool Function(T) test) {
 /// manually-added one score identically in `exam_scoring.dart`.
 ///
 /// Column format, one row per question (header row required, skipped):
-/// type, text, options, correct, explanation, difficulty, topic, points
+/// type, text, options, correct, explanation, difficulty, topic, aspect, points
 ///
 /// - type: singleChoice | multipleChoice | trueFalse | fillInTheBlank | shortAnswer
 /// - options: pipe-separated, e.g. "Paris|London|Berlin" — blank for
@@ -73,7 +73,7 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel> {
 
   @override
   List<String> get columnOrder =>
-      const ['type', 'text', 'options', 'correct', 'explanation', 'difficulty', 'topic', 'points'];
+      const ['type', 'text', 'options', 'correct', 'explanation', 'difficulty', 'topic', 'aspect', 'points'];
 
   @override
   String get formatHelpTitle => 'CSV format';
@@ -81,12 +81,12 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel> {
   @override
   String get formatHelpBody =>
       'One header row (skipped), then one question per row:\n\n'
-      'type, text, options, correct, explanation, difficulty, topic, points\n\n'
+      'type, text, options, correct, explanation, difficulty, topic, aspect, points\n\n'
       '• type: singleChoice, multipleChoice, trueFalse, fillInTheBlank, or shortAnswer\n'
       '• options: pipe-separated, e.g. Paris|London|Berlin (blank for fillInTheBlank/shortAnswer)\n'
       '• correct: pipe-separated — must match option text exactly for choice questions, '
       '"true"/"false" for trueFalse, or accepted answers for fillInTheBlank/shortAnswer\n'
-      '• explanation, difficulty, topic, points are optional';
+      '• explanation, difficulty, topic, aspect, points are optional';
 
   @override
   ImportRowResult<QuestionModel> parseRow(CsvRow row) {
@@ -149,7 +149,8 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel> {
             QuestionDifficulty.medium
         : QuestionDifficulty.medium;
     final topic = fields.length > 6 ? fields[6].trim() : '';
-    final points = fields.length > 7 ? int.tryParse(fields[7].trim()) ?? 1 : 1;
+    final aspect = fields.length > 7 ? fields[7].trim() : '';
+    final points = fields.length > 8 ? int.tryParse(fields[8].trim()) ?? 1 : 1;
 
     // Stage CBT-REFACTOR Phase 1 — this used to store `correctRaw`
     // (raw option TEXT, e.g. "Abuja") directly into `correctAnswers`.
@@ -190,6 +191,7 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel> {
         explanation: explanation.isEmpty ? null : explanation,
         difficulty: difficulty,
         topic: topic.isEmpty ? null : topic,
+        aspect: aspect.isEmpty ? null : aspect,
         type: type,
         correctAnswers: correctAnswers,
         points: points,

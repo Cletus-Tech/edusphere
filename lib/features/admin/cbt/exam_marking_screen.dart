@@ -108,7 +108,7 @@ class _ExamMarkingScreenState extends State<ExamMarkingScreen> {
       adminRemark: _remark.text.trim(),
       reviewedBy: uid,
       reviewedAt: DateTime.now().toUtc(),
-      resultReleased: release,
+      resultReleased: release || widget.attempt.resultReleased,
       passed: score >= widget.exam.passMarkPercent,
     );
     final result = await _attempts.save(updated);

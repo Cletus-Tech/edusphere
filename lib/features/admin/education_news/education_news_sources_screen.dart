@@ -123,7 +123,7 @@ class _EducationNewsSourcesScreenState extends State<EducationNewsSourcesScreen>
                   )),
               const SizedBox(height: 12),
               Text(
-                'Editorial safeguard: newspaper articles are treated as reporting sources, not as content to reproduce. Important claims should be checked against the issuing organisation. University notices are restricted to users whose institution matches the source.',
+                'Editorial safeguards: Lenora stores only a short excerpt, credits and links to the original publisher, and does not republish full newspaper articles. Important admission, fee and deadline claims still require verification. University notices remain institution-targeted.',
                 style: AppTextStyles.bodySmall(muted),
               ),
             ],
@@ -187,7 +187,7 @@ class _SourceCard extends StatelessWidget {
               Text((source['source_url'] ?? '').toString(), style: TextStyle(fontSize: 11, color: muted),
                   maxLines: 2, overflow: TextOverflow.ellipsis),
             ])),
-            Switch(value: enabled, onChanged: type == 'publisher' ? null : onChanged),
+            Switch(value: enabled, onChanged: onChanged),
           ]),
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: [
@@ -199,7 +199,7 @@ class _SourceCard extends StatelessWidget {
           if (lastChecked != null) Text('Last checked: $lastChecked', style: TextStyle(fontSize: 11, color: muted)),
           if (type == 'publisher' && !enabled) ...[
             const SizedBox(height: 5),
-            const Text('Paused until short-digest publishing safeguards are ready.', style: TextStyle(fontSize: 11, color: Colors.orange)),
+            const Text('Paused by admin. Publisher digest and attribution safeguards remain active when enabled.', style: TextStyle(fontSize: 11, color: Colors.orange)),
           ],
           if (notes.isNotEmpty) ...[
             const SizedBox(height: 5),

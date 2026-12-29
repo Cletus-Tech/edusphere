@@ -2,12 +2,14 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import '../../core/enums/content_type.dart';
+import '../../models/app_settings_models.dart';
 import '../../models/course_model.dart';
 import '../../models/exam_model.dart';
 import '../../models/exam_session_model.dart';
 import '../../models/question_taxonomy_model.dart';
 import '../../repositories/learning_repository.dart';
 import '../../repositories/question_taxonomy_repository.dart';
+import '../../repositories/settings_repository.dart';
 import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/state_views.dart';
 import '../../theme/app_colors.dart';
@@ -27,6 +29,7 @@ class PracticeQuestionSelectorScreen extends StatefulWidget {
 
 class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelectorScreen> {
   late final Stream<List<ExamModel>> _exams;
+  late final Stream<CbtSettingsModel> _settings;
   ExamModel? _selectedExam;
   Future<List<QuestionModel>>? _questionsFuture;
   String? _topic;
@@ -39,6 +42,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
   void initState() {
     super.initState();
     _exams = ExamRepository().streamCollection();
+    _settings = AppSettingsRepository().watchCbtSettings();
   }
 
   Future<void> _chooseExam(ExamModel exam) async {
@@ -116,10 +120,21 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
     return Scaffold(
       appBar: AppBar(title: Text('${subject.title} Practice')),
       body: SafeArea(
-        child: StreamBuilder<List<ExamModel>>(
-          stream: _exams,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
+        child: StreamBuilder<CbtSettingsModel>(
+          stream: _settings,
+          builder: (context, settingsSnapshot) {
+            if (settingsSnapshot.connectionState == ConnectionState.waiting) return const LoadingView();
+            final settings = settingsSnapshot.data ?? const CbtSettingsModel();
+            if (!settings.practiceEnabled) {
+              return const EmptyView(
+                icon: Icons.lock_outline_rounded,
+                message: 'Practice is temporarily unavailable. The administrator has disabled practice sessions.',
+              );
+            }
+            return StreamBuilder<List<ExamModel>>(
+              stream: _exams,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
             if (snapshot.hasError) return const ErrorView(message: 'Could not load practice sets right now.');
             final exams = (snapshot.data ?? const <ExamModel>[]).where((exam) =>
                 exam.isCurrentlyAvailable &&
@@ -288,6 +303,8 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                     );
                   },
                 );
+              },
+            );
               },
             );
           },

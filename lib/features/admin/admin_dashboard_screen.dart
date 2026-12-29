@@ -15,6 +15,7 @@ import 'creator_profile/creator_profile_management_screen.dart';
 import 'exam_prep/subject_manager_screen.dart';
 import 'learning_materials/admin_learning_materials_screen.dart';
 import 'education_news/education_news_sources_screen.dart';
+import 'education_news/education_news_review_screen.dart';
 import 'moderation/moderation_screen.dart';
 import 'users/admin_users_screen.dart';
 
@@ -118,6 +119,17 @@ class AdminDashboardScreen extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const EducationNewsSourcesScreen()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _AdminModuleTile(
+            icon: Icons.fact_check_outlined,
+            accent: AppColors.highlightOrange,
+            title: 'Education News Review',
+            description: 'Verify collected news against original sources, then publish or reject it.',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const EducationNewsReviewScreen()),
             ),
           ),
           const SizedBox(height: 12),

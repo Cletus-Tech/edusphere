@@ -197,6 +197,7 @@ class _SourceCard extends StatelessWidget {
             Chip(label: Text('Status: $status'), visualDensity: VisualDensity.compact),
           ]),
           if (lastChecked != null) Text('Last checked: $lastChecked', style: TextStyle(fontSize: 11, color: muted)),
+          Text('Last run: ${source['last_items_found'] ?? 0} found • ${source['last_items_added'] ?? 0} added', style: TextStyle(fontSize: 11, color: muted)),
           if (type == 'publisher' && !enabled) ...[
             const SizedBox(height: 5),
             const Text('Paused by admin. Publisher digest and attribution safeguards remain active when enabled.', style: TextStyle(fontSize: 11, color: Colors.orange)),

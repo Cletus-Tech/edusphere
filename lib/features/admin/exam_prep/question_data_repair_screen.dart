@@ -148,6 +148,7 @@ class _QuestionDataRepairScreenState extends State<QuestionDataRepairScreen> {
         explanation: q.explanation,
         difficulty: q.difficulty,
         topic: q.topic,
+        aspect: q.aspect,
         tags: q.tags,
         imageUrl: q.imageUrl,
         type: q.type,

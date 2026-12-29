@@ -647,11 +647,11 @@ class _QuickAccessRow extends StatelessWidget {
         final allowedFallback = HomeScreen._fallbackQuickAccess
             .where((item) => isAdmin ||
                 (educationStage == 'prevarsity' && item.$1 != 'university') ||
-                (educationStage == 'university' && !{'jamb', 'waec', 'neco', 'university', 'university_search', 'university_transition'}.contains(item.$1)))
+                (educationStage == 'university' && !{'jamb', 'waec', 'neco', 'university_search', 'university_transition'}.contains(item.$1)))
             .toList();
         final allowedConfigured = configuredCards.where((card) {
           if (isAdmin) return true;
-          if (educationStage == 'university') return !{'jamb', 'waec', 'neco', 'university', 'university_search', 'university_transition'}.contains(card.key);
+          if (educationStage == 'university') return !{'jamb', 'waec', 'neco', 'university_search', 'university_transition'}.contains(card.key);
           if (educationStage == 'prevarsity') return card.key != 'university';
           return false;
         }).toList();

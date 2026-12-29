@@ -8,6 +8,18 @@ import '../services/audit/audit_log_service.dart';
 
 /// Maps Lenora's user model onto the existing Supabase public.profiles table.
 class UserRepository {
+  UserRepository();
+
+  static final Map<String, UserModel> _preloadedUsers = {};
+
+  static UserModel? cachedUser(String uid) => _preloadedUsers[uid];
+
+  /// Warm the signed-in profile while the splash is visible. This cache is
+  /// only an in-memory model, never credentials or authentication secrets.
+  Future<void> preloadUser(String uid) async {
+    await getById(uid);
+  }
+
   final SupabaseClient _client = Supabase.instance.client;
 
   UserRole _fromDatabaseRole(String value) => switch (value) {
@@ -83,24 +95,30 @@ class UserRepository {
       .from('profiles')
       .stream(primaryKey: ['id'])
       .eq('id', uid)
-      .map((rows) => rows.isEmpty ? null : fromMap(rows.first, uid));
+      .map((rows) {
+        if (rows.isEmpty) {
+          _preloadedUsers.remove(uid);
+          return null;
+        }
+        final user = fromMap(rows.first, uid);
+        _preloadedUsers[uid] = user;
+        return user;
+      });
 
   Future<Result<UserModel?>> getById(String uid) async {
     try {
       final row = await _client.from('profiles').select().eq('id', uid).maybeSingle();
-      return Result.success(row == null ? null : fromMap(row, uid));
+      final user = row == null ? null : fromMap(row, uid);
+      if (user == null) {
+        _preloadedUsers.remove(uid);
+      } else {
+        _preloadedUsers[uid] = user;
+      }
+      return Result.success(user);
     } catch (e) {
       return resultFailureFrom(e);
     }
   }
-
-  /// RLS restricts this stream to administrators and the super administrator.
-  Stream<List<UserModel>> watchAllUsers({int limit = 200}) => _client
-      .from('profiles')
-      .stream(primaryKey: ['id'])
-      .order('full_name')
-      .limit(limit)
-      .map((rows) => rows.map((row) => fromMap(row, row['id'] as String)).toList());
 
   /// Updates only academic-profile fields. Never resubmits role, premium,
   /// verification, suspension, or identity columns from the client. The
@@ -207,7 +225,6 @@ class UserRepository {
     try {
       await _client.from('profiles').update({
         'notification_settings': notificationSettings,
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', uid);
       return const Result.success(null);
     } catch (e) {

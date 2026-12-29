@@ -21,6 +21,7 @@ import '../profile/academic_profile_screen.dart';
 import 'course_detail_screen.dart';
 import 'institution_browse_screen.dart';
 import 'institution_detail_screen.dart';
+import 'university_programme_search_screen.dart';
 
 /// Stage 4.4 Part 2 — the University Dashboard: `Home → University`'s
 /// real destination, replacing the old shortcut where the dashboard's
@@ -136,9 +137,9 @@ class _QuickActionsRow extends StatelessWidget {
               children: [
                 const Icon(Icons.search_rounded, color: AppColors.primaryBlue),
                 const SizedBox(height: 8),
-                const Text('Search Universities', style: TextStyle(fontWeight: FontWeight.w600)),
+                const Text('Find Universities & Courses', style: TextStyle(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
-                Text('Browse & select your institution', style: TextStyle(fontSize: 12, color: bodyColor)),
+                Text('Search courses, schools and requirements', style: TextStyle(fontSize: 12, color: bodyColor)),
               ],
             ),
           ),

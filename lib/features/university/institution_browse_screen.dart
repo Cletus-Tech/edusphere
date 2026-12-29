@@ -32,9 +32,14 @@ class _InstitutionBrowseScreenState extends State<InstitutionBrowseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final stream = _client.from('academic_institutions').stream(primaryKey: ['id'])
-        .eq('published', true).eq('verification_status', 'verified')
-        .eq('institution_type', _type).order('name');
+    final stream = _client.from('academic_institutions').stream(primaryKey: ['id']).map((items) {
+      final rows = items.where((row) => row['published'] == true &&
+          row['verification_status'] == 'verified' &&
+          row['institution_type'] == _type).toList();
+      rows.sort((a, b) => (a['name'] ?? '').toString()
+          .compareTo((b['name'] ?? '').toString()));
+      return rows;
+    });
     return Scaffold(
       appBar: AppBar(title: Text(widget.institutionType == InstitutionType.university
           ? 'Universities' : widget.institutionType.label)),

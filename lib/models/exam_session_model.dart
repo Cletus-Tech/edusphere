@@ -209,8 +209,7 @@ class ExamAttemptModel extends Equatable implements FirestoreModel {
 
   /// Manual-release workflow. Legacy attempts default to released so existing
   /// student history remains visible; new deferred-release attempts set false.
-  final bool resultReleased;
-  final double? adminScorePercent;
+  final bool? resultReleased;
   final String? adminRemark;
   final String? reviewedBy;
   final DateTime? reviewedAt;
@@ -231,8 +230,7 @@ class ExamAttemptModel extends Equatable implements FirestoreModel {
     this.topicBreakdown = const {},
     required this.submittedAt,
     this.syncStatus = SyncStatus.synced,
-    this.resultReleased = true,
-    this.adminScorePercent,
+    this.resultReleased,
     this.adminRemark,
     this.reviewedBy,
     this.reviewedAt,
@@ -255,8 +253,7 @@ class ExamAttemptModel extends Equatable implements FirestoreModel {
       topicBreakdown: FirestoreConvert.map(map['topicBreakdown']),
       submittedAt: FirestoreConvert.dateTime(map['submittedAt']),
       syncStatus: SyncStatus.fromId(map['syncStatus'] as String? ?? ''),
-      resultReleased: map['resultReleased'] as bool? ?? true,
-      adminScorePercent: (map['adminScorePercent'] as num?)?.toDouble(),
+      resultReleased: map['resultReleased'] as bool?,
       adminRemark: map['adminRemark'] as String?,
       reviewedBy: map['reviewedBy'] as String?,
       reviewedAt: FirestoreConvert.dateTimeOrNull(map['reviewedAt']),
@@ -279,18 +276,16 @@ class ExamAttemptModel extends Equatable implements FirestoreModel {
         'topicBreakdown': topicBreakdown,
         'submittedAt': FirestoreConvert.toTimestamp(submittedAt),
         'syncStatus': syncStatus.id,
-        'resultReleased': resultReleased,
-        'adminScorePercent': adminScorePercent,
+        if (resultReleased != null) 'resultReleased': resultReleased,
         'adminRemark': adminRemark,
         'reviewedBy': reviewedBy,
         if (reviewedAt != null) 'reviewedAt': FirestoreConvert.toTimestamp(reviewedAt!),
       };
 
-  double get publishedScorePercent => adminScorePercent ?? scorePercent;
+  double get publishedScorePercent => scorePercent;
 
   ExamAttemptModel copyWith({
     bool? resultReleased,
-    double? adminScorePercent,
     String? adminRemark,
     String? reviewedBy,
     DateTime? reviewedAt,
@@ -312,7 +307,6 @@ class ExamAttemptModel extends Equatable implements FirestoreModel {
         submittedAt: submittedAt,
         syncStatus: syncStatus,
         resultReleased: resultReleased ?? this.resultReleased,
-        adminScorePercent: adminScorePercent ?? this.adminScorePercent,
         adminRemark: adminRemark ?? this.adminRemark,
         reviewedBy: reviewedBy ?? this.reviewedBy,
         reviewedAt: reviewedAt ?? this.reviewedAt,

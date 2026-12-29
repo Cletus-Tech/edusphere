@@ -60,16 +60,34 @@ class BulkQuestionUploadScreen extends StatelessWidget {
   }
 }
 
-class _QuestionImportSpec implements CsvImportSpec<QuestionModel> {
+class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImportSpec {
   final ExamModel exam;
   final QuestionRepository repository = QuestionRepository();
+  final Set<String> _existingQuestionTexts = {};
+  final Set<String> _fileQuestionTexts = {};
   _QuestionImportSpec(this.exam);
+
+  String _normaliseQuestion(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), ' ');
+
+  @override
+  Future<void> prepare() async {
+    _existingQuestionTexts.clear();
+    _fileQuestionTexts.clear();
+    final result = await repository.getWhere(
+      query: (q) => q.where('examId', isEqualTo: exam.examId),
+    );
+    if (result case Success(data: final questions)) {
+      _existingQuestionTexts.addAll(questions.map((q) => _normaliseQuestion(q.text)));
+    } else if (result case Failure(message: final message)) {
+      throw Exception(message);
+    }
+  }
 
   @override
   String get screenTitle => 'Bulk Upload Questions';
 
   @override
-  List<String> get allowedExtensions => const ['csv'];
+  List<String> get allowedExtensions => const ['csv', 'json'];
 
   @override
   List<String> get columnOrder =>
@@ -113,6 +131,13 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel> {
     if (text.isEmpty) {
       return ImportRowResult.invalid(rowNumber, 'Question text is empty.');
     }
+    final textKey = _normaliseQuestion(text);
+    if (_existingQuestionTexts.contains(textKey)) {
+      return ImportRowResult.invalid(rowNumber, 'This question already exists in ${exam.title}.');
+    }
+    if (!_fileQuestionTexts.add(textKey)) {
+      return ImportRowResult.invalid(rowNumber, 'This question is repeated in the selected file.');
+    }
 
     final options = fields[2].split('|').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
     final correctRaw = fields[3].split('|').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
@@ -144,13 +169,21 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel> {
     }
 
     final explanation = fields.length > 4 ? fields[4].trim() : '';
-    final difficulty = fields.length > 5
-        ? _firstWhereOrNull(QuestionDifficulty.values, (d) => d.name.toLowerCase() == fields[5].trim().toLowerCase()) ??
-            QuestionDifficulty.medium
-        : QuestionDifficulty.medium;
+    final rawDifficulty = fields.length > 5 ? fields[5].trim() : '';
+    final parsedDifficulty = rawDifficulty.isEmpty
+        ? QuestionDifficulty.medium
+        : _firstWhereOrNull(QuestionDifficulty.values, (d) => d.name.toLowerCase() == rawDifficulty.toLowerCase());
+    if (parsedDifficulty == null) {
+      return ImportRowResult.invalid(rowNumber, 'Difficulty must be easy, medium, or hard.');
+    }
+    final difficulty = parsedDifficulty;
     final topic = fields.length > 6 ? fields[6].trim() : '';
     final aspect = fields.length > 7 ? fields[7].trim() : '';
-    final points = fields.length > 8 ? int.tryParse(fields[8].trim()) ?? 1 : 1;
+    final rawPoints = fields.length > 8 ? fields[8].trim() : '';
+    final points = rawPoints.isEmpty ? 1 : int.tryParse(rawPoints);
+    if (points == null || points < 1) {
+      return ImportRowResult.invalid(rowNumber, 'Points must be a whole number greater than zero.');
+    }
 
     // Stage CBT-REFACTOR Phase 1 — this used to store `correctRaw`
     // (raw option TEXT, e.g. "Abuja") directly into `correctAnswers`.

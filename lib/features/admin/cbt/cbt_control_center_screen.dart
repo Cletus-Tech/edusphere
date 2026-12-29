@@ -103,7 +103,7 @@ class CbtControlCenterScreen extends StatelessWidget {
             icon: Icons.fact_check_outlined,
             accent: AppColors.primaryBlue,
             title: 'Exam Submissions & Marking',
-            description: 'Review submitted answers, enter or adjust marks, save drafts, and release results to students.',
+            description: 'Review submitted answers and automatic scores, then release results to students.',
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const CbtAttemptManagementScreen()),

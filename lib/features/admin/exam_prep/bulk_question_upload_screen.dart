@@ -67,7 +67,7 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
   final Set<String> _fileQuestionTexts = {};
   _QuestionImportSpec(this.exam);
 
-  String _normaliseQuestion(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), ' ');
+  String _normaliseQuestion(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
   @override
   Future<void> prepare() async {

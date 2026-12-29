@@ -100,26 +100,7 @@ class _UniversityProgrammeSearchScreenState extends State<UniversityProgrammeSea
       body: SafeArea(child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
-          child: _guidedFinder(context),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
-          child: TextField(
-            controller: _controller,
-            onChanged: _onQueryChanged,
-            textInputAction: TextInputAction.search,
-            onSubmitted: (v) { _query = v.trim(); _runSearch(); },
-            decoration: InputDecoration(
-              hintText: 'Optional: type a university, course, state or preference',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _controller.text.isEmpty ? null : IconButton(
-                tooltip: 'Clear search',
-                onPressed: () { _controller.clear(); _customText = ''; _query = _effectiveQuery; _runSearch(); setState(() {}); },
-                icon: const Icon(Icons.close_rounded),
-              ),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-          ),
+          child: SizedBox(height: 310, child: SingleChildScrollView(child: _guidedFinder(context))),
         ),
         SizedBox(height: 44, child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 18),

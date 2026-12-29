@@ -1,28 +1,13 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_constants.dart';
-import '../../../core/enums/audit_action_type.dart';
-import '../../../core/enums/institution_type.dart';
-import '../../../core/utils/result.dart';
-import '../../../models/institution_model.dart';
-import '../../../repositories/institution_repository.dart';
-import '../../../services/audit/audit_log_service.dart';
-import '../../../shared/dialogs/app_dialog.dart';
-import '../../../shared/widgets/app_text_field.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../shared/widgets/custom_card.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
-import '../../../theme/app_text_styles.dart';
-import 'academic_node_manager_screen.dart';
-import 'bulk_academic_node_import_screen.dart';
-import 'bulk_course_import_screen.dart';
 import 'bulk_institution_import_screen.dart';
-import 'course_manager_screen.dart';
 
-/// Top of the academic hierarchy — Stage 4.3. Institutions list here;
-/// tapping one drills into Faculties → Departments → Levels →
-/// Semesters → Courses, each level reusing
-/// [AcademicNodeManagerScreen] (or [CourseManagerScreen] at the
-/// bottom), matching the reuse rule in the Stage 4.3 brief.
+/// Admin institution catalogue backed by the normalized Supabase source
+/// used by Lenora's university search. This intentionally replaces the
+/// retired Firestore institution hierarchy entry point.
 class AcademicStructureScreen extends StatefulWidget {
   const AcademicStructureScreen({super.key});
 
@@ -31,333 +16,161 @@ class AcademicStructureScreen extends StatefulWidget {
 }
 
 class _AcademicStructureScreenState extends State<AcademicStructureScreen> {
-  final InstitutionRepository _repository = InstitutionRepository();
+  final _client = Supabase.instance.client;
+  late final Stream<List<Map<String, dynamic>>> _institutions = _client
+      .from('academic_institutions')
+      .stream(primaryKey: ['id'])
+      .order('name');
 
-  Future<void> _openForm({InstitutionModel? existing}) async {
-    final nameController = TextEditingController(text: existing?.name ?? '');
-    final shortNameController = TextEditingController(text: existing?.shortName ?? '');
-    final stateController = TextEditingController(text: existing?.state ?? '');
-    InstitutionType selectedType = existing?.type ?? InstitutionType.university;
-    final formKey = GlobalKey<FormState>();
-
+  Future<void> _editInstitution([Map<String, dynamic>? current]) async {
+    final name = TextEditingController(text: current?['name'] as String? ?? '');
+    final slug = TextEditingController(text: current?['slug'] as String? ?? '');
+    final state = TextEditingController(text: current?['state_region'] as String? ?? '');
+    final website = TextEditingController(text: current?['official_website'] as String? ?? '');
+    var ownership = current?['ownership_type'] as String? ?? 'other';
+    var type = current?['institution_type'] as String? ?? 'university';
+    final form = GlobalKey<FormState>();
     final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(existing == null ? 'Add Institution' : 'Edit Institution'),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(current == null ? 'Add institution' : 'Edit institution'),
           content: Form(
-            key: formKey,
+            key: form,
             child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AppTextField(
-                    controller: nameController,
-                    hintText: 'Institution name',
-                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  AppTextField(controller: shortNameController, hintText: 'Short name (e.g. FUTA)'),
-                  const SizedBox(height: 12),
-                  AppTextField(controller: stateController, hintText: 'State (optional)'),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<InstitutionType>(
-                    value: selectedType,
-                    decoration: const InputDecoration(labelText: 'Institution type'),
-                    items: InstitutionType.values
-                        .map((t) => DropdownMenuItem(value: t, child: Text(t.label)))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setDialogState(() => selectedType = v);
-                    },
-                  ),
-                ],
-              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Official institution name'), validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null),
+                TextFormField(controller: slug, decoration: const InputDecoration(labelText: 'Unique slug (e.g. federal-university-of-technology-akure)'), validator: (v) => v == null || !RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$').hasMatch(v.trim()) ? 'Use lowercase words separated by hyphens' : null),
+                TextFormField(controller: state, decoration: const InputDecoration(labelText: 'State / FCT')),
+                TextFormField(controller: website, decoration: const InputDecoration(labelText: 'Official website URL'), keyboardType: TextInputType.url),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: type,
+                  decoration: const InputDecoration(labelText: 'Institution type'),
+                  items: const [DropdownMenuItem(value: 'university', child: Text('University')), DropdownMenuItem(value: 'polytechnic', child: Text('Polytechnic')), DropdownMenuItem(value: 'college', child: Text('College')), DropdownMenuItem(value: 'other', child: Text('Other'))],
+                  onChanged: (v) { if (v != null) setDialogState(() => type = v); },
+                ),
+                DropdownButtonFormField<String>(
+                  value: ownership,
+                  decoration: const InputDecoration(labelText: 'Ownership'),
+                  items: const [DropdownMenuItem(value: 'federal', child: Text('Federal')), DropdownMenuItem(value: 'state', child: Text('State')), DropdownMenuItem(value: 'private', child: Text('Private')), DropdownMenuItem(value: 'other', child: Text('Other / unknown'))],
+                  onChanged: (v) { if (v != null) setDialogState(() => ownership = v); },
+                ),
+              ]),
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            TextButton(
-              onPressed: () {
-                if (formKey.currentState?.validate() ?? false) Navigator.pop(ctx, true);
-              },
-              child: const Text('Save'),
-            ),
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () { if (form.currentState?.validate() ?? false) Navigator.pop(dialogContext, true); }, child: const Text('Save')),
           ],
         ),
       ),
     );
-
     if (saved != true || !mounted) return;
-
-    final institution = InstitutionModel(
-      institutionId: existing?.institutionId ?? _repository.newId(),
-      name: nameController.text.trim(),
-      shortName: shortNameController.text.trim(),
-      type: selectedType,
-      state: stateController.text.trim().isEmpty ? null : stateController.text.trim(),
-      isActive: existing?.isActive ?? true,
-      createdAt: existing?.createdAt ?? DateTime.now(),
-    );
-
-    final result = await _repository.save(institution);
-    if (!mounted) return;
-    if (result case Failure(message: final m)) {
-      AppSnackbar.error(context, m);
+    final websiteValue = website.text.trim();
+    if (websiteValue.isNotEmpty && (Uri.tryParse(websiteValue)?.hasScheme != true || Uri.tryParse(websiteValue)?.hasAuthority != true)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Enter a complete website URL, including https://')));
       return;
     }
-    AuditLogService.instance.log(
-      action: existing == null ? AuditActionType.create : AuditActionType.edit,
-      module: AuditModules.academicStructure,
-      targetCollection: AppConstants.institutionsCollection,
-      targetId: institution.institutionId,
-      targetTitle: institution.name,
-    );
-    AppSnackbar.success(context, existing == null ? 'Institution added.' : 'Institution updated.');
-  }
-
-  Future<void> _delete(InstitutionModel institution) async {
-    final confirmed = await AppDialog.confirm(
-      context,
-      title: 'Delete ${institution.name}?',
-      message: 'Faculties, departments, levels, semesters, and courses nested under this '
-          'institution will be orphaned, not deleted — remove those first if you no longer need them.',
-      confirmLabel: 'Delete',
-      isDestructive: true,
-    );
-    if (confirmed != true || !mounted) return;
-
-    final result = await _repository.delete(institution.institutionId);
-    if (!mounted) return;
-    if (result case Failure(message: final m)) {
-      AppSnackbar.error(context, m);
-      return;
+    final payload = <String, dynamic>{
+      'name': name.text.trim(),
+      'slug': slug.text.trim(),
+      'institution_type': type,
+      'ownership_type': ownership,
+      'state_region': state.text.trim().isEmpty ? null : state.text.trim(),
+      'official_website': websiteValue.isEmpty ? null : websiteValue,
+      'country_code': 'NG',
+      'verification_status': current?['verification_status'] ?? 'draft',
+      'published': current?['published'] ?? false,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    };
+    try {
+      if (current == null) {
+        await _client.from('academic_institutions').insert(payload);
+      } else {
+        await _client.from('academic_institutions').update(payload).eq('id', current['id']);
+      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Institution saved. Keep it unpublished until its official details are verified.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save institution: $e')));
     }
-    AuditLogService.instance.log(
-      action: AuditActionType.delete,
-      module: AuditModules.academicStructure,
-      targetCollection: AppConstants.institutionsCollection,
-      targetId: institution.institutionId,
-      targetTitle: institution.name,
-    );
-    AppSnackbar.success(context, 'Institution deleted.');
   }
 
-  void _openFaculties(InstitutionModel institution) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AcademicNodeManagerScreen(
-          repository: FacultyRepository(),
-          targetCollection: AppConstants.facultiesCollection,
-          levelLabel: 'Faculty',
-          parentLabel: institution.name,
-          institutionId: institution.institutionId,
-          parentId: null,
-          childLabel: 'Departments',
-          onOpenChild: (context, faculty) => _openDepartments(institution, faculty),
-        ),
-      ),
-    );
-  }
-
-  void _openDepartments(InstitutionModel institution, AcademicNodeModel node) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AcademicNodeManagerScreen(
-          repository: DepartmentRepository(),
-          targetCollection: AppConstants.departmentsCollection,
-          levelLabel: 'Department',
-          parentLabel: node.name,
-          institutionId: institution.institutionId,
-          parentId: node.nodeId,
-          childLabel: 'Levels',
-          onOpenChild: (context, department) => _openLevels(institution, department),
-        ),
-      ),
-    );
-  }
-
-  void _openLevels(InstitutionModel institution, AcademicNodeModel node) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AcademicNodeManagerScreen(
-          repository: LevelRepository(),
-          targetCollection: AppConstants.levelsCollection,
-          levelLabel: 'Level',
-          parentLabel: node.name,
-          institutionId: institution.institutionId,
-          parentId: node.nodeId,
-          childLabel: 'Semesters',
-          onOpenChild: (context, level) => _openSemesters(institution, node, level),
-        ),
-      ),
-    );
-  }
-
-  void _openSemesters(InstitutionModel institution, AcademicNodeModel department, AcademicNodeModel level) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AcademicNodeManagerScreen(
-          repository: SemesterRepository(),
-          targetCollection: AppConstants.semestersCollection,
-          levelLabel: 'Semester',
-          parentLabel: level.name,
-          institutionId: institution.institutionId,
-          parentId: level.nodeId,
-          childLabel: 'Courses',
-          onOpenChild: (context, semester) => Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => CourseManagerScreen(
-                institutionId: institution.institutionId,
-                departmentId: department.nodeId,
-                levelId: level.nodeId,
-                semesterId: semester.nodeId,
-                parentLabel: '${department.name} · ${level.name} · ${semester.name}',
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+  Future<void> _togglePublication(Map<String, dynamic> item) async {
+    final publish = item['published'] != true;
+    try {
+      await _client.from('academic_institutions').update({
+        'published': publish,
+        'verification_status': publish ? 'verified' : 'draft',
+        'verified_at': publish ? DateTime.now().toUtc().toIso8601String() : null,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', item['id']);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not update publication: $e')));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final textColor = Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary;
-    final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Academic Structure'),
+        title: const Text('University Catalogue'),
         actions: [
           IconButton(
             tooltip: 'Bulk import institutions',
             icon: const Icon(Icons.upload_file_rounded),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const BulkInstitutionImportScreen()),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Bulk import faculties/departments/levels/semesters',
-            icon: const Icon(Icons.account_tree_rounded),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const BulkAcademicNodeImportScreen()),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Bulk import courses',
-            icon: const Icon(Icons.menu_book_rounded),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const BulkCourseImportScreen()),
-            ),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BulkInstitutionImportScreen())),
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _openForm(),
-        child: const Icon(Icons.add_rounded),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _editInstitution,
+        icon: const Icon(Icons.add),
+        label: const Text('Add institution'),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-            child: Text(
-              'Institutions → Faculties → Departments → Levels → Semesters → Courses.',
-              style: AppTextStyles.bodySmall(bodyColor),
-            ),
-          ),
-          Expanded(
-            child: StreamBuilder<List<InstitutionModel>>(
-              stream: _repository.streamCollection(query: (q) => q.orderBy('name')),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const LoadingView();
-                }
-                if (snapshot.hasError) {
-                  return const ErrorView(message: 'Could not load institutions.');
-                }
-                final institutions = snapshot.data ?? const <InstitutionModel>[];
-                if (institutions.isEmpty) {
-                  return const EmptyView(
-                    icon: Icons.account_balance_outlined,
-                    message: 'No institutions yet — tap + to add the first one.',
-                  );
-                }
-                return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 88),
-                  itemCount: institutions.length,
-                  itemBuilder: (context, i) {
-                    final institution = institutions[i];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: CustomCard(
-                        onTap: () => _openFaculties(institution),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(institution.name,
-                                            style: AppTextStyles.titleMedium(textColor),
-                                            overflow: TextOverflow.ellipsis),
-                                      ),
-                                      if (!institution.isActive) ...[
-                                        const SizedBox(width: 8),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.textSecondary.withOpacity(0.12),
-                                            borderRadius: BorderRadius.circular(6),
-                                          ),
-                                          child: Text('Inactive', style: AppTextStyles.bodySmall(AppColors.textSecondary)),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                  Text(
-                                    institution.state == null
-                                        ? institution.type.label
-                                        : '${institution.type.label} · ${institution.state}',
-                                    style: AppTextStyles.bodySmall(bodyColor),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            PopupMenuButton<String>(
-                              onSelected: (value) {
-                                switch (value) {
-                                  case 'edit':
-                                    _openForm(existing: institution);
-                                  case 'delete':
-                                    _delete(institution);
-                                }
-                              },
-                              itemBuilder: (context) => const [
-                                PopupMenuItem(value: 'edit', child: Text('Edit')),
-                                PopupMenuItem(value: 'delete', child: Text('Delete')),
-                              ],
-                            ),
-                            const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+      body: StreamBuilder<List<Map<String, dynamic>>>(
+        stream: _institutions,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
+          if (snapshot.hasError) return ErrorView(message: 'Could not load the Supabase institution catalogue. Check your admin access and connection. ${snapshot.error}');
+          final rows = snapshot.data ?? const [];
+          if (rows.isEmpty) return const EmptyView(icon: Icons.account_balance_outlined, message: 'No institutions in the catalogue yet. Use Bulk Import or Add Institution.');
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+            children: [
+              CustomCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('One catalogue for Lenora', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                const SizedBox(height: 6),
+                Text('${rows.length} institution records · ${rows.where((r) => r['published'] == true && r['verification_status'] == 'verified').length} verified and visible to students.'),
+                const SizedBox(height: 8),
+                const Text('New imports remain drafts. Verify official details before publishing them to student search.', style: TextStyle(color: AppColors.textSecondary)),
+              ])),
+              const SizedBox(height: 12),
+              ...rows.map((item) {
+                final published = item['published'] == true && item['verification_status'] == 'verified';
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: CustomCard(child: Row(children: [
+                    const Icon(Icons.account_balance_rounded, color: AppColors.primaryBlue),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(item['name'] as String? ?? 'Unnamed institution', style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text('${(item['ownership_type'] ?? 'other').toString().toUpperCase()} · ${item['state_region'] ?? 'State not set'}', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                      Text(published ? 'Published and verified' : 'Draft / not visible to students', style: TextStyle(fontSize: 12, color: published ? AppColors.success : AppColors.textSecondary)),
+                    ])),
+                    PopupMenuButton<String>(
+                      onSelected: (v) { if (v == 'edit') _editInstitution(item); if (v == 'publish') _togglePublication(item); },
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(value: 'edit', child: Text('Edit details')),
+                        PopupMenuItem(value: 'publish', child: Text(published ? 'Unpublish' : 'Mark verified & publish')),
+                      ],
+                    ),
+                  ])),
                 );
-              },
-            ),
-          ),
-        ],
+              }),
+            ],
+          );
+        },
       ),
     );
   }

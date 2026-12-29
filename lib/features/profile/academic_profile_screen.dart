@@ -98,16 +98,21 @@ class _AcademicProfileScreenState extends State<AcademicProfileScreen> {
     String labelColumn = 'name',
     String? institutionType,
   }) {
-    var query = _client.from(table).stream(primaryKey: ['id'])
-        .eq('published', true);
-    if (parentColumn != null && parentId != null) {
-      query = query.eq(parentColumn, parentId);
-    }
-    if (table == 'academic_institutions') {
-      query = query.eq('verification_status', 'verified')
-          .eq('institution_type', institutionType ?? 'university');
-    }
-    return query.order(labelColumn);
+    return _client.from(table).stream(primaryKey: ['id']).map((items) {
+      final filtered = items.where((row) {
+        if (row['published'] != true) return false;
+        if (parentColumn != null && parentId != null &&
+            row[parentColumn]?.toString() != parentId) return false;
+        if (table == 'academic_institutions') {
+          if (row['verification_status'] != 'verified') return false;
+          if (row['institution_type'] != (institutionType ?? 'university')) return false;
+        }
+        return true;
+      }).toList();
+      filtered.sort((a, b) => (a[labelColumn] ?? '').toString()
+          .compareTo((b[labelColumn] ?? '').toString()));
+      return filtered;
+    });
   }
 
   Widget _catalogueDropdown({

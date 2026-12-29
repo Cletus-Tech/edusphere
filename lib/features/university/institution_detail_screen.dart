@@ -1,140 +1,92 @@
 import 'package:flutter/material.dart';
-import '../../models/institution_model.dart';
-import '../../repositories/institution_repository.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../shared/widgets/state_views.dart';
 import '../../theme/app_colors.dart';
-import '../../theme/app_text_styles.dart';
-import 'course_browse_screen.dart';
-import 'widgets/academic_node_browser_screen.dart';
+import 'university_programme_search_screen.dart';
 
-/// Stage 4.4 Part 3/4 — an institution's landing page, and the start of
-/// the drill-down chain: Institution → Faculty → Department → Level →
-/// Semester → Course. Every step reuses the existing
-/// [FacultyRepository]/[DepartmentRepository]/[LevelRepository]/
-/// [SemesterRepository]/[CourseRepository] methods Stage 4.3 already
-/// built (`watchByInstitution`, `watchByFaculty`, `watchByDepartment`,
-/// `watchByLevel`, `watchByDepartmentAndLevel`) — no new queries.
+/// Institution profile backed by the normalized Supabase catalogue.
 class InstitutionDetailScreen extends StatelessWidget {
   final String institutionId;
   const InstitutionDetailScreen({super.key, required this.institutionId});
 
   @override
   Widget build(BuildContext context) {
-    final institutionRepository = InstitutionRepository();
+    final client = Supabase.instance.client;
     return Scaffold(
-      body: SafeArea(
-        child: StreamBuilder<InstitutionModel?>(
-          stream: institutionRepository.streamById(institutionId),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
-            final institution = snapshot.data;
-            if (institution == null) {
-              return const ErrorView(message: 'This university could not be found.');
-            }
-            return CustomScrollView(
-              slivers: [
-                SliverAppBar(title: Text(institution.name), pinned: true),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          institution.name,
-                          style: AppTextStyles.headlineLarge(
-                            Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary,
-                          ),
-                        ),
-                        if (institution.state != null && institution.state!.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              '${institution.state}, ${institution.country ?? "Nigeria"}',
-                              style: AppTextStyles.bodyMedium(AppColors.textSecondary),
-                            ),
-                          ),
-                        const SizedBox(height: 20),
-                        Material(
-                          color: AppColors.primaryBlue.withOpacity(0.08),
-                          borderRadius: BorderRadius.circular(14),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () => _openFaculties(context, institution),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                              child: Row(
-                                children: [
-                                  Icon(Icons.account_tree_rounded, color: AppColors.primaryBlue),
-                                  SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      'Browse Faculties & Courses',
-                                      style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.primaryBlue),
-                                    ),
-                                  ),
-                                  Icon(Icons.chevron_right_rounded, color: AppColors.primaryBlue),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  void _openFaculties(BuildContext context, InstitutionModel institution) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => AcademicNodeBrowserScreen(
-          title: 'Faculties',
-          nodesStream: FacultyRepository().watchByInstitution(institution.institutionId),
-          emptyMessage: 'No faculties have been added for ${institution.name} yet.',
-          onNodeTap: (context, faculty) => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => AcademicNodeBrowserScreen(
-                title: faculty.name,
-                nodesStream: DepartmentRepository().watchByFaculty(faculty.nodeId),
-                emptyMessage: 'No departments have been added for ${faculty.name} yet.',
-                onNodeTap: (context, department) => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => AcademicNodeBrowserScreen(
-                      title: department.name,
-                      nodesStream: LevelRepository().watchByDepartment(department.nodeId),
-                      emptyMessage: 'No levels have been added for ${department.name} yet.',
-                      onNodeTap: (context, level) => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => AcademicNodeBrowserScreen(
-                            title: '${level.name} — Semesters',
-                            nodesStream: SemesterRepository().watchByLevel(level.nodeId),
-                            emptyMessage: 'No semesters have been added for ${level.name} yet.',
-                            onNodeTap: (context, semester) => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => CourseBrowseScreen(
-                                  departmentId: department.nodeId,
-                                  levelId: level.nodeId,
-                                  levelName: '${department.name} · ${level.name}',
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+      appBar: AppBar(title: const Text('Institution details')),
+      body: FutureBuilder<Map<String, dynamic>?>(
+        future: client.from('academic_institutions').select()
+            .eq('id', institutionId).eq('published', true)
+            .eq('verification_status', 'verified').maybeSingle(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
+          if (snapshot.hasError) return ErrorView(message: 'Could not load institution details. ${snapshot.error}');
+          final row = snapshot.data;
+          if (row == null) return const ErrorView(message: 'This institution is not currently published in the verified catalogue.');
+          final name = row['name']?.toString() ?? 'Institution';
+          final location = [row['city'], row['state_region'], 'Nigeria']
+              .where((v) => v != null && v.toString().trim().isNotEmpty).join(', ');
+          return ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [
+            Container(width: 64, height: 64,
+              decoration: BoxDecoration(color: AppColors.primaryBlue.withOpacity(.1),
+                borderRadius: BorderRadius.circular(18)),
+              child: const Icon(Icons.account_balance_rounded, size: 32, color: AppColors.primaryBlue)),
+            const SizedBox(height: 18),
+            Text(name, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(location, style: Theme.of(context).textTheme.bodyMedium),
+            const SizedBox(height: 12),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              Chip(label: Text((row['ownership_type'] ?? 'Ownership not stated').toString().toUpperCase())),
+              Chip(label: Text((row['institution_type'] ?? 'Institution').toString())),
+              if (row['year_established'] != null) Chip(label: Text('Established ${row['year_established']}')),
+            ]),
+            if ((row['official_website'] ?? '').toString().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SelectableText('Official website: ${row['official_website']}'),
+            ],
+            if ((row['official_admissions_url'] ?? '').toString().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SelectableText('Admissions: ${row['official_admissions_url']}'),
+            ],
+            const SizedBox(height: 22),
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: client.from('academic_programmes').select('id,name,qualification,department_id')
+                  .eq('institution_id', institutionId).eq('published', true).order('name'),
+              builder: (context, programmesSnapshot) {
+                if (programmesSnapshot.hasError) {
+                  return const Text('Programme information is temporarily unavailable.');
+                }
+                final programmes = programmesSnapshot.data ?? const <Map<String, dynamic>>[];
+                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Published programmes', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  if (programmesSnapshot.connectionState == ConnectionState.waiting)
+                    const LinearProgressIndicator()
+                  else if (programmes.isEmpty)
+                    const Text('Programme details have not yet been verified and published for this institution.')
+                  else
+                    ...programmes.map((programme) => ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.school_outlined),
+                      title: Text(programme['name']?.toString() ?? 'Programme'),
+                      subtitle: Text((programme['qualification'] ?? '').toString()),
+                    )),
+                ]);
+              },
             ),
-          ),
-        ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const UniversityProgrammeSearchScreen())),
+              icon: const Icon(Icons.search_rounded),
+              label: const Text('Search admission requirements'),
+            ),
+            const SizedBox(height: 8),
+            const Text('Admission cut-offs and requirements are shown only when their source and session have been verified.',
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          ]);
+        },
       ),
     );
   }

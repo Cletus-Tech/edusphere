@@ -30,6 +30,7 @@ class PracticeQuestionSelectorScreen extends StatefulWidget {
 class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelectorScreen> {
   late final Stream<List<ExamModel>> _exams;
   late final Stream<CbtSettingsModel> _settings;
+  late final Stream<List<QuestionTaxonomyModel>> _taxonomy;
   ExamModel? _selectedExam;
   Future<List<QuestionModel>>? _questionsFuture;
   String? _topic;
@@ -43,6 +44,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
     super.initState();
     _exams = ExamRepository().streamCollection();
     _settings = AppSettingsRepository().watchCbtSettings();
+    _taxonomy = QuestionTaxonomyRepository().watchBySubject(widget.subject.courseId);
   }
 
   Future<void> _chooseExam(ExamModel exam) async {
@@ -197,7 +199,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                   return const EmptyView(icon: Icons.quiz_outlined, message: 'No questions have been added to this practice set yet.');
                 }
                 return StreamBuilder<List<QuestionTaxonomyModel>>(
-                  stream: QuestionTaxonomyRepository().watchBySubject(subject.courseId),
+                  stream: _taxonomy,
                   builder: (context, taxonomySnapshot) {
                     final taxonomy = taxonomySnapshot.data ?? const <QuestionTaxonomyModel>[];
                     final topics = _topics(questions, taxonomy);

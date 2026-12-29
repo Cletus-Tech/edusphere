@@ -22,7 +22,7 @@ class ExamResultScreen extends StatelessWidget {
     final titleColor = Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary;
     final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
 
-    if (!attempt.resultReleased) {
+    if (!(attempt.resultReleased ?? exam.showResultsImmediately)) {
       return Scaffold(
         appBar: AppBar(title: Text(exam.title), automaticallyImplyLeading: false),
         body: SafeArea(

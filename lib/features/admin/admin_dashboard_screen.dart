@@ -43,8 +43,8 @@ class AdminDashboardScreen extends StatelessWidget {
           _AdminModuleTile(
             icon: Icons.account_tree_rounded,
             accent: AppColors.accentGreen,
-            title: 'Academic Structure',
-            description: 'Institutions, faculties, departments, levels, semesters, and courses.',
+            title: 'University Catalogue & Bulk Upload',
+            description: 'Manage the university catalogue and import institution records from CSV or JSON.',
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const AcademicStructureScreen()),

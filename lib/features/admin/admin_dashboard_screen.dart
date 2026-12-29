@@ -6,6 +6,7 @@ import 'academic_structure/academic_structure_screen.dart';
 import 'academic_structure/academic_programme_manager_screen.dart';
 import 'academic_structure/academic_faculty_department_manager_screen.dart';
 import 'academic_structure/academic_admission_criteria_manager_screen.dart';
+import 'academic_structure/bulk_normalized_academic_import_screen.dart';
 import 'app_settings/admin_app_settings_screen.dart';
 import 'audit_log/audit_log_screen.dart';
 import 'cbt/cbt_control_center_screen.dart';
@@ -84,6 +85,17 @@ class AdminDashboardScreen extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const AcademicAdmissionCriteriaManagerScreen()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _AdminModuleTile(
+            icon: Icons.cloud_upload_rounded,
+            accent: AppColors.highlightOrange,
+            title: 'Bulk Academic Data Import',
+            description: 'Import faculties, departments, programmes, programme levels, academic terms and courses into Supabase.',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const BulkNormalizedAcademicImportScreen()),
             ),
           ),
           const SizedBox(height: 12),

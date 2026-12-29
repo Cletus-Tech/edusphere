@@ -135,7 +135,7 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
     if (_existingQuestionTexts.contains(textKey)) {
       return ImportRowResult.invalid(rowNumber, 'This question already exists in ${exam.title}.');
     }
-    if (!_fileQuestionTexts.add(textKey)) {
+    if (_fileQuestionTexts.contains(textKey)) {
       return ImportRowResult.invalid(rowNumber, 'This question is repeated in the selected file.');
     }
 
@@ -212,6 +212,7 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
       correctAnswers = correctRaw;
     }
 
+    _fileQuestionTexts.add(textKey);
     return ImportRowResult.valid(
       rowNumber,
       QuestionModel(

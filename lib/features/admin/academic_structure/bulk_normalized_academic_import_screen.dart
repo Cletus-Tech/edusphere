@@ -90,6 +90,7 @@ class _NormalizedAcademicImportSpec implements CsvImportSpec<Map<String, dynamic
   final Map<String, String> faculties = {};
   final Map<String, String> departments = {};
   final Map<String, String> programmes = {};
+  final Map<String, String> programmeDepartments = {};
   final Map<String, String> levels = {};
   final Map<String, String> terms = {};
 
@@ -103,7 +104,7 @@ class _NormalizedAcademicImportSpec implements CsvImportSpec<Map<String, dynamic
       _db.from('academic_programme_levels').select('id,programme_id,label'),
       _db.from('academic_terms').select('id,institution_id,name,academic_year'),
     ]);
-    institutions.clear(); faculties.clear(); departments.clear(); programmes.clear(); levels.clear(); terms.clear();
+    institutions.clear(); faculties.clear(); departments.clear(); programmes.clear(); programmeDepartments.clear(); levels.clear(); terms.clear();
     for (final r in results[0] as List) { institutions[_norm(r['name'].toString())] = r['id'].toString(); }
     for (final r in results[1] as List) { faculties[_pair(r['institution_id'].toString(), r['name'].toString())] = r['id'].toString(); }
     for (final r in results[2] as List) {
@@ -113,6 +114,7 @@ class _NormalizedAcademicImportSpec implements CsvImportSpec<Map<String, dynamic
     for (final r in results[3] as List) {
       programmes[_pair(r['institution_id'].toString(), r['name'].toString())] = r['id'].toString();
       programmes[_pair('department:${r['department_id']}', r['name'].toString())] = r['id'].toString();
+      if (r['department_id'] != null) programmeDepartments[r['id'].toString()] = r['department_id'].toString();
     }
     for (final r in results[4] as List) { levels[_pair(r['programme_id'].toString(), r['label'].toString())] = r['id'].toString(); }
     for (final r in results[5] as List) { terms[_pair(r['institution_id'].toString(), '${r['name']} ${r['academic_year']}')] = r['id'].toString(); }
@@ -176,7 +178,7 @@ class _NormalizedAcademicImportSpec implements CsvImportSpec<Map<String, dynamic
         error ??= required(val(6), 'Course title');
         final units = val(8).isEmpty ? null : double.tryParse(val(8));
         if (error == null && val(8).isNotEmpty && units == null) error = 'Credit units must be numeric.';
-        if (error == null) payload.addAll({'programme_id': programmeId, 'programme_level_id': levelId, 'term_id': termId, 'course_code': val(5).toUpperCase(), 'title': val(6), 'description': val(7).isEmpty ? null : val(7), 'credit_units': units, 'status': 'draft'});
+        if (error == null) payload.addAll({'programme_id': programmeId, 'department_id': programmeDepartments[programmeId], 'programme_level_id': levelId, 'term_id': termId, 'course_code': val(5).toUpperCase(), 'title': val(6), 'description': val(7).isEmpty ? null : val(7), 'credit_units': units, 'status': 'draft'});
     }
     if (error != null) return ImportRowResult.invalid(row.rowNumber, error);
     return ImportRowResult.valid(row.rowNumber, payload);

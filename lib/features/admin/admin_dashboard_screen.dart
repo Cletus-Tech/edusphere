@@ -5,6 +5,7 @@ import '../../theme/app_text_styles.dart';
 import 'academic_structure/academic_structure_screen.dart';
 import 'academic_structure/academic_programme_manager_screen.dart';
 import 'academic_structure/academic_faculty_department_manager_screen.dart';
+import 'academic_structure/academic_admission_criteria_manager_screen.dart';
 import 'app_settings/admin_app_settings_screen.dart';
 import 'audit_log/audit_log_screen.dart';
 import 'cbt/cbt_control_center_screen.dart';
@@ -72,6 +73,17 @@ class AdminDashboardScreen extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const AcademicFacultyDepartmentManagerScreen()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _AdminModuleTile(
+            icon: Icons.fact_check_rounded,
+            accent: AppColors.secondaryIndigo,
+            title: 'Admission Requirements & Cut-offs',
+            description: 'Enter session-specific JAMB, UTME, O’Level, screening and historical cut-off details with official sources.',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AcademicAdmissionCriteriaManagerScreen()),
             ),
           ),
           const SizedBox(height: 12),

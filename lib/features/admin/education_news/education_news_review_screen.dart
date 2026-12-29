@@ -22,7 +22,7 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
     _queue = _client
         .from('academic_news')
         .stream(primaryKey: ['id'])
-        .eq('published', false)
+        .eq('editorial_status', 'pending_review')
         .order('created_at', ascending: false);
   }
 

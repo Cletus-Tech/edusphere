@@ -127,7 +127,7 @@ class AppTheme {
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.primaryBlue,
       brightness: Brightness.dark,
-      primary: const Color(0xFF60A5FA),
+      primary: AppColors.highlightGold,
       secondary: AppColors.secondaryIndigo,
       tertiary: AppColors.accentGreen,
       error: AppColors.error,
@@ -161,7 +161,7 @@ class AppTheme {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: const Color(0xFF60A5FA),
+        backgroundColor: AppColors.primaryGreen,
         foregroundColor: AppColors.darkBackground,
         minimumSize: const Size.fromHeight(56),
         elevation: 0,
@@ -171,11 +171,11 @@ class AppTheme {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: const Color(0xFF60A5FA),
+        foregroundColor: AppColors.highlightGold,
         minimumSize: const Size.fromHeight(56),
-        side: const BorderSide(color: Color(0xFF60A5FA), width: 1.5),
+        side: const BorderSide(color: AppColors.highlightGold, width: 1.5),
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
-        textStyle: AppTextStyles.labelLarge(const Color(0xFF60A5FA)),
+        textStyle: AppTextStyles.labelLarge(AppColors.highlightGold),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
@@ -193,7 +193,7 @@ class AppTheme {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        borderSide: const BorderSide(color: Color(0xFF60A5FA), width: 1.5),
+        borderSide: const BorderSide(color: AppColors.highlightGold, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
@@ -203,7 +203,7 @@ class AppTheme {
     ),
     bottomNavigationBarTheme: const BottomNavigationBarThemeData(
       backgroundColor: AppColors.darkSurface,
-      selectedItemColor: Color(0xFF60A5FA),
+      selectedItemColor: AppColors.highlightGold,
       unselectedItemColor: Color(0xFF64748B),
       showUnselectedLabels: true,
       type: BottomNavigationBarType.fixed,

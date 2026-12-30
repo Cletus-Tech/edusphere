@@ -40,6 +40,21 @@ class _CbtAttemptManagementScreenState extends State<CbtAttemptManagementScreen>
   final ExamAttemptRepository _repository = ExamAttemptRepository();
   final ExamAttemptResolver _resolver = ExamAttemptResolver();
   ExamMode? _modeFilter;
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+  late final Stream<List<ExamAttemptModel>> _attemptsStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _attemptsStream = _repository.watchRecentForAdmin();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   Future<void> _delete(ExamAttemptModel attempt, ExamModel exam) async {
     final confirmed = await AppDialog.confirm(
@@ -73,6 +88,23 @@ class _CbtAttemptManagementScreenState extends State<CbtAttemptManagementScreen>
       appBar: AppBar(title: const Text('Attempt Management')),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+              decoration: InputDecoration(
+                hintText: 'Search by exam or candidate ID',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isEmpty ? null : IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: () { _searchController.clear(); setState(() => _query = ''); },
+                  icon: const Icon(Icons.close),
+                ),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ),
           SizedBox(
             height: 48,
             child: ListView(
@@ -97,7 +129,7 @@ class _CbtAttemptManagementScreenState extends State<CbtAttemptManagementScreen>
           ),
           Expanded(
             child: StreamBuilder<List<ExamAttemptModel>>(
-              stream: _repository.watchRecentForAdmin(),
+              stream: _attemptsStream,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
                 if (snapshot.hasError) return const ErrorView(message: 'Could not load attempts.');
@@ -112,9 +144,12 @@ class _CbtAttemptManagementScreenState extends State<CbtAttemptManagementScreen>
                 _resolver.ensureCached(attempts, () {
                   if (mounted) setState(() {});
                 });
-                final matched = _resolver.matchAll(attempts);
+                final matched = _resolver.matchAll(attempts).where((entry) =>
+                  _query.isEmpty || entry.$2.title.toLowerCase().contains(_query) || entry.$1.userId.toLowerCase().contains(_query)
+                ).toList();
 
                 if (matched.isEmpty && _resolver.isResolving(attempts)) return const LoadingView();
+                if (matched.isEmpty) return const EmptyView(icon: Icons.search_off_rounded, message: 'No attempts match this search.');
 
                 return ListView.builder(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),

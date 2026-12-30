@@ -10,6 +10,7 @@ class AcademicFacultyDepartmentManagerScreen extends StatefulWidget {
 
 class _AcademicFacultyDepartmentManagerScreenState extends State<AcademicFacultyDepartmentManagerScreen> {
   final _client = Supabase.instance.client;
+  final _searchController = TextEditingController();
   List<Map<String, dynamic>> _institutions = [];
   List<Map<String, dynamic>> _faculties = [];
   List<Map<String, dynamic>> _departments = [];
@@ -20,6 +21,12 @@ class _AcademicFacultyDepartmentManagerScreenState extends State<AcademicFaculty
 
   @override
   void initState() { super.initState(); _load(); }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
@@ -62,7 +69,7 @@ class _AcademicFacultyDepartmentManagerScreenState extends State<AcademicFaculty
       builder: (ctx) => StatefulBuilder(builder: (ctx, setDialogState) {
         final facultyOptions = _faculties.where((f) => f['institution_id'].toString() == institutionId).toList();
         return AlertDialog(
-          title: Text('Add ${_kind == 'faculty' ? 'faculty' : 'department'}'),
+          title: Text('${current == null ? 'Add' : 'Edit'} ${_kind == 'faculty' ? 'faculty' : 'department'}'),
           content: SizedBox(width: 440, child: SingleChildScrollView(child: Form(
             key: key,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -131,33 +138,72 @@ class _AcademicFacultyDepartmentManagerScreenState extends State<AcademicFaculty
     }
   }
 
+  Widget _summaryMetric(String label, String value, IconData icon) => Card(
+    margin: EdgeInsets.zero,
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(children: [
+        Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(width: 8),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          Text(label, style: Theme.of(context).textTheme.bodySmall, overflow: TextOverflow.ellipsis),
+        ])),
+      ]),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    final query = _searchController.text.trim().toLowerCase();
     final rows = (_kind == 'faculty' ? _faculties : _departments)
-        .where((r) => _institutionId == null || r['institution_id'].toString() == _institutionId).toList();
+        .where((r) => _institutionId == null || r['institution_id'].toString() == _institutionId)
+        .where((r) => query.isEmpty || r['name'].toString().toLowerCase().contains(query) || (r['slug']?.toString().toLowerCase().contains(query) ?? false) || (r['description']?.toString().toLowerCase().contains(query) ?? false))
+        .toList();
+    final publishedCount = rows.where((r) => r['published'] == true).length;
     return Scaffold(
       appBar: AppBar(title: const Text('Faculties & Departments'), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
       floatingActionButton: FloatingActionButton.extended(onPressed: () => _edit(), icon: const Icon(Icons.add), label: Text('Add ${_kind == 'faculty' ? 'faculty' : 'department'}')),
       body: _loading ? const Center(child: CircularProgressIndicator())
         : _error != null ? Center(child: Padding(padding: const EdgeInsets.all(20), child: Text('Could not load catalogue. $_error')))
         : Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 8), child: Column(children: [
-            DropdownButtonFormField<String>(
-              value: _institutionId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Institution', border: OutlineInputBorder()),
-              items: _institutions.map((i) => DropdownMenuItem(value: i['id'].toString(), child: Text(i['name'].toString(), overflow: TextOverflow.ellipsis))).toList(),
-              onChanged: (v) => setState(() => _institutionId = v),
-            ),
-            const SizedBox(height: 10),
-            SegmentedButton<String>(
-              segments: const [ButtonSegment(value: 'faculty', label: Text('Faculties')), ButtonSegment(value: 'department', label: Text('Departments'))],
-              selected: {_kind},
-              onSelectionChanged: (v) => setState(() => _kind = v.first),
-            ),
-          ])),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 8), child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DropdownButtonFormField<String>(
+                value: _institutionId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Institution', border: OutlineInputBorder(), prefixIcon: Icon(Icons.account_balance_outlined)),
+                items: _institutions.map((i) => DropdownMenuItem(value: i['id'].toString(), child: Text(i['name'].toString(), overflow: TextOverflow.ellipsis))).toList(),
+                onChanged: (v) => setState(() => _institutionId = v),
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<String>(
+                segments: const [ButtonSegment(value: 'faculty', label: Text('Faculties')), ButtonSegment(value: 'department', label: Text('Departments'))],
+                selected: {_kind},
+                onSelectionChanged: (v) => setState(() { _kind = v.first; _searchController.clear(); }),
+              ),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: _summaryMetric('Total ${_kind == 'faculty' ? 'faculties' : 'departments'}', rows.length.toString(), Icons.account_tree_outlined)),
+                const SizedBox(width: 10),
+                Expanded(child: _summaryMetric('Published', publishedCount.toString(), Icons.public_outlined)),
+              ]),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _searchController,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Search by name or description',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchController.text.isEmpty ? null : IconButton(onPressed: () { _searchController.clear(); setState(() {}); }, icon: const Icon(Icons.close)),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          )),
           Expanded(child: RefreshIndicator(onRefresh: _load, child: rows.isEmpty
-            ? ListView(children: [const SizedBox(height: 100), Center(child: Text('No ${_kind}s for this institution yet.'))])
+            ? ListView(children: [const SizedBox(height: 100), Center(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: Text(query.isEmpty ? 'No ${_kind}s for this institution yet. Use Add to create the first record.' : 'No matching ${_kind}s. Try another search.', textAlign: TextAlign.center)))])
             : ListView.builder(padding: const EdgeInsets.fromLTRB(16, 4, 16, 100), itemCount: rows.length, itemBuilder: (_, index) {
               final item = rows[index];
               final parent = _kind == 'department' ? _faculties.where((f) => f['id'].toString() == item['faculty_id'].toString()).firstOrNull : null;

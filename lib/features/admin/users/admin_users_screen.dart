@@ -212,6 +212,12 @@ class _UserManagementSheetState extends State<_UserManagementSheet> {
                 icon: const Icon(Icons.restart_alt_rounded),
                 label: const Text('Reset this user’s preferences'),
               ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : () => _sendPasswordReset(context),
+                icon: const Icon(Icons.lock_reset_rounded),
+                label: const Text('Send password reset email'),
+              ),
               
               const SizedBox(height: 20),
               Row(

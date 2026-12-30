@@ -31,8 +31,8 @@ class _CreatorDocumentsManagerScreenState extends State<CreatorDocumentsManagerS
       allowedExtensions: ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'],
       withData: true,
     );
-    if (!context.mounted) return;
-    if (picked == null) return;
+    if (!mounted) return;
+    if (!mounted || picked == null) return;
     final file = picked.files.single;
     final bytes = file.bytes;
     if (bytes == null) {
@@ -92,7 +92,7 @@ class _CreatorDocumentsManagerScreenState extends State<CreatorDocumentsManagerS
       },
     );
 
-    if (!context.mounted) return;
+    if (!mounted) return;
     setState(() => _uploading = false);
     if (result case Failure(message: final m)) {
       AppSnackbar.error(context, m.isEmpty ? 'Upload failed. Please try again.' : m);

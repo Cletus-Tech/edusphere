@@ -222,7 +222,7 @@ class _BrandingTabState extends State<_BrandingTab> {
 
   Future<void> _pickLogo() async {
     final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
-    if (!context.mounted) return;
+    if (!mounted) return;
     if (picked == null) return;
     final file = picked.files.single;
     if (file.bytes == null) {
@@ -239,7 +239,7 @@ class _BrandingTabState extends State<_BrandingTab> {
     final picked = await FilePicker.platform.pickFiles(
       type: FileType.media, allowMultiple: true, withData: true,
     );
-    if (!context.mounted) return;
+    if (!mounted) return;
     if (picked == null || picked.files.isEmpty) return;
     if (picked.files.any((file) => file.bytes == null)) {
       AppSnackbar.error(context, 'Some selected media could not be read. Please select them again.');
@@ -985,7 +985,7 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
 
   Future<void> _pickImage() async {
     final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
-    if (picked == null) return;
+    if (!mounted || picked == null) return;
     final file = picked.files.single;
     if (file.bytes == null) {
       AppSnackbar.error(context, 'Could not read the selected image. Choose it again.');
@@ -999,7 +999,7 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
 
   Future<void> _pickVideo() async {
     final picked = await FilePicker.platform.pickFiles(type: FileType.video, withData: true);
-    if (picked == null) return;
+    if (!mounted || picked == null) return;
     final file = picked.files.single;
     if (file.bytes == null) {
       AppSnackbar.error(context, 'Could not read the selected video. Choose it again.');

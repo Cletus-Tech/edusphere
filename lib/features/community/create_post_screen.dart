@@ -65,7 +65,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   Future<void> _pickImage() async {
     final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
-    if (!context.mounted) return;
+    if (!mounted) return;
     if (picked == null) return;
     final file = picked.files.single;
     final bytes = file.bytes;

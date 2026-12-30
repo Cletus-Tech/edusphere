@@ -59,7 +59,7 @@ class _CreatorProfileInfoEditorScreenState extends State<CreatorProfileInfoEdito
     );
     try {
       await _repository.save(updated, previous: _current);
-      if (!context.mounted) return;
+      if (!mounted) return;
       setState(() {
         _current = updated;
         _saving = false;
@@ -74,7 +74,7 @@ class _CreatorProfileInfoEditorScreenState extends State<CreatorProfileInfoEdito
 
   Future<void> _pickAndUpload({required bool cover}) async {
     final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
-    if (!context.mounted) return;
+    if (!mounted) return;
     if (picked == null) return;
     final file = picked.files.single;
     final bytes = file.bytes;

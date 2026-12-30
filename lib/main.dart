@@ -83,15 +83,3 @@ void main() {
   });
 }
 
-void _startBackgroundService(String name, void Function() start) {
-  try {
-    start();
-  } catch (error, stackTrace) {
-    AppLogger.error(
-      'Could not start $name; the rest of Lenora will continue.',
-      tag: 'startup',
-      error: error,
-      stackTrace: stackTrace,
-    );
-  }
-}

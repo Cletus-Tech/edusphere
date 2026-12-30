@@ -15,19 +15,31 @@ import '../../../shared/import/csv_utils.dart';
 import '../../../shared/import/import_types.dart';
 
 class BulkJambSyllabusUploadScreen extends StatelessWidget {
-  const BulkJambSyllabusUploadScreen({super.key});
+  final String categoryId;
+  final String categoryLabel;
+  const BulkJambSyllabusUploadScreen({
+    super.key,
+    this.categoryId = 'jamb',
+    this.categoryLabel = 'JAMB',
+  });
   @override
-  Widget build(BuildContext context) => CsvImportScreen<LearningMaterialModel>(spec: _JambSyllabusImportSpec());
+  Widget build(BuildContext context) => CsvImportScreen<LearningMaterialModel>(
+    spec: _JambSyllabusImportSpec(categoryId: categoryId, categoryLabel: categoryLabel),
+  );
 }
 
 class _JambSyllabusImportSpec implements CsvImportSpec<LearningMaterialModel>, PreparableImportSpec {
+  final String categoryId;
+  final String categoryLabel;
+  _JambSyllabusImportSpec({required this.categoryId, required this.categoryLabel});
+
   final _subjects = SubjectRepository();
   final _materials = LearningMaterialRepository();
   final Map<String, CourseModel> _subjectLookup = {};
   @override
   Future<void> prepare() async {
     _subjectLookup.clear();
-    final result = await _subjects.getWhere(query: (q) => q.where('categoryId', isEqualTo: 'jamb'), limit: 200);
+    final result = await _subjects.getWhere(query: (q) => q.where('categoryId', isEqualTo: categoryId), limit: 200);
     if (result case Failure(message: final message)) throw Exception(message);
     for (final subject in (result as Success<List<CourseModel>>).data) {
       _subjectLookup[subject.title.trim().toLowerCase()] = subject;
@@ -44,7 +56,7 @@ class _JambSyllabusImportSpec implements CsvImportSpec<LearningMaterialModel>, P
     final f = row.fields;
     if (f.length < 4) return ImportRowResult.invalid(row.rowNumber, 'Expected subject, title, topic and content.');
     final subject = _subjectLookup[f[0].trim().toLowerCase()];
-    if (subject == null) return ImportRowResult.invalid(row.rowNumber, 'JAMB subject "${f[0]}" was not found. Add the subject first.');
+    if (subject == null) return ImportRowResult.invalid(row.rowNumber, '${categoryLabel} subject "${f[0]}" was not found. Add the subject first.');
     final title = f[1].trim(), topic = f[2].trim(), content = f[3].trim();
     if (title.isEmpty || topic.isEmpty || content.isEmpty) return ImportRowResult.invalid(row.rowNumber, 'Title, topic and content are required.');
     final description = f.length > 4 ? f[4].trim() : '';
@@ -54,9 +66,9 @@ class _JambSyllabusImportSpec implements CsvImportSpec<LearningMaterialModel>, P
       materialId: _materials.newId(), title: title, description: description.isEmpty ? topic : description,
       type: LearningMaterialType.richText, authorId: AuthService().currentUser?.uid ?? '',
       createdAt: now, updatedAt: now, courseId: subject.courseId, topic: topic,
-      week: year.isEmpty ? null : year, tags: const ['syllabus', 'jamb-syllabus'],
+      week: year.isEmpty ? null : year, tags: ['syllabus', '${categoryId}-syllabus'],
       richTextContent: content, status: MaterialPublicationStatus.published,
-      audienceSegment: 'prevarsity', examTrack: 'JAMB', downloadsEnabled: false,
+      audienceSegment: 'prevarsity', examTrack: categoryLabel, downloadsEnabled: false,
     ));
   }
   @override Future<Result<void>> save(LearningMaterialModel item) => _materials.createMaterial(item);

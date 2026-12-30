@@ -520,7 +520,29 @@ class _BannersTabState extends State<_BannersTab> {
             bannerId: id,
             imageUrl: url,
             mediaType: 'image',
-            title: file.name.replaceAll(RegExp(r'\.[^.]+
+            title: file.name.replaceAll(RegExp(r'\.[^.]+$'), ''),
+            ctaLabel: 'Explore',
+            isActive: true,
+            order: DateTime.now().millisecondsSinceEpoch ~/ 1000 + added,
+          ));
+          added++;
+        } catch (_) {
+          // Continue uploading the remaining selected slides.
+        }
+      }
+    }
+    if (!mounted) return;
+    setState(() => _bulkUploading = false);
+    AppSnackbar.success(
+      context,
+      'Added $added of ${picked.files.length} billboard slides. Edit each slide to configure its actions and schedule.',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: StreamBuilder<List<BannerModel>>(
         stream: BannerRepository().watchAllForAdmin(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -529,7 +551,10 @@ class _BannersTabState extends State<_BannersTab> {
           if (!snapshot.hasData) return const LoadingView();
           final banners = snapshot.data!;
           if (banners.isEmpty) {
-            return const EmptyView(message: 'No banners yet.', icon: Icons.view_carousel_outlined);
+            return const EmptyView(
+              message: 'No banners yet.',
+              icon: Icons.view_carousel_outlined,
+            );
           }
           return ListView.separated(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
@@ -540,13 +565,21 @@ class _BannersTabState extends State<_BannersTab> {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        icon: _bulkUploading ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.add_rounded),
+        icon: _bulkUploading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+              )
+            : const Icon(Icons.add_rounded),
         label: Text(_bulkUploading ? 'Uploading…' : 'Add banner'),
-        onPressed: _bulkUploading ? null : () => showModalBottomSheet(
-          context: context,
-          isScrollControlled: true,
-          builder: (_) => const _BannerEditorSheet(),
-        ),
+        onPressed: _bulkUploading
+            ? null
+            : () => showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => const _BannerEditorSheet(),
+                ),
       ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),

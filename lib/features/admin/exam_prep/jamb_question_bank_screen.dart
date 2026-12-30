@@ -10,6 +10,8 @@ import '../../../repositories/question_taxonomy_repository.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../theme/app_colors.dart';
 import 'bulk_question_upload_screen.dart';
+import 'jamb_mock_exam_bank_screen.dart';
+import 'bulk_jamb_syllabus_upload_screen.dart';
 import 'bulk_question_taxonomy_upload_screen.dart';
 import 'question_manager_screen.dart';
 
@@ -172,6 +174,18 @@ class _JambQuestionBankScreenState extends State<JambQuestionBankScreen> {
           OutlinedButton(
             onPressed: _busy ? null : _manageQuestions,
             child: const Text('Manage questions for this subject and year'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const JambMockExamBankScreen())),
+            icon: const Icon(Icons.assignment_turned_in_outlined),
+            label: const Text('Create / bulk upload Mock Exam questions'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BulkJambSyllabusUploadScreen())),
+            icon: const Icon(Icons.menu_book_outlined),
+            label: const Text('Bulk upload JAMB syllabus'),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(

@@ -4,7 +4,6 @@ import '../community/community_screen.dart';
 import '../learn/learn_screen.dart';
 import '../profile/profile_screen.dart';
 import 'home_screen.dart';
-import '../../shared/widgets/lenora_brand_header.dart';
 import '../../core/enums/user_role.dart';
 import '../../models/user_model.dart';
 import '../../repositories/user_repository.dart';
@@ -67,12 +66,7 @@ class _HomeShellState extends State<HomeShell> {
         ];
 
         return Scaffold(
-          body: Column(
-            children: [
-              const SafeArea(bottom: false, child: LenoraBrandHeader()),
-              Expanded(child: IndexedStack(index: _currentIndex, children: pages)),
-            ],
-          ),
+          body: IndexedStack(index: _currentIndex, children: pages),
           bottomNavigationBar: BottomNavigationBar(
             currentIndex: _currentIndex,
             onTap: (index) => setState(() => _currentIndex = index),

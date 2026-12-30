@@ -357,25 +357,37 @@ class _MarqueeMessage extends StatelessWidget {
           textDirection: Directionality.of(context),
         )..layout();
         final textWidth = painter.width;
-        return AnimatedBuilder(
-          animation: controller,
-          builder: (context, child) {
-            return Transform.translate(
-              offset: Offset(
-                constraints.maxWidth - (constraints.maxWidth + textWidth) * controller.value,
-                0,
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: child,
-              ),
-            );
-          },
-          child: Text(
-            text,
-            maxLines: 1,
-            softWrap: false,
-            style: style,
+        const gap = 44.0;
+        final period = textWidth + gap;
+        // Render enough identical copies to cover the viewport at every
+        // animation frame. As one copy exits, the next is already entering.
+        final copyCount = (constraints.maxWidth / period).ceil() + 2;
+
+        return ClipRect(
+          child: AnimatedBuilder(
+            animation: controller,
+            builder: (context, child) {
+              final shift = period * controller.value;
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (var index = 0; index < copyCount; index++)
+                    Positioned(
+                      left: (index * period) - shift,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(
+                        child: Text(
+                          text,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: style,
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         );
       },

@@ -188,7 +188,7 @@ class JambQuestionTopicClassifier {
     'hausa': {
       'Hausa Language and Grammar': ['nahawu hausa', 'suna', 'aikatau', 'jimla', 'haruffa'],
       'Hausa Oral Literature': ['karin magana', 'tatsuniya', 'wakokin baka', 'kacici-kacici'],
-      'Hausa Culture and Traditions': ['al'ada hausa', 'sana'a', 'bukukuwan gargajiya', 'auren gargajiya'],
+      'Hausa Culture and Traditions': ["al'ada hausa", "sana'a", 'bukukuwan gargajiya', 'auren gargajiya'],
     },
   };
 

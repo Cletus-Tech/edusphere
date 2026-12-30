@@ -13,7 +13,6 @@ import '../../../repositories/course_repository.dart';
 import '../../../repositories/learning_material_repository.dart';
 import '../../../services/firebase/auth_service.dart';
 import '../../../services/upload/upload_engine.dart';
-import '../../../shared/components/app_bottom_sheet.dart';
 import '../../../shared/widgets/app_chip.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/primary_button.dart';

@@ -59,6 +59,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   MaterialVisibility _visibility = MaterialVisibility.everyone;
   String? _audienceSegment;
   String? _examTrack;
+  bool _isJambNovel = false;
   bool _downloadsEnabled = true;
   DateTime? _scheduledFor;
   String? _courseId;
@@ -88,6 +89,10 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
     _visibility = e?.visibility ?? MaterialVisibility.everyone;
     _audienceSegment = e?.audienceSegment;
     _examTrack = e?.examTrack;
+    _isJambNovel = e != null &&
+        (e.examTrack?.toUpperCase() == 'JAMB' || e.examTrack?.toUpperCase() == 'UTME') &&
+        (e.tags.any((tag) => ['novel', 'jamb-novel', 'jamb novel'].contains(tag.trim().toLowerCase())) ||
+            ['novel', 'jamb novel'].contains((e.topic ?? '').trim().toLowerCase()));
     _downloadsEnabled = e?.downloadsEnabled ?? true;
     _scheduledFor = e?.scheduledFor;
     _courseId = e?.courseId;
@@ -154,9 +159,13 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       description: _descriptionController.text.trim(),
       type: _type,
       courseId: _courseId,
-      topic: _topicController.text.trim().isEmpty ? null : _topicController.text.trim(),
+      topic: _isJambNovel
+          ? 'JAMB Novel'
+          : (_topicController.text.trim().isEmpty ? null : _topicController.text.trim()),
       week: _weekController.text.trim().isEmpty ? null : _weekController.text.trim(),
-      tags: _tags,
+      tags: _isJambNovel
+          ? {..._tags, 'jamb-novel'}.toList()
+          : _tags.where((tag) => tag.toLowerCase() != 'jamb-novel').toList(),
       externalUrl: _externalUrlController.text.trim().isEmpty ? null : _externalUrlController.text.trim(),
       richTextContent: _richTextController.text.trim().isEmpty ? null : _richTextController.text.trim(),
       status: (_audienceSegment == null ||
@@ -169,8 +178,9 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       clearScheduledFor: _status != MaterialPublicationStatus.scheduled,
       visibility: _visibility,
       audienceSegment: _audienceSegment ?? 'all',
-      examTrack: _examTrack,
-      clearExamTrack: _examTrack == null || _audienceSegment != 'prevarsity',
+      examTrack: _isJambNovel ? 'JAMB' : _examTrack,
+      clearExamTrack: !_isJambNovel && (_examTrack == null || _audienceSegment != 'prevarsity'),
+      audienceSegment: _isJambNovel ? 'prevarsity' : (_audienceSegment ?? 'all'),
       downloadsEnabled: _downloadsEnabled,
     );
 
@@ -188,7 +198,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   }
 
   Future<void> _save() async {
-    if (_audienceSegment == null) {
+    if (_audienceSegment == null && !_isJambNovel) {
       AppSnackbar.error(context, 'Choose who can see this material before saving.');
       return;
     }
@@ -479,6 +489,23 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
           ),
           const SizedBox(height: 20),
           Text('Audience & Access', style: AppTextStyles.titleMedium(AppColors.textPrimary)),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Publish as JAMB prescribed novel'),
+            subtitle: const Text('Automatically lists this material in the student UTME → JAMB Novel library.'),
+            value: _isJambNovel,
+            onChanged: (value) => setState(() {
+              _isJambNovel = value;
+              if (value) {
+                _audienceSegment = 'prevarsity';
+                _examTrack = 'JAMB';
+                _topicController.text = 'JAMB Novel';
+                _tagsController.text = _tags.where((tag) => tag.toLowerCase() != 'jamb-novel').followedBy(['jamb-novel']).join(', ');
+              } else {
+                _tagsController.text = _tags.where((tag) => tag.toLowerCase() != 'jamb-novel').join(', ');
+              }
+            }),
+          ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             value: _audienceSegment,

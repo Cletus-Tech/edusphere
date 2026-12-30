@@ -215,9 +215,23 @@ class JambQuestionTopicClassifier {
   };
 
   JambTopicSuggestion? suggest({required String subject, required String questionText}) {
-    final rawSubject = subject.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ');
-    final key = _subjectAliases[rawSubject] ?? rawSubject;
-    final rules = _rules.entries.where((entry) => key == entry.key || key.contains(entry.key)).toList();
+    final rawSubject = subject
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ');
+    var key = rawSubject;
+    final aliases = _subjectAliases.entries.toList()
+      ..sort((a, b) => b.key.length.compareTo(a.key.length));
+    for (final alias in aliases) {
+      if (rawSubject.contains(alias.key)) {
+        key = alias.value;
+        break;
+      }
+    }
+    final rules = _rules.entries
+        .where((entry) => key == entry.key || key.contains(entry.key))
+        .toList();
     if (rules.isEmpty) return null;
 
     final text = questionText

@@ -346,11 +346,90 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     return h > 0 ? '$h:$mm:$ss' : '$mm:$ss';
   }
 
+  Future<int?> _showReviewScreen(ExamSessionModel session) {
+    return showDialog<int>(
+      context: context,
+      builder: (dialogContext) {
+        final answered = _questions.where((question) {
+          final value = session.answers[question.questionId];
+          if (value == null) return false;
+          if (value is String) return value.trim().isNotEmpty;
+          if (value is List) return value.isNotEmpty;
+          return true;
+        }).length;
+        return AlertDialog(
+          title: const Text('Review your answers'),
+          content: SizedBox(
+            width: 440,
+            height: 360,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('$answered of ${_questions.length} questions answered'),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: _questions.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final question = _questions[index];
+                      final value = session.answers[question.questionId];
+                      final hasAnswer = value != null &&
+                          (value is! String || value.trim().isNotEmpty) &&
+                          (value is! List || value.isNotEmpty);
+                      final flagged = session.flaggedQuestionIds.contains(question.questionId);
+                      return ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          radius: 15,
+                          child: Text('${index + 1}', style: const TextStyle(fontSize: 12)),
+                        ),
+                        title: Text('Question ${index + 1}'),
+                        subtitle: Text(hasAnswer ? 'Answered' : 'Not answered'),
+                        trailing: flagged
+                            ? const Icon(Icons.flag_rounded, color: AppColors.highlightOrange, size: 18)
+                            : Icon(
+                                hasAnswer ? Icons.check_circle_outline : Icons.radio_button_unchecked,
+                                color: hasAnswer ? AppColors.accentGreen : AppColors.textSecondary,
+                                size: 18,
+                              ),
+                        onTap: () => Navigator.pop(dialogContext, index),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Return to exam'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, -1),
+              child: const Text('Submit exam'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Future<void> _submitExam({bool auto = false}) async {
     final session = _session;
     if (session == null || _submitting) return;
 
-    if (!auto) {
+    if (!auto && widget.exam.requireReviewBeforeSubmit) {
+      final reviewChoice = await _showReviewScreen(session);
+      if (!mounted || reviewChoice == null) return;
+      if (reviewChoice >= 0) {
+        setState(() => _currentIndex = reviewChoice);
+        await _autoSave();
+        return;
+      }
+    } else if (!auto) {
       final answered = session.answers.length;
       final unanswered = _questions.length - answered;
       final confirmed = await showDialog<bool>(

@@ -706,7 +706,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop || _gigaticViolationLocked) return;
         await _autoSave();
-        if (mounted) Navigator.of(context).pop();
+        if (context.mounted) Navigator.of(context).pop();
       },
       child: Scaffold(
         appBar: AppBar(

@@ -4,7 +4,6 @@ import 'package:video_player/video_player.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/routes/app_routes.dart';
 import '../../models/app_settings_models.dart';
-import '../../models/engagement_models.dart';
 import '../../repositories/engagement_repository.dart';
 import '../../services/config/dashboard_config_service.dart';
 import '../../services/firebase/auth_service.dart';
@@ -14,7 +13,6 @@ import '../../theme/app_theme.dart';
 import '../../shared/widgets/search_field.dart';
 import '../../shared/widgets/section_header.dart';
 import '../../shared/widgets/lenora_brand_header.dart';
-import 'notifications_screen.dart';
 import 'education_updates_screen.dart';
 
 /// Home tab. Stage 2 replaces every no-op button from the Stage 1 mockup

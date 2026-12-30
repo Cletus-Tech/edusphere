@@ -17,6 +17,8 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
   String _query = '';
   late final Stream<List<Map<String, dynamic>>> _queue;
   bool _bulkReviewing = false;
+  bool _scanning = false;
+  Map<String, dynamic>? _lastScan;
 
   @override
   void initState() {
@@ -114,6 +116,29 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
     }
   }
 
+
+  Future<void> _scanConnectedSources() async {
+    if (_scanning) return;
+    setState(() { _scanning = true; _lastScan = null; });
+    try {
+      final response = await _client.functions.invoke('lenora-education-news-scan');
+      final data = response.data;
+      if (response.status < 200 || response.status >= 300 || data is! Map) {
+        throw Exception(data is Map ? data['error'] ?? 'The scan could not be completed.' : 'Invalid scan response.');
+      }
+      if (!mounted) return;
+      setState(() => _lastScan = Map<String, dynamic>.from(data));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Scan complete: ${data['added'] ?? 0} new stories added to review.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('News scan failed: $error')));
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
+
   Future<void> _openSource(String? value) async {
     if (value == null || value.isEmpty) return;
     final uri = Uri.tryParse(value);
@@ -146,17 +171,30 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
           final source = item['source_name']?.toString().toLowerCase() ?? '';
           return title.contains(_query) || source.contains(_query);
         }).toList();
-        if (items.isEmpty) {
-          return const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('No stories are waiting for review.'),
-            ),
-          );
-        }
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Automatic source checker', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 6),
+                  const Text('Check every enabled education website and publisher. New findings are saved as pending stories for your review; nothing is published automatically.'),
+                  const SizedBox(height: 12),
+                  SizedBox(width: double.infinity, child: FilledButton.icon(
+                    onPressed: _scanning ? null : _scanConnectedSources,
+                    icon: _scanning ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.travel_explore),
+                    label: Text(_scanning ? 'Scanning connected sources…' : 'Scan Connected Sources'),
+                  )),
+                  if (_lastScan != null) ...[
+                    const SizedBox(height: 10),
+                    Text('Last scan: ${_lastScan!['checked'] ?? 0} checked • ${_lastScan!['found'] ?? 0} found • ${_lastScan!['added'] ?? 0} new • ${_lastScan!['duplicates'] ?? 0} duplicates • ${_lastScan!['failed'] ?? 0} errors', style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ]),
+              ),
+            ),
+            const SizedBox(height: 14),
             Text(
               '${items.length} stories awaiting review',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
@@ -196,7 +234,8 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            if (visibleItems.isEmpty)
+            if (items.isEmpty) const Padding(padding: EdgeInsets.symmetric(vertical: 28), child: Center(child: Text('No stories are waiting for review. Run a source scan to discover new updates.'))),
+            if (visibleItems.isEmpty && items.isNotEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 36),
                 child: Center(child: Text('No pending stories match this search.')),

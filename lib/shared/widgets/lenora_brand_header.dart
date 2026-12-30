@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
@@ -336,6 +337,7 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
                       types: mediaTypes,
                       background: widget.background,
                       showIndicators: false,
+                      animationStyle: widget.animation,
                     ),
                     if (hasPrimaryAction || hasSecondaryAction)
                       Positioned(
@@ -529,9 +531,11 @@ class _BrandDisplayMediaCarousel extends StatefulWidget {
   final List<String> types;
   final Color background;
   final bool showIndicators;
+  final String animationStyle;
   const _BrandDisplayMediaCarousel({
     required this.urls, required this.types, required this.background,
     this.showIndicators = true,
+    this.animationStyle = 'fade',
   });
 
   @override
@@ -539,33 +543,106 @@ class _BrandDisplayMediaCarousel extends StatefulWidget {
 }
 
 class _BrandDisplayMediaCarouselState extends State<_BrandDisplayMediaCarousel> {
+  Timer? _rotationTimer;
   int _index = 0;
 
   @override
+  void initState() {
+    super.initState();
+    _scheduleRotation();
+  }
+
+  @override
+  void didUpdateWidget(covariant _BrandDisplayMediaCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.urls.join('|') != widget.urls.join('|')) {
+      _index = 0;
+    }
+    _scheduleRotation();
+  }
+
+  void _scheduleRotation() {
+    _rotationTimer?.cancel();
+    if (widget.urls.length < 2) return;
+    _rotationTimer = Timer(const Duration(seconds: 5), () {
+      if (!mounted) return;
+      setState(() => _index = (_index + 1) % widget.urls.length);
+      _scheduleRotation();
+    });
+  }
+
+  void _moveBy(int delta) {
+    if (widget.urls.length < 2) return;
+    setState(() => _index = (_index + delta + widget.urls.length) % widget.urls.length);
+    _scheduleRotation();
+  }
+
+  Widget _mediaAt(int index) {
+    final isVideo = widget.types[index] == 'video';
+    return SizedBox.expand(
+      key: ValueKey('${widget.urls[index]}_$index'),
+      child: isVideo
+          ? _BrandDisplayVideo(url: widget.urls[index])
+          : Image.network(
+              widget.urls[index],
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const Center(
+                child: Icon(Icons.broken_image_outlined, color: Colors.white),
+              ),
+            ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _rotationTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (widget.urls.isEmpty) return const SizedBox.shrink();
+    final current = _index.clamp(0, widget.urls.length - 1);
     return Column(
       children: [
-        SizedBox(
-          height: 88,
-          child: PageView.builder(
-            itemCount: widget.urls.length,
-            onPageChanged: (value) => setState(() => _index = value),
-            itemBuilder: (context, index) {
-              final isVideo = widget.types[index] == 'video';
-              return Container(
-                color: widget.background,
-                width: double.infinity,
-                child: isVideo
-                    ? _BrandDisplayVideo(url: widget.urls[index])
-                    : Image.network(
-                        widget.urls[index],
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Center(
-                          child: Icon(Icons.broken_image_outlined, color: Colors.white),
-                        ),
-                      ),
-              );
+        Expanded(
+          child: GestureDetector(
+            onHorizontalDragEnd: (details) {
+              final velocity = details.primaryVelocity ?? 0;
+              if (velocity < -80) _moveBy(1);
+              if (velocity > 80) _moveBy(-1);
             },
+            child: ClipRect(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 650),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) {
+                  switch (widget.animationStyle) {
+                    case 'slide':
+                      return SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(.16, 0), end: Offset.zero,
+                        ).animate(animation),
+                        child: FadeTransition(opacity: animation, child: child),
+                      );
+                    case 'scale':
+                      return ScaleTransition(
+                        scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+                        child: FadeTransition(opacity: animation, child: child),
+                      );
+                    case 'rotate':
+                      return RotationTransition(
+                        turns: Tween<double>(begin: .025, end: 0).animate(animation),
+                        child: FadeTransition(opacity: animation, child: child),
+                      );
+                    default:
+                      return FadeTransition(opacity: animation, child: child);
+                  }
+                },
+                child: _mediaAt(current),
+              ),
+            ),
           ),
         ),
         if (widget.showIndicators && widget.urls.length > 1)
@@ -573,13 +650,22 @@ class _BrandDisplayMediaCarouselState extends State<_BrandDisplayMediaCarousel> 
             padding: const EdgeInsets.only(top: 3),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(widget.urls.length, (index) => Container(
-                width: index == _index ? 14 : 5,
-                height: 4,
-                margin: const EdgeInsets.symmetric(horizontal: 2),
-                decoration: BoxDecoration(
-                  color: index == _index ? Theme.of(context).colorScheme.primary : Colors.grey,
-                  borderRadius: BorderRadius.circular(4),
+              children: List.generate(widget.urls.length, (index) => GestureDetector(
+                onTap: () {
+                  setState(() => _index = index);
+                  _scheduleRotation();
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  width: index == current ? 14 : 5,
+                  height: 4,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(
+                    color: index == current
+                        ? Theme.of(context).colorScheme.primary
+                        : Colors.grey,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
               )),
             ),

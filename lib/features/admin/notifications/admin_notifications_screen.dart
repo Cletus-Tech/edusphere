@@ -28,9 +28,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   Future<void> _send() async {
     final title = _titleController.text.trim();
     final body = _bodyController.text.trim();
-    if (title.isEmpty) {
+    if (title.isEmpty || body.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a notification title.')),
+        SnackBar(content: Text(title.isEmpty ? 'Enter a notification title.' : 'Enter a message before sending.')),
       );
       return;
     }
@@ -100,6 +100,10 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
+              Text('Announcement details', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              Text('Compose the message users will receive.', style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 12),
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -144,6 +148,10 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
                   border: OutlineInputBorder(),
                 ),
               ),
+              const SizedBox(height: 20),
+              Text('Delivery settings', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              Text('Choose the category and priority for this announcement.', style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 value: _category,

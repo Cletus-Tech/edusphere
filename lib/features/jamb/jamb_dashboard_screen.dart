@@ -15,6 +15,7 @@ import '../exam_prep/study_plan_placeholder_screen.dart';
 import '../exam_prep/subject_browse_screen.dart';
 import '../exam_prep/subject_combination_selection_screen.dart';
 import '../learn/learning_materials/material_detail_screen.dart';
+import 'jamb_novel_library_screen.dart';
 import '../learn/learning_materials/widgets/material_card.dart';
 import '../university/course_detail_screen.dart';
 
@@ -78,6 +79,14 @@ class JambDashboardScreen extends StatelessWidget {
                     accent: AppColors.accentGreen,
                     label: 'Subjects',
                     onTap: () => _openSubjects(context),
+                  ),
+                  _DashboardTile(
+                    icon: Icons.auto_stories_rounded,
+                    accent: AppColors.highlightOrange,
+                    label: 'JAMB Novel',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const JambNovelLibraryScreen()),
+                    ),
                   ),
                   _DashboardTile(
                     icon: Icons.rule_rounded,

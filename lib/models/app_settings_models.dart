@@ -504,16 +504,10 @@ class UploadSettingsModel extends Equatable implements FirestoreModel {
 /// field, when set, always wins; these are only what applies when it's
 /// not.
 ///
-/// Nothing in the engine reads this doc yet — same "configuration
-/// exists, enforcement is a later stage" status [ExamModel.isPremium]
-/// already had as of CBT-2. `requirePremiumForPractice`/
-/// `requirePremiumForMock` are configuration for the future
-/// entitlement system, not active gates, exactly like
-/// [ExamModel.isPremium]. `offlinePracticeEnabled` is the same kind of
-/// reserved switch as [ExamModel.offlineAvailable] — there is still no
-/// sync/replay engine to turn on (see the CBT-1/CBT-2 audits), so this
-/// field controls nothing at runtime; it only reserves the setting so
-/// the admin doesn't lose the choice once that engine exists.
+/// Premium requirements are enforced by the exam entry flow against the
+/// signed-in user's premium entitlement. `offlinePracticeEnabled` remains
+/// reserved only: there is no offline session sync/replay engine yet, so
+/// the admin UI keeps that switch disabled until the capability exists.
 class CbtSettingsModel extends Equatable implements FirestoreModel {
   /// Master rollout switch for the Gigatic CBT experience. The basic CBT
   /// remains available when this is off; advanced CBT surfaces must all

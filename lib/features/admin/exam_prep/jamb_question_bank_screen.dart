@@ -52,7 +52,7 @@ class _JambQuestionBankScreenState extends State<JambQuestionBankScreen> {
       return null;
     }
     final records = (result as Success<List<ExamModel>>).data;
-    final matching = records.where((e) => e.subjectId == _subject!.courseId && e.year == year).toList();
+    final matching = records.where((e) => e.metadata['mockExamBank'] != true && e.subjectId == _subject!.courseId && e.year == year).toList();
     if (matching.isNotEmpty) return matching.first;
     final exam = ExamModel(
       examId: _exams.newId(),

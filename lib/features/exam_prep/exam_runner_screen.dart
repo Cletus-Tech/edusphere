@@ -157,7 +157,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
       final byId = {for (final q in bank) q.questionId: q};
 
       var session = override == null
-          ? await _sessionRepo.findResumableSession(uid, widget.exam.examId)
+          ? await _sessionRepo.findResumableSession(uid, widget.exam.examId, mode: widget.mode)
           : null;
       if (!mounted) return;
       var createdNewSession = false;

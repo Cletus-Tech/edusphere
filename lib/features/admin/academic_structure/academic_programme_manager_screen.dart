@@ -12,6 +12,13 @@ class AcademicProgrammeManagerScreen extends StatefulWidget {
 
 class _AcademicProgrammeManagerScreenState extends State<AcademicProgrammeManagerScreen> {
   final _client = Supabase.instance.client;
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
   List<Map<String, dynamic>> _institutions = [];
   List<Map<String, dynamic>> _departments = [];
   List<Map<String, dynamic>> _programmes = [];
@@ -157,9 +164,17 @@ class _AcademicProgrammeManagerScreenState extends State<AcademicProgrammeManage
 
   @override
   Widget build(BuildContext context) {
+    final query = _searchController.text.trim().toLowerCase();
+    final visible = _programmes.where((p) {
+      final institution = _institutions.where((i) => i['id'].toString() == p['institution_id'].toString()).firstOrNull;
+      final department = _departments.where((d) => d['id'].toString() == p['department_id'].toString()).firstOrNull;
+      final text = '${p['name'] ?? ''} ${institution?['name'] ?? ''} ${department?['name'] ?? ''} ${p['qualification'] ?? ''}'.toLowerCase();
+      return query.isEmpty || text.contains(query);
+    }).toList();
+    final published = _programmes.where((p) => p['published'] == true).length;
     return Scaffold(
-      appBar: AppBar(title: const Text('Programmes & Departments'), actions: [
-        IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'Refresh'),
+      appBar: AppBar(title: const Text('Programmes'), actions: [
+        IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: 'Refresh'),
       ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
@@ -175,31 +190,88 @@ class _AcademicProgrammeManagerScreenState extends State<AcademicProgrammeManage
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
                     children: [
-                      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${_programmes.length} programmes · ${_departments.length} departments', style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: 6),
-                        const Text('Create programmes only after confirming the institution and department from official university sources. New records remain unpublished drafts.'),
-                      ]))),
-                      if (_programmes.isEmpty)
-                        const Padding(padding: EdgeInsets.all(24), child: Text('No programmes have been added yet.')),
-                      ..._programmes.map((p) {
-                        final institution = _institutions.where((i) => i['id'].toString() == p['institution_id'].toString()).firstOrNull;
-                        final department = _departments.where((d) => d['id'].toString() == p['department_id'].toString()).firstOrNull;
-                        return Card(child: ListTile(
-                          title: Text(p['name']?.toString() ?? 'Unnamed programme'),
-                          subtitle: Text('${institution?['name'] ?? 'Institution'} · ${department?['name'] ?? 'Department'} · ${p['published'] == true ? 'Published' : 'Draft'}'),
-                          trailing: PopupMenuButton<String>(
-                            onSelected: (v) { if (v == 'edit') _edit(p); if (v == 'publish') _toggle(p); },
-                            itemBuilder: (_) => [
-                              const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                              PopupMenuItem(value: 'publish', child: Text(p['published'] == true ? 'Unpublish' : 'Publish programme')),
-                            ],
-                          ),
-                        ));
-                      }),
+                      Card(child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('Programme catalogue', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 4),
+                          Text('Programmes are linked to an institution and department. New records stay unpublished until verified.', style: Theme.of(context).textTheme.bodySmall),
+                          const SizedBox(height: 14),
+                          Row(children: [
+                            Expanded(child: _ProgrammeMetric(label: 'Programmes', value: '${_programmes.length}')),
+                            const SizedBox(width: 10),
+                            Expanded(child: _ProgrammeMetric(label: 'Departments', value: '${_departments.length}')),
+                            const SizedBox(width: 10),
+                            Expanded(child: _ProgrammeMetric(label: 'Published', value: '$published')),
+                          ]),
+                        ]),
+                      )),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: _searchController,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          hintText: 'Search programme, school or department',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: query.isEmpty ? null : IconButton(onPressed: () { _searchController.clear(); setState(() {}); }, icon: const Icon(Icons.close_rounded)),
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text('${visible.length} programmes', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 6),
+                      if (visible.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 32),
+                          child: Center(child: Text(_programmes.isEmpty ? 'No programmes have been added yet.' : 'No programmes match your search.')),
+                        )
+                      else
+                        ...visible.map((p) {
+                          final institution = _institutions.where((i) => i['id'].toString() == p['institution_id'].toString()).firstOrNull;
+                          final department = _departments.where((d) => d['id'].toString() == p['department_id'].toString()).firstOrNull;
+                          final isPublished = p['published'] == true;
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                              leading: const CircleAvatar(child: Icon(Icons.school_outlined)),
+                              title: Text(p['name']?.toString() ?? 'Unnamed programme', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: Text(
+                                '${institution?['name'] ?? 'Institution'} · ${department?['name'] ?? 'Department'}\n${p['qualification'] ?? 'Qualification not set'} · ${isPublished ? 'Published' : 'Draft'}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              isThreeLine: true,
+                              trailing: PopupMenuButton<String>(
+                                tooltip: 'Programme actions',
+                                onSelected: (v) { if (v == 'edit') _edit(p); if (v == 'publish') _toggle(p); },
+                                itemBuilder: (_) => [
+                                  const PopupMenuItem(value: 'edit', child: Text('Edit programme')),
+                                  PopupMenuItem(value: 'publish', child: Text(isPublished ? 'Unpublish' : 'Publish programme')),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
                     ],
                   ),
                 ),
     );
   }
+}
+
+class _ProgrammeMetric extends StatelessWidget {
+  final String label;
+  final String value;
+  const _ProgrammeMetric({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(.55), borderRadius: BorderRadius.circular(12)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+      Text(label, style: Theme.of(context).textTheme.bodySmall),
+    ]),
+  );
 }

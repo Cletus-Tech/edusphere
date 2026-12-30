@@ -93,6 +93,8 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
   final String brandDisplayTitle;
   final String brandDisplaySubtitle;
   final String? brandDisplayImageUrl;
+  final List<String> brandDisplayMediaUrls;
+  final List<String> brandDisplayMediaTypes;
   final String brandDisplayBackgroundHex;
   final String brandDisplayTextColorHex;
   final String brandDisplayAnimation;
@@ -114,6 +116,8 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
     this.brandDisplayTitle = '',
     this.brandDisplaySubtitle = '',
     this.brandDisplayImageUrl,
+    this.brandDisplayMediaUrls = const [],
+    this.brandDisplayMediaTypes = const [],
     this.brandDisplayBackgroundHex = '#102747',
     this.brandDisplayTextColorHex = '#FFFFFF',
     this.brandDisplayAnimation = 'fade',
@@ -137,6 +141,8 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
       brandDisplayTitle: map['brandDisplayTitle'] as String? ?? '',
       brandDisplaySubtitle: map['brandDisplaySubtitle'] as String? ?? '',
       brandDisplayImageUrl: map['brandDisplayImageUrl'] as String?,
+      brandDisplayMediaUrls: FirestoreConvert.stringList(map['brandDisplayMediaUrls']),
+      brandDisplayMediaTypes: FirestoreConvert.stringList(map['brandDisplayMediaTypes']),
       brandDisplayBackgroundHex: map['brandDisplayBackgroundHex'] as String? ?? '#102747',
       brandDisplayTextColorHex: map['brandDisplayTextColorHex'] as String? ?? '#FFFFFF',
       brandDisplayAnimation: map['brandDisplayAnimation'] as String? ?? 'fade',
@@ -161,6 +167,8 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
         'brandDisplayTitle': brandDisplayTitle,
         'brandDisplaySubtitle': brandDisplaySubtitle,
         'brandDisplayImageUrl': brandDisplayImageUrl,
+        'brandDisplayMediaUrls': brandDisplayMediaUrls,
+        'brandDisplayMediaTypes': brandDisplayMediaTypes,
         'brandDisplayBackgroundHex': brandDisplayBackgroundHex,
         'brandDisplayTextColorHex': brandDisplayTextColorHex,
         'brandDisplayAnimation': brandDisplayAnimation,
@@ -176,7 +184,8 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
   @override
   List<Object?> get props => [
     appTitle, tagline, logoUrl, brandDisplayEnabled, brandDisplayTitle,
-    brandDisplaySubtitle, brandDisplayImageUrl, brandDisplayBackgroundHex,
+    brandDisplaySubtitle, brandDisplayImageUrl, brandDisplayMediaUrls,
+    brandDisplayMediaTypes, brandDisplayBackgroundHex,
     brandDisplayTextColorHex, brandDisplayAnimation, brandDisplayCtaLabel,
     brandDisplayCtaUrl, brandDisplaySecondaryCtaLabel, brandDisplaySecondaryCtaUrl,
   ];

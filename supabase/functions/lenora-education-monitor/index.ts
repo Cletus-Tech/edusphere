@@ -72,7 +72,7 @@ Deno.serve(async req=>{
  const report=[];
  for(const source of sources??[]){
   const last=source.last_checked_at?new Date(source.last_checked_at).getTime():0;
-  if(Date.now()-last<source.check_interval_minutes*60000)continue;
+  if(!force&&Date.now()-last<source.check_interval_minutes*60000)continue;
   let found=0,added=0,status="success",err:string|null=null;
   try{
    const target=new URL(source.source_url);

@@ -107,7 +107,7 @@ class _CreatorDocumentsManagerScreenState extends State<CreatorDocumentsManagerS
       allowedExtensions: ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'],
       withData: true,
     );
-    if (picked == null) return;
+    if (!mounted || picked == null) return;
     final file = picked.files.single;
     final bytes = file.bytes;
     if (bytes == null) {

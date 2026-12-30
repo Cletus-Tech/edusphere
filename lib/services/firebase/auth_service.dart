@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/utils/result.dart';
+import '../../core/utils/app_logger.dart';
 import '../audit/audit_log_service.dart';
 
 /// Small app-facing identity adapter so existing UI code can keep using
@@ -23,7 +24,17 @@ class AuthService {
   /// Keeps the OAuth return listener alive so a pathway selected before
   /// Google sign-in is saved when Supabase restores the session.
   void startPathwaySync() {
-    _pathwaySyncSubscription ??= authStateChanges.listen((_) {});
+    _pathwaySyncSubscription ??= authStateChanges.listen(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {
+        AppLogger.error(
+          'Authentication state listener failed.',
+          tag: 'auth',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      },
+    );
   }
 
   GoTrueClient get _auth => Supabase.instance.client.auth;
@@ -40,20 +51,37 @@ class AuthService {
         // Google OAuth returns to the app asynchronously. Apply the
         // pathway selected on the registration screen once the profile
         // exists, including when email confirmation is not involved.
-        final preferences = await SharedPreferences.getInstance();
-        final stage = preferences.getString('lenora_pending_education_stage');
-        if (stage != null) {
-          final exam = preferences.getString('lenora_pending_exam_track');
-          try {
-            await Supabase.instance.client.from('profiles').update({
-              'education_stage': stage,
-              'exam_track': exam,
-            }).eq('id', session.user.id);
-            await preferences.remove('lenora_pending_education_stage');
-            await preferences.remove('lenora_pending_exam_track');
-          } catch (_) {
-            // Do not block authentication if the profile update must be retried.
+        // Authentication must remain usable even if local preferences are
+        // temporarily unavailable (for example after storage/plugin errors).
+        // Apply the optional pending pathway only when preferences can be read.
+        try {
+          final preferences = await SharedPreferences.getInstance();
+          final stage = preferences.getString('lenora_pending_education_stage');
+          if (stage != null) {
+            final exam = preferences.getString('lenora_pending_exam_track');
+            try {
+              await Supabase.instance.client.from('profiles').update({
+                'education_stage': stage,
+                'exam_track': exam,
+              }).eq('id', session.user.id);
+              await preferences.remove('lenora_pending_education_stage');
+              await preferences.remove('lenora_pending_exam_track');
+            } catch (error, stackTrace) {
+              AppLogger.warning(
+                'Pending education pathway could not be synchronized; sign-in remains active.',
+                tag: 'auth',
+                error: error,
+              );
+              AppLogger.debug(stackTrace.toString(), tag: 'auth');
+            }
           }
+        } catch (error, stackTrace) {
+          AppLogger.warning(
+            'Local preferences unavailable while restoring authentication.',
+            tag: 'auth',
+            error: error,
+          );
+          AppLogger.debug(stackTrace.toString(), tag: 'auth');
         }
         return LenoraAuthUser(session.user);
       });

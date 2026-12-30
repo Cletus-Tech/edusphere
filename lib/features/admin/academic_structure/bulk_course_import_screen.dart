@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../core/enums/audit_action_type.dart';
 import '../../../core/utils/result.dart';
 import '../../../models/course_model.dart';
-import '../../../models/institution_model.dart';
 import '../../../repositories/course_repository.dart';
 import '../../../repositories/institution_repository.dart';
 import '../../../services/audit/audit_log_service.dart';

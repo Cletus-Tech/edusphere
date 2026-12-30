@@ -10,6 +10,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../theme/app_theme.dart';
 import 'exam_runner_screen.dart';
+import 'exam_scoring.dart';
 
 /// Answer review — spec section 15 ("Review System"), the biggest
 /// self-contained gap left after Stage 4.8B Part 2 (Admin Configuration).
@@ -64,7 +65,7 @@ class _ExamReviewScreenState extends State<ExamReviewScreen> {
     for (final id in session.questionOrder) {
       final result = await _questionRepository.getById(id);
       if (result case Success(data: final q)) {
-        if (q != null) questions.add(q);
+        if (q != null && autoScorableQuestionTypes.contains(q.type)) questions.add(q);
       }
     }
 
@@ -89,7 +90,8 @@ class _ExamReviewScreenState extends State<ExamReviewScreen> {
     switch (q.type) {
       case QuestionType.singleChoice:
       case QuestionType.trueFalse:
-        return given is String && q.correctAnswers.contains(given);
+        final correct = q.correctAnswers.isNotEmpty ? q.correctAnswers : [q.correctOptionIndex.toString()];
+        return given is String && correct.contains(given);
       case QuestionType.multipleChoice:
         if (given is! List) return false;
         final givenSet = given.map((e) => e.toString()).toSet();
@@ -201,7 +203,7 @@ class _ExamReviewScreenState extends State<ExamReviewScreen> {
                               if (!correct) ...[
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Correct answer: ${_formatAnswer(q, given is List ? q.correctAnswers : q.correctAnswers.isNotEmpty ? q.correctAnswers.first : null)}',
+                                  'Correct answer: ${_formatAnswer(q, given is List ? q.correctAnswers : (q.correctAnswers.isNotEmpty ? q.correctAnswers.first : q.correctOptionIndex.toString()))}',
                                   style: AppTextStyles.bodyMedium(AppColors.success),
                                 ),
                               ],

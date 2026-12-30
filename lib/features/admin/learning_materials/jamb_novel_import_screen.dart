@@ -81,15 +81,19 @@ class _JambNovelImportScreenState extends State<JambNovelImportScreen> {
       throw Exception(current.first.errorMessage ?? 'Upload failed.');
     }
     final done = Completer<void>();
-    late StreamSubscription<List<UploadTaskModel>> sub;
-    sub = UploadEngine.instance.watchTasks().listen((tasks) {
+    void inspect(Iterable<UploadTaskModel> tasks) {
       for (final item in tasks.where((item) => item.taskId == task.taskId)) {
         if (item.status.name == 'success' && !done.isCompleted) done.complete();
         if (['failed', 'cancelled'].contains(item.status.name) && !done.isCompleted) {
           done.completeError(Exception(item.errorMessage ?? 'Upload failed.'));
         }
       }
-    });
+    }
+    // Subscribe first, then inspect the live snapshot to close the same
+    // fast-upload race handled by the regular Material Editor.
+    late StreamSubscription<List<UploadTaskModel>> sub;
+    sub = UploadEngine.instance.watchTasks().listen(inspect);
+    inspect(UploadEngine.instance.tasks);
     try { await done.future.timeout(const Duration(minutes: 10)); }
     finally { await sub.cancel(); }
   }

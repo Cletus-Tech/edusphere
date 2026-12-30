@@ -38,9 +38,10 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
   Future<List<QuestionModel>>? _questionsFuture;
   final Set<String> _selectedTopics = <String>{};
   String? _aspect;
-  int _durationMinutes = 0;
   int? _year;
   int _questionCount = 0;
+  final TextEditingController _durationController = TextEditingController();
+  final TextEditingController _questionCountController = TextEditingController();
   bool _shuffle = true;
   bool _starting = false;
 
@@ -52,14 +53,22 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
     _taxonomy = QuestionTaxonomyRepository().watchBySubject(widget.subject.courseId);
   }
 
+  @override
+  void dispose() {
+    _durationController.dispose();
+    _questionCountController.dispose();
+    super.dispose();
+  }
+
   void _chooseExam(ExamModel exam) {
     setState(() {
       _selectedExam = exam;
       _selectedTopics.clear();
       _aspect = null;
-      _durationMinutes = 0;
+      _durationController.clear();
       _year = null;
       _questionCount = 0;
+      _questionCountController.clear();
       _questionsFuture = QuestionRepository().fetchPageForExam(
         exam.examId,
         limit: exam.totalQuestions > 0 ? exam.totalQuestions : 500,
@@ -173,7 +182,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
           mode: ExamMode.practice,
           questionIdsOverride: ids,
           shuffleQuestionsOverride: _shuffle,
-          practiceDurationMinutesOverride: _durationMinutes == 0 ? null : _durationMinutes,
+          practiceDurationMinutesOverride: int.tryParse(_durationController.text.trim()),
         ),
       ),
     );
@@ -273,9 +282,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                     final aspects = _aspects(questions, taxonomy);
                     final years = questions.map((q) => q.year).whereType<int>().toSet().toList()..sort((a, b) => b.compareTo(a));
                     final matching = _filtered(questions);
-                    final counts = [0, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100]
-                        .where((n) => n == 0 || matching.length >= n).toList();
-                    if (!counts.contains(_questionCount)) _questionCount = 0;
+
                     return ListView(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
                       children: [
@@ -310,12 +317,12 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                           ),
                           const SizedBox(height: 18),
                         ],
-                        Text('Topic', style: AppTextStyles.titleMedium(textColor)),
-                        const SizedBox(height: 8),
                         Text('Topics to practise', style: AppTextStyles.titleMedium(textColor)),
                         const SizedBox(height: 6),
-                        Text('Leave General drilling selected to mix every topic in this subject. Or select one or more topics below.',
+                        Text('Choose as many topics as you want, or select General drilling to include every topic in this subject.',
                             style: AppTextStyles.bodySmall(bodyColor)),
+                        const SizedBox(height: 6),
+                        Text(_selectedTopics.isEmpty ? 'Selected: General drilling (all ${topics.length} topics)' : 'Selected: ${_selectedTopics.length} topic${_selectedTopics.length == 1 ? '' : 's'}', style: AppTextStyles.bodySmall(bodyColor)),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
@@ -364,35 +371,38 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                         const SizedBox(height: 18),
                         Text('Number of questions', style: AppTextStyles.titleMedium(textColor)),
                         const SizedBox(height: 8),
-                        DropdownButtonFormField<int>(
-                          value: _questionCount,
-                          decoration: const InputDecoration(labelText: 'Practice length'),
-                          items: counts.map((n) => DropdownMenuItem<int>(
-                                value: n,
-                                child: Text(n == 0 ? 'All available (${matching.length})' : '$n questions'),
-                              )).toList(),
-                          onChanged: (value) => setState(() => _questionCount = value ?? 0),
+                        TextFormField(
+                          controller: _questionCountController,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: 'How many questions?',
+                            hintText: 'Enter any number up to ${matching.length}',
+                            helperText: 'Leave blank to use all ${matching.length} matching questions.',
+                            border: const OutlineInputBorder(),
+                          ),
+                          onChanged: (value) {
+                            final parsed = int.tryParse(value.trim());
+                            setState(() => _questionCount = parsed != null && parsed > 0 ? parsed : 0);
+                          },
                         ),
                         const SizedBox(height: 18),
                         Text('Time limit', style: AppTextStyles.titleMedium(textColor)),
                         const SizedBox(height: 8),
-                        DropdownButtonFormField<int>(
-                          value: _durationMinutes,
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: 'Choose practice duration'),
-                          items: const [
-                            DropdownMenuItem(value: 0, child: Text('No time limit')),
-                            DropdownMenuItem(value: 10, child: Text('10 minutes')),
-                            DropdownMenuItem(value: 15, child: Text('15 minutes')),
-                            DropdownMenuItem(value: 20, child: Text('20 minutes')),
-                            DropdownMenuItem(value: 30, child: Text('30 minutes')),
-                            DropdownMenuItem(value: 45, child: Text('45 minutes')),
-                            DropdownMenuItem(value: 60, child: Text('1 hour')),
-                            DropdownMenuItem(value: 90, child: Text('1 hour 30 minutes')),
-                            DropdownMenuItem(value: 120, child: Text('2 hours')),
-                            DropdownMenuItem(value: 180, child: Text('3 hours')),
-                          ],
-                          onChanged: (value) => setState(() => _durationMinutes = value ?? 0),
+                        TextFormField(
+                          controller: _durationController,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'How many minutes?',
+                            hintText: 'Enter your own time in minutes',
+                            helperText: 'No preset maximum. Leave blank for untimed practice.',
+                            border: OutlineInputBorder(),
+                            suffixText: 'minutes',
+                          ),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        if (_questionCount > matching.length) Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text('There are only ${matching.length} questions matching your selection.', style: TextStyle(color: Theme.of(context).colorScheme.error)),
                         ),
                         const SizedBox(height: 8),
                         SwitchListTile(
@@ -421,7 +431,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.icon(
-                            onPressed: matching.isEmpty || _starting ? null : () => _startPractice(questions),
+                            onPressed: matching.isEmpty || _starting || (_questionCount > matching.length) || (int.tryParse(_durationController.text.trim()) != null && int.parse(_durationController.text.trim()) <= 0) ? null : () => _startPractice(questions),
                             icon: const Icon(Icons.play_arrow_rounded),
                             label: Text(_starting ? 'Starting…' : 'Start practice'),
                           ),

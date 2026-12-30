@@ -64,7 +64,7 @@ class BulkQuestionUploadScreen extends StatelessWidget {
   }
 }
 
-class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImportSpec {
+class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImportSpec, FinalizableImportSpec {
   final ExamModel exam;
   final String? initialTopic;
   final String? initialAspect;
@@ -271,5 +271,24 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
       targetId: exam.examId,
       targetTitle: '${exam.title} — bulk import ($uploadedCount question${uploadedCount == 1 ? '' : 's'})',
     );
+  }
+
+  @override
+  Future<void> finalizeImport(int uploadedCount) async {
+    if (uploadedCount <= 0) return;
+    final result = await repository.getWhere(
+      query: (q) => q.where('examId', isEqualTo: exam.examId),
+    );
+    if (result case Failure(message: final message)) {
+      throw Exception(message);
+    }
+    final questions = (result as Success<List<QuestionModel>>).data;
+    final updated = ExamModel.fromMap({
+      ...exam.toMap(),
+      'totalQuestions': questions.length,
+      'updatedAt': DateTime.now(),
+    }, exam.examId);
+    final saved = await ExamRepository().save(updated);
+    if (saved case Failure(message: final message)) throw Exception(message);
   }
 }

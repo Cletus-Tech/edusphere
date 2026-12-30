@@ -115,21 +115,18 @@ class _UserTile extends StatelessWidget {
       leading: AppAvatar(photoUrl: user.photoUrl, name: user.fullName, radius: 20),
       title: Text(user.fullName.isEmpty ? user.email : user.fullName, style: AppTextStyles.titleMedium(textColor)),
       subtitle: Text(
-        [user.email, if (user.isSuspended) 'Suspended'].join(' · '),
+        [
+          user.email,
+          if (user.roles.isNotEmpty)
+            user.roles.take(2).map((role) => role.id).join(' · ') +
+                (user.roles.length > 2 ? ' +${user.roles.length - 2}' : ''),
+          if (user.isSuspended) 'Suspended',
+        ].join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
         style: AppTextStyles.bodySmall(user.isSuspended ? AppColors.error : bodyColor),
       ),
-      trailing: Wrap(
-        spacing: 4,
-        children: user.roles
-            .take(2)
-            .map((r) => Chip(
-                  label: Text(r.id, style: AppTextStyles.bodySmall(AppColors.primaryBlue)),
-                  backgroundColor: AppColors.primaryBlue.withOpacity(0.1),
-                  visualDensity: VisualDensity.compact,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ))
-            .toList(),
-      ),
+      trailing: const Icon(Icons.chevron_right_rounded),
     );
   }
 }

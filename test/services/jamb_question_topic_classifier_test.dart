@@ -1,0 +1,64 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lenora/services/exam/jamb_question_topic_classifier.dart';
+
+void main() {
+  const classifier = JambQuestionTopicClassifier();
+
+  group('JAMB question topic classifier', () {
+    test('classifies government questions using multiple signals', () {
+      final result = classifier.suggest(
+        subject: 'Government',
+        questionText: 'The doctrine of separation of powers limits the legislature and executive.',
+      );
+      expect(result?.topic, 'Constitution and Constitutionalism');
+      expect(result!.matchedTerms, greaterThanOrEqualTo(2));
+    });
+
+    test('classifies economics using a distinctive syllabus phrase', () {
+      final result = classifier.suggest(
+        subject: 'Economics',
+        questionText: 'Under the law of demand, what happens when price falls?',
+      );
+      expect(result?.topic, 'Demand and Supply');
+    });
+
+    test('classifies literature in English', () {
+      final result = classifier.suggest(
+        subject: 'Literature in English',
+        questionText: 'Identify the metaphor and personification used in the poem.',
+      );
+      expect(result?.topic, 'Literary Terms and Devices');
+    });
+
+    test('classifies Hausa topics after normalizing punctuation', () {
+      final result = classifier.suggest(
+        subject: 'Hausa',
+        questionText: "What does the expression al'ada hausa mean?",
+      );
+      expect(result?.topic, 'Hausa Culture and Traditions');
+    });
+
+    test('supports common subject aliases', () {
+      final result = classifier.suggest(
+        subject: 'CRS',
+        questionText: 'The parable of the good Samaritan teaches love and forgiveness.',
+      );
+      expect(result?.topic, 'Christian Ethics');
+    });
+
+    test('leaves weak or unrelated questions for administrator review', () {
+      final result = classifier.suggest(
+        subject: 'Government',
+        questionText: 'What is the role of a person in society?',
+      );
+      expect(result, isNull);
+    });
+
+    test('returns null for a subject with no configured rules', () {
+      expect(
+        classifier.suggest(subject: 'Yoruba', questionText: 'A completely unrelated sentence.'),
+        isNull,
+      );
+    });
+  });
+}

@@ -11,7 +11,6 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../exam_prep/exam_history_screen.dart';
 import '../exam_prep/performance_analytics_screen.dart';
-import '../exam_prep/study_plan_placeholder_screen.dart';
 import '../exam_prep/subject_browse_screen.dart';
 import '../exam_prep/subject_combination_selection_screen.dart';
 import '../learn/learning_materials/material_detail_screen.dart';
@@ -135,16 +134,6 @@ class JambDashboardScreen extends StatelessWidget {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => PerformanceAnalyticsScreen(examTypeId: ExamType.jamb.id, title: 'JAMB Performance'),
-                      ),
-                    ),
-                  ),
-                  _DashboardTile(
-                    icon: Icons.event_note_rounded,
-                    accent: AppColors.highlightOrange,
-                    label: 'Study Plan',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const StudyPlanPlaceholderScreen(title: 'JAMB Study Plan'),
                       ),
                     ),
                   ),

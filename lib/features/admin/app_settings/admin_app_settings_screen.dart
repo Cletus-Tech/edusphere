@@ -123,12 +123,17 @@ class AdminAppSettingsScreen extends StatelessWidget {
               onPressed: () => _restoreAllSettings(context),
             ),
           ],
-          bottom: const TabBar(tabs: [
-            Tab(text: 'Feature Flags'),
-            Tab(text: 'Banners'),
-            Tab(text: 'Uploads & App'),
-            Tab(text: 'Branding'),
-          ]),
+          bottom: const TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            labelPadding: EdgeInsets.symmetric(horizontal: 18),
+            tabs: [
+              Tab(text: 'Features'),
+              Tab(text: 'Banners'),
+              Tab(text: 'Uploads & App'),
+              Tab(text: 'Branding'),
+            ],
+          ),
         ),
         body: StreamBuilder<UserModel?>(
           stream: uid == null ? const Stream.empty() : UserRepository().watchUser(uid),

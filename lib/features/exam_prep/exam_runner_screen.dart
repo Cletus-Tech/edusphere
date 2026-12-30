@@ -66,6 +66,9 @@ class ExamRunnerScreen extends StatefulWidget {
   /// Null leaves the exam's full question bank available.
   final int? maxQuestionsOverride;
 
+  /// Optional countdown for a guided practice session. Null keeps practice untimed.
+  final int? practiceDurationMinutesOverride;
+
   const ExamRunnerScreen({
     super.key,
     required this.exam,
@@ -73,6 +76,7 @@ class ExamRunnerScreen extends StatefulWidget {
     this.mode = ExamMode.practice,
     this.shuffleQuestionsOverride,
     this.maxQuestionsOverride,
+    this.practiceDurationMinutesOverride,
   });
 
   @override
@@ -186,7 +190,9 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
           status: ExamSessionStatus.inProgress,
           questionOrder: order,
           optionOrder: optionOrder,
-          remainingSeconds: mode == ExamMode.practice ? null : widget.exam.durationMinutes * 60,
+          remainingSeconds: mode == ExamMode.practice
+              ? (widget.practiceDurationMinutesOverride == null ? null : widget.practiceDurationMinutesOverride! * 60)
+              : widget.exam.durationMinutes * 60,
           startedAt: now,
           lastSavedAt: now,
         );
@@ -307,12 +313,12 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     final session = _session;
     if (session == null || !mounted || _submitting) return;
 
-    if (session.mode == ExamMode.practice) {
+    if (session.mode == ExamMode.practice && session.remainingSeconds == null) {
       setState(() => _elapsedSeconds++);
       return;
     }
 
-    // Official/mock: hard countdown the student can't pause or extend.
+    // Official/mock and timed guided practice use a hard countdown.
     final remaining = (session.remainingSeconds ?? widget.exam.durationMinutes * 60) - 1;
     if (remaining <= 0) {
       _ticker?.cancel();
@@ -531,7 +537,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     final isFlagged = session.flaggedQuestionIds.contains(question.questionId);
     final isBookmarked = session.bookmarkedQuestionIds.contains(question.questionId);
     final displayOrder = (session.optionOrder[question.questionId] as List?)?.map((e) => e as int).toList();
-    final isTimed = session.mode != ExamMode.practice;
+    final isTimed = session.remainingSeconds != null;
     final clockLabel = isTimed
         ? _formatClock(session.remainingSeconds ?? widget.exam.durationMinutes * 60)
         : _formatClock(_elapsedSeconds);

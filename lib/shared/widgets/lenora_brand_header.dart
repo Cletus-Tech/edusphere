@@ -305,111 +305,155 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
     final message = [widget.title, widget.subtitle]
         .where((part) => part.trim().isNotEmpty)
         .join('   •   ');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Keep the campaign artwork unobstructed. Message text is deliberately
-        // moved into its own strip below the image.
-        if (mediaUrls.isNotEmpty)
-          _BrandDisplayMediaCarousel(
-            urls: mediaUrls,
-            types: mediaTypes,
-            background: widget.background,
-          )
-        else if (message.isEmpty)
-          const SizedBox.shrink(),
-        if (message.isNotEmpty) ...[
-          const SizedBox(height: 5),
-          Container(
-            height: 30,
-            clipBehavior: Clip.hardEdge,
-            decoration: BoxDecoration(
-              color: widget.background,
-              borderRadius: BorderRadius.zero,
-            ),
-            child: ClipRect(
-              child: widget.animation == 'marquee'
-                  ? _MarqueeMessage(
-                      text: message,
-                      color: widget.textColor,
-                      controller: _motion,
-                    )
-                  : AnimatedBuilder(
-                      animation: _motion,
-                      builder: (context, child) {
-                        final t = _motion.value;
-                        final offset = switch (widget.animation) {
-                          'bounce' => Offset(0, -.12 * (1 - (2 * t - 1).abs())),
-                          'slide' => Offset(-.10 + .20 * t, 0),
-                          _ => Offset.zero,
-                        };
-                        final scale = widget.animation == 'pulse' ? 1 + (.035 * t) : 1.0;
-                        final opacity = widget.animation == 'fade' ? .68 + (.32 * t) : 1.0;
-                        final angle = widget.animation == 'sway' ? -.018 + (.036 * t) : 0.0;
-                        return Center(
-                          child: Transform.translate(
-                            offset: Offset(offset.dx * 120, offset.dy * 28),
-                            child: Transform.rotate(
-                              angle: angle,
-                              child: Transform.scale(
-                                scale: scale,
-                                child: Opacity(opacity: opacity, child: child),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                      child: Text(message,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: widget.textColor,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: .2,
-                        )),
+    final hasPrimaryAction = widget.ctaLabel.trim().isNotEmpty &&
+        (widget.ctaUrl?.trim().isNotEmpty ?? false);
+    final hasSecondaryAction = widget.secondaryCtaLabel.trim().isNotEmpty &&
+        (widget.secondaryCtaUrl?.trim().isNotEmpty ?? false);
+
+    return Padding(
+      // Keep the campaign slightly inset from the header edge, matching the
+      // surrounding phone content while avoiding a full-bleed slab.
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: widget.background,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: widget.textColor.withOpacity(.10), width: .7),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (mediaUrls.isNotEmpty)
+              SizedBox(
+                height: 78,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _BrandDisplayMediaCarousel(
+                      urls: mediaUrls,
+                      types: mediaTypes,
+                      background: widget.background,
+                      showIndicators: false,
                     ),
-            ),
-          ),
-        ],
-        if (widget.ctaLabel.trim().isNotEmpty && (widget.ctaUrl?.trim().isNotEmpty ?? false) ||
-            widget.secondaryCtaLabel.trim().isNotEmpty && (widget.secondaryCtaUrl?.trim().isNotEmpty ?? false)) ...[
-          const SizedBox(height: 7),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              if (widget.ctaLabel.trim().isNotEmpty && (widget.ctaUrl?.trim().isNotEmpty ?? false))
-                _displayActionButton(widget.ctaLabel, widget.textColor, widget.background, () => _openAction(widget.ctaUrl)),
-              if (widget.secondaryCtaLabel.trim().isNotEmpty && (widget.secondaryCtaUrl?.trim().isNotEmpty ?? false))
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: widget.textColor,
-                    side: BorderSide(color: widget.textColor.withOpacity(.75)),
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-                  ),
-                  onPressed: () => _openAction(widget.secondaryCtaUrl),
-                  child: Text(widget.secondaryCtaLabel.trim()),
+                    if (hasPrimaryAction || hasSecondaryAction)
+                      Positioned(
+                        right: 7,
+                        bottom: 6,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (hasPrimaryAction)
+                              _compactAction(widget.ctaLabel, () => _openAction(widget.ctaUrl)),
+                            if (hasSecondaryAction) ...[
+                              const SizedBox(width: 5),
+                              _compactAction(widget.secondaryCtaLabel,
+                                  () => _openAction(widget.secondaryCtaUrl)),
+                            ],
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
-            ],
-          ),
-        ],
-      ],
+              ),
+            if (message.isNotEmpty)
+              SizedBox(
+                height: 27,
+                child: ClipRect(
+                  child: widget.animation == 'marquee'
+                      ? _MarqueeMessage(
+                          text: message,
+                          color: widget.textColor,
+                          controller: _motion,
+                        )
+                      : AnimatedBuilder(
+                          animation: _motion,
+                          builder: (context, child) {
+                            final t = _motion.value;
+                            final offset = switch (widget.animation) {
+                              'bounce' => Offset(0, -.08 * (1 - (2 * t - 1).abs())),
+                              'slide' => Offset(-.06 + .12 * t, 0),
+                              _ => Offset.zero,
+                            };
+                            final scale = widget.animation == 'pulse' ? 1 + (.025 * t) : 1.0;
+                            final opacity = widget.animation == 'fade' ? .72 + (.28 * t) : 1.0;
+                            final angle = widget.animation == 'sway' ? -.012 + (.024 * t) : 0.0;
+                            return Center(
+                              child: Transform.translate(
+                                offset: Offset(offset.dx * 100, offset.dy * 24),
+                                child: Transform.rotate(
+                                  angle: angle,
+                                  child: Transform.scale(
+                                    scale: scale,
+                                    child: Opacity(opacity: opacity, child: child),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                          child: Text(message,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: widget.textColor,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: .15,
+                            )),
+                        ),
+                ),
+              ),
+            if (mediaUrls.isEmpty && message.isEmpty &&
+                (hasPrimaryAction || hasSecondaryAction))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 7),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    if (hasPrimaryAction)
+                      _compactAction(widget.ctaLabel, () => _openAction(widget.ctaUrl)),
+                    if (hasSecondaryAction) ...[
+                      const SizedBox(width: 5),
+                      _compactAction(widget.secondaryCtaLabel,
+                          () => _openAction(widget.secondaryCtaUrl)),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
-  Widget _displayActionButton(String label, Color textColor, Color background, VoidCallback onPressed) {
-    return ElevatedButton(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: textColor,
-        foregroundColor: background,
-        visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+  Widget _compactAction(String label, VoidCallback onPressed) {
+    return Material(
+      color: Colors.black.withOpacity(.42),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label.trim(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: widget.textColor,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                )),
+              const SizedBox(width: 3),
+              Icon(Icons.arrow_outward_rounded, size: 11, color: widget.textColor),
+            ],
+          ),
+        ),
       ),
-      onPressed: onPressed,
-      child: Text(label.trim()),
     );
   }
 }
@@ -484,8 +528,10 @@ class _BrandDisplayMediaCarousel extends StatefulWidget {
   final List<String> urls;
   final List<String> types;
   final Color background;
+  final bool showIndicators;
   const _BrandDisplayMediaCarousel({
     required this.urls, required this.types, required this.background,
+    this.showIndicators = true,
   });
 
   @override
@@ -522,7 +568,7 @@ class _BrandDisplayMediaCarouselState extends State<_BrandDisplayMediaCarousel> 
             },
           ),
         ),
-        if (widget.urls.length > 1)
+        if (widget.showIndicators && widget.urls.length > 1)
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Row(

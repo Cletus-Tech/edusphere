@@ -18,15 +18,30 @@ import '../../../theme/app_text_styles.dart';
 /// `FeaturePlaceholder`. Every report was filed by a real user via the
 /// Community tab's "Report" action (Stage 2 item 2), so this screen has
 /// live data to work with from day one.
-class ModerationScreen extends StatelessWidget {
+class ModerationScreen extends StatefulWidget {
   const ModerationScreen({super.key});
+
+  @override
+  State<ModerationScreen> createState() => _ModerationScreenState();
+}
+
+class _ModerationScreenState extends State<ModerationScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  late final Stream<List<ReportModel>> _reports = ReportRepository().watchPending();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Moderation & Reports')),
       body: StreamBuilder<List<ReportModel>>(
-        stream: ReportRepository().watchPending(),
+        stream: _reports,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return ErrorView(message: 'Could not load reports: ${snapshot.error}');
@@ -34,18 +49,45 @@ class ModerationScreen extends StatelessWidget {
           if (!snapshot.hasData) return const LoadingView();
 
           final reports = snapshot.data!;
-          if (reports.isEmpty) {
-            return const EmptyView(
-              message: 'No pending reports. Nice and quiet.',
-              icon: Icons.verified_user_outlined,
-            );
-          }
+          final visible = reports.where((report) =>
+            _query.isEmpty ||
+            report.reason.toLowerCase().contains(_query) ||
+            report.targetType.toLowerCase().contains(_query) ||
+            report.reportedBy.toLowerCase().contains(_query)
+          ).toList();
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: reports.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (context, i) => _ReportCard(report: reports[i]),
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+                  decoration: InputDecoration(
+                    hintText: 'Search report reason, type or user ID',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchController.text.isEmpty ? null : IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () { _searchController.clear(); setState(() => _query = ''); },
+                      icon: const Icon(Icons.close),
+                    ),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: reports.isEmpty
+                  ? const EmptyView(message: 'No pending reports.', icon: Icons.verified_user_outlined)
+                  : visible.isEmpty
+                    ? const EmptyView(message: 'No reports match this search.', icon: Icons.search_off)
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: visible.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (context, i) => _ReportCard(report: visible[i]),
+                      ),
+              ),
+            ],
           );
         },
       ),

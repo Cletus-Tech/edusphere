@@ -269,6 +269,9 @@ class BannerModel extends Equatable implements FirestoreModel {
   final String? deepLink;
   final String? externalUrl;
   final String ctaLabel;
+  final String? secondaryCtaLabel;
+  final String? secondaryExternalUrl;
+  final String? secondaryDeepLink;
   final String textAnimation;
   final String transitionStyle;
   final String colorPreset;
@@ -290,6 +293,9 @@ class BannerModel extends Equatable implements FirestoreModel {
     this.deepLink,
     this.externalUrl,
     this.ctaLabel = 'Explore',
+    this.secondaryCtaLabel,
+    this.secondaryExternalUrl,
+    this.secondaryDeepLink,
     this.textAnimation = 'fade',
     this.transitionStyle = 'fade',
     this.colorPreset = 'navy',
@@ -313,6 +319,9 @@ class BannerModel extends Equatable implements FirestoreModel {
       deepLink: map['deepLink'] as String?,
       externalUrl: map['externalUrl'] as String?,
       ctaLabel: map['ctaLabel'] as String? ?? 'Explore',
+      secondaryCtaLabel: map['secondaryCtaLabel'] as String?,
+      secondaryExternalUrl: map['secondaryExternalUrl'] as String?,
+      secondaryDeepLink: map['secondaryDeepLink'] as String?,
       textAnimation: map['textAnimation'] as String? ?? 'fade',
       transitionStyle: map['transitionStyle'] as String? ?? 'fade',
       colorPreset: map['colorPreset'] as String? ?? 'navy',
@@ -336,6 +345,9 @@ class BannerModel extends Equatable implements FirestoreModel {
         'deepLink': deepLink,
         'externalUrl': externalUrl,
         'ctaLabel': ctaLabel,
+        'secondaryCtaLabel': secondaryCtaLabel,
+        'secondaryExternalUrl': secondaryExternalUrl,
+        'secondaryDeepLink': secondaryDeepLink,
         'textAnimation': textAnimation,
         'transitionStyle': transitionStyle,
         'colorPreset': colorPreset,
@@ -361,7 +373,7 @@ class BannerModel extends Equatable implements FirestoreModel {
 
   @override
   List<Object?> get props => [
-        bannerId, imageUrl, mediaUrl, mediaType, title, subtitle, externalUrl, ctaLabel,
+        bannerId, imageUrl, mediaUrl, mediaType, title, subtitle, externalUrl, ctaLabel, secondaryCtaLabel, secondaryExternalUrl, secondaryDeepLink,
         textAnimation, transitionStyle, colorPreset, textColor,
         overlayOpacity, durationSeconds, isActive, order,
       ];

@@ -216,12 +216,17 @@ Deno.serve(async (request: Request) => {
       if (incident.status !== "pending_review") {
         return json({ error: "This incident has already been reviewed and can no longer be edited." }, 409);
       }
-      const { error: updateError } = await adminClient.from("lenora_cbt_malpractice_incidents")
+      const { data: updatedIncident, error: updateError } = await adminClient.from("lenora_cbt_malpractice_incidents")
         .update({ candidate_explanation: explanation })
         .eq("id", incidentId)
         .eq("candidate_id", userId)
-        .eq("status", "pending_review");
+        .eq("status", "pending_review")
+        .select("id")
+        .maybeSingle();
       if (updateError) return json({ error: "Your explanation could not be saved." }, 500);
+      if (!updatedIncident) {
+        return json({ error: "This incident has already been reviewed and can no longer be edited." }, 409);
+      }
       return json({ status: "received" });
     }
 

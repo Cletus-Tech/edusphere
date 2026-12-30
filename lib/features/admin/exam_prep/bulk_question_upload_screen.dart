@@ -55,11 +55,12 @@ class BulkQuestionUploadScreen extends StatelessWidget {
   final ExamModel exam;
   final String? initialTopic;
   final String? initialAspect;
-  const BulkQuestionUploadScreen({super.key, required this.exam, this.initialTopic, this.initialAspect});
+  final String? titleOverride;
+  const BulkQuestionUploadScreen({super.key, required this.exam, this.initialTopic, this.initialAspect, this.titleOverride});
 
   @override
   Widget build(BuildContext context) {
-    return CsvImportScreen<QuestionModel>(spec: _QuestionImportSpec(exam, initialTopic: initialTopic, initialAspect: initialAspect));
+    return CsvImportScreen<QuestionModel>(spec: _QuestionImportSpec(exam, initialTopic: initialTopic, initialAspect: initialAspect, titleOverride: titleOverride));
   }
 }
 
@@ -67,11 +68,12 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
   final ExamModel exam;
   final String? initialTopic;
   final String? initialAspect;
+  final String? titleOverride;
   final QuestionRepository repository = QuestionRepository();
   final Set<String> _existingQuestionTexts = {};
   final Set<String> _fileQuestionTexts = {};
   static const _jambClassifier = JambQuestionTopicClassifier();
-  _QuestionImportSpec(this.exam, {this.initialTopic, this.initialAspect});
+  _QuestionImportSpec(this.exam, {this.initialTopic, this.initialAspect, this.titleOverride});
 
   String _normaliseQuestion(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
@@ -90,7 +92,7 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
   }
 
   @override
-  String get screenTitle => exam.type == ExamType.jamb ? 'Bulk Upload JAMB Questions' : 'Bulk Upload Questions';
+  String get screenTitle => titleOverride ?? (exam.type == ExamType.jamb ? 'Bulk Upload JAMB Questions' : 'Bulk Upload Questions');
 
   @override
   List<String> get allowedExtensions => const ['csv', 'json'];

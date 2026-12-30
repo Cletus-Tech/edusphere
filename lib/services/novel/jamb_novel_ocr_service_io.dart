@@ -28,8 +28,8 @@ class JambNovelOcrService {
         final page = await document.getPage(number);
         try {
           final rendered = await page.render(
-            width: (page.width * 2.2).round(),
-            height: (page.height * 2.2).round(),
+            width: page.width * 2.2,
+            height: page.height * 2.2,
             format: pdfx.PdfPageImageFormat.png,
           );
           if (rendered == null || rendered.bytes.isEmpty) {

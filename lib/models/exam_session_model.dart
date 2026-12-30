@@ -68,6 +68,9 @@ class ExamSessionModel extends Equatable implements FirestoreModel {
   /// counts down from and auto-saves periodically, so a killed app or
   /// lost connection can't be used to gain extra time.
   final int? remainingSeconds;
+  /// Absolute deadline for timed sessions. Keeps countdown accurate when the
+  /// app is backgrounded, suspended or reopened after process death.
+  final DateTime? deadlineAt;
 
   final DateTime startedAt;
   final DateTime lastSavedAt;
@@ -87,6 +90,7 @@ class ExamSessionModel extends Equatable implements FirestoreModel {
     this.optionOrder = const {},
     this.currentQuestionIndex = 0,
     this.remainingSeconds,
+    this.deadlineAt,
     required this.startedAt,
     required this.lastSavedAt,
     this.syncStatus = SyncStatus.synced,
@@ -107,6 +111,7 @@ class ExamSessionModel extends Equatable implements FirestoreModel {
       optionOrder: FirestoreConvert.map(map['optionOrder']),
       currentQuestionIndex: map['currentQuestionIndex'] as int? ?? 0,
       remainingSeconds: map['remainingSeconds'] as int?,
+      deadlineAt: FirestoreConvert.dateTimeOrNull(map['deadlineAt']),
       startedAt: FirestoreConvert.dateTime(map['startedAt']),
       lastSavedAt: FirestoreConvert.dateTime(map['lastSavedAt']),
       syncStatus: SyncStatus.fromId(map['syncStatus'] as String? ?? ''),
@@ -127,6 +132,7 @@ class ExamSessionModel extends Equatable implements FirestoreModel {
         'optionOrder': optionOrder,
         'currentQuestionIndex': currentQuestionIndex,
         'remainingSeconds': remainingSeconds,
+        if (deadlineAt != null) 'deadlineAt': FirestoreConvert.toTimestamp(deadlineAt!),
         'startedAt': FirestoreConvert.toTimestamp(startedAt),
         'lastSavedAt': FirestoreConvert.toTimestamp(lastSavedAt),
         'syncStatus': syncStatus.id,
@@ -141,6 +147,7 @@ class ExamSessionModel extends Equatable implements FirestoreModel {
     List<String>? questionOrder,
     int? currentQuestionIndex,
     int? remainingSeconds,
+    DateTime? deadlineAt,
     DateTime? startedAt,
     DateTime? lastSavedAt,
     SyncStatus? syncStatus,
@@ -159,6 +166,7 @@ class ExamSessionModel extends Equatable implements FirestoreModel {
       optionOrder: optionOrder,
       currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
+      deadlineAt: deadlineAt ?? this.deadlineAt,
       startedAt: startedAt ?? this.startedAt,
       lastSavedAt: lastSavedAt ?? this.lastSavedAt,
       syncStatus: syncStatus ?? this.syncStatus,

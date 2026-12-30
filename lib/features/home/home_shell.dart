@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../ai_tutor/ai_tutor_screen.dart';
 import '../community/community_screen.dart';
 import '../learn/learn_screen.dart';
@@ -21,7 +24,12 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
+  static const _tabPreferencePrefix = 'lenora_last_home_tab_';
+
   int _currentIndex = 0;
+  bool _tabRestored = false;
+  String? _profileUid;
+  Stream<UserModel?>? _profileStream;
 
   final List<_NavItem> _items = const [
     _NavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Home'),
@@ -32,14 +40,61 @@ class _HomeShellState extends State<HomeShell> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    final uid = AuthService().currentUser?.uid;
+    if (uid != null) _prepareForUser(uid);
+  }
+
+  void _prepareForUser(String uid) {
+    _profileUid = uid;
+    _profileStream = UserRepository().watchUser(uid);
+    _tabRestored = false;
+    unawaited(_restoreTab(uid));
+  }
+
+  Future<void> _restoreTab(String uid) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final savedIndex = preferences.getInt('$_tabPreferencePrefix$uid');
+      if (mounted && savedIndex != null && savedIndex >= 0 && savedIndex < _items.length) {
+        setState(() => _currentIndex = savedIndex);
+      }
+    } catch (_) {
+      // A preferences failure must not block access to the signed-in app.
+    } finally {
+      if (mounted) setState(() => _tabRestored = true);
+    }
+  }
+
+  void _selectTab(int index) {
+    if (index < 0 || index >= _items.length) return;
+    if (_currentIndex != index) setState(() => _currentIndex = index);
+    final uid = AuthService().currentUser?.uid;
+    if (uid != null) unawaited(_saveTab(uid, index));
+  }
+
+  Future<void> _saveTab(String uid, int index) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setInt('$_tabPreferencePrefix$uid', index);
+    } catch (_) {
+      // The current in-memory navigation remains usable if local storage fails.
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final uid = AuthService().currentUser?.uid;
     if (uid == null) {
       return const Scaffold(body: Center(child: Text('Please sign in to continue.')));
     }
 
+    if (_profileUid != uid) _prepareForUser(uid);
+    if (!_tabRestored) return const Scaffold(body: LoadingView());
+
     return StreamBuilder<UserModel?>(
-      stream: UserRepository().watchUser(uid),
+      stream: _profileStream,
       initialData: UserRepository.cachedUser(uid),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
@@ -68,7 +123,7 @@ class _HomeShellState extends State<HomeShell> {
           body: IndexedStack(index: _currentIndex, children: pages),
           bottomNavigationBar: BottomNavigationBar(
             currentIndex: _currentIndex,
-            onTap: (index) => setState(() => _currentIndex = index),
+            onTap: _selectTab,
             items: _items
                 .map((item) => BottomNavigationBarItem(
                       icon: Icon(item.icon),
@@ -82,7 +137,7 @@ class _HomeShellState extends State<HomeShell> {
     );
   }
 
-  void _goToTab(int index) => setState(() => _currentIndex = index);
+  void _goToTab(int index) => _selectTab(index);
 }
 
 class _NavItem {

@@ -104,7 +104,7 @@ class _BulkAcademicNodeImportScreenState extends State<BulkAcademicNodeImportScr
                           height: 42,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: AppColors.primaryBlue.withValues(alpha: 0.10),
+                            color: AppColors.primaryBlue.withOpacity(0.10),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(type.icon, color: AppColors.primaryBlue),

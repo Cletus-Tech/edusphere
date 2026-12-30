@@ -431,6 +431,7 @@ class ExamAttemptRepository extends BaseRepository<ExamAttemptModel> {
           ..where('userId', isEqualTo: userId)
           ..where('examId', isEqualTo: examId);
         if (mode != null) q.where('mode', isEqualTo: mode.id);
+        return q;
       },
     );
     return switch (result) {

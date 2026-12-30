@@ -362,7 +362,8 @@ class ExamSessionRepository extends BaseRepository<ExamSessionModel> {
         q
           ..where('userId', isEqualTo: userId)
           ..where('examId', isEqualTo: examId)
-          ..where('status', whereIn: ['inProgress', 'paused']);
+          ..where('status', whereIn: ['inProgress', 'paused'])
+          ..orderBy('lastSavedAt', descending: true);
         if (mode != null) q.where('mode', isEqualTo: mode.id);
         return q;
       },

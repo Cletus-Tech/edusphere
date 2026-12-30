@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/utils/result.dart';
+import '../../../core/utils/app_logger.dart';
 import '../../../models/audit_log_model.dart';
 import '../../../repositories/audit_log_repository.dart';
 import '../../../shared/widgets/search_field.dart';
@@ -71,32 +72,50 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   }
 
   Future<void> _fetch({required bool reset}) async {
-    final result = await _repository.fetchPage(
-      pageSize: 30,
-      startAfter: reset ? null : _lastDocument,
-      userId: _filters.userId,
-      actionType: _filters.actionType,
-      module: _filters.module,
-      targetId: (_filters.targetId != null && _filters.targetId!.isNotEmpty) ? _filters.targetId : null,
-      dateFrom: _filters.dateFrom,
-      dateTo: _filters.dateTo,
-    );
-    if (!mounted) return;
-    switch (result) {
-      case Success(data: final page):
-        setState(() {
-          _logs.addAll(page.logs);
-          _lastDocument = page.lastDocument;
-          _hasMore = page.hasMore;
-          _isLoadingFirstPage = false;
-          _isLoadingMore = false;
-        });
-      case Failure(message: final message):
-        setState(() {
-          _error = message;
-          _isLoadingFirstPage = false;
-          _isLoadingMore = false;
-        });
+    try {
+      final result = await _repository.fetchPage(
+        pageSize: 30,
+        startAfter: reset ? null : _lastDocument,
+        userId: _filters.userId,
+        actionType: _filters.actionType,
+        module: _filters.module,
+        targetId: (_filters.targetId != null && _filters.targetId!.isNotEmpty)
+            ? _filters.targetId
+            : null,
+        dateFrom: _filters.dateFrom,
+        dateTo: _filters.dateTo,
+      );
+      if (!mounted) return;
+      switch (result) {
+        case Success(data: final page):
+          setState(() {
+            _logs.addAll(page.logs);
+            _lastDocument = page.lastDocument;
+            _hasMore = page.hasMore;
+            _isLoadingFirstPage = false;
+            _isLoadingMore = false;
+            _error = null;
+          });
+        case Failure(message: final message):
+          setState(() {
+            _error = message;
+            _isLoadingFirstPage = false;
+            _isLoadingMore = false;
+          });
+      }
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Failed to fetch audit log page.',
+        tag: 'audit-log',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (!mounted) return;
+      setState(() {
+        _error = friendlyErrorMessage(error);
+        _isLoadingFirstPage = false;
+        _isLoadingMore = false;
+      });
     }
   }
 

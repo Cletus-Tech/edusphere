@@ -5,7 +5,6 @@ import '../../models/exam_model.dart';
 import '../../repositories/learning_repository.dart';
 import '../../services/firebase/auth_service.dart';
 import '../../shared/widgets/app_avatar.dart';
-import '../../shared/widgets/app_chip.dart';
 import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/section_header.dart';
 import '../../shared/widgets/state_views.dart';
@@ -226,7 +225,6 @@ class _FeatureCard extends StatelessWidget {
   final Color accent;
   final String title;
   final String description;
-  final String? statusLabel;
   final VoidCallback onTap;
 
   const _FeatureCard({
@@ -235,7 +233,6 @@ class _FeatureCard extends StatelessWidget {
     required this.title,
     required this.description,
     required this.onTap,
-    this.statusLabel,
   });
 
   @override
@@ -261,10 +258,7 @@ class _FeatureCard extends StatelessWidget {
                 Row(
                   children: [
                     Text(title, style: AppTextStyles.titleMedium(titleColor)),
-                    if (statusLabel != null) ...[
-                      const SizedBox(width: 8),
-                      AppChip(label: statusLabel!, accent: AppColors.highlightOrange),
-                    ],
+
                   ],
                 ),
                 const SizedBox(height: 2),

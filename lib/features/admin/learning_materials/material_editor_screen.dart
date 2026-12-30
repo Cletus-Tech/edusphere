@@ -182,6 +182,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       if (mounted) AppSnackbar.error(context, m);
       return null;
     }
+    if (!mounted) return null;
     setState(() => _saved = updated);
     return updated;
   }
@@ -253,12 +254,13 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   Future<void> _pickAndUploadFile() async {
     final material = await _ensureSaved();
     if (material == null) return;
+    if (!mounted) return;
     final picked = await FilePicker.platform.pickFiles(withData: true);
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     final file = picked.files.single;
     final bytes = file.bytes;
     if (bytes == null) {
-      AppSnackbar.error(context, 'Could not read the selected file. Please choose it again.');
+      if (mounted) AppSnackbar.error(context, 'Could not read the selected file. Please choose it again.');
       return;
     }
     final uid = _authService.currentUser?.uid ?? '';
@@ -269,8 +271,9 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       fileName: file.name,
       uid: uid,
     );
+    if (!mounted) return;
     if (result case Failure(message: final m)) {
-      if (mounted) AppSnackbar.error(context, m);
+      AppSnackbar.error(context, m);
       return;
     }
     final task = (result as Success<UploadTaskModel>).data;
@@ -316,12 +319,13 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
   Future<void> _pickAndUploadThumbnail({required bool banner}) async {
     final material = await _ensureSaved();
     if (material == null) return;
+    if (!mounted) return;
     final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     final file = picked.files.single;
     final bytes = file.bytes;
     if (bytes == null) {
-      AppSnackbar.error(context, 'Could not read the selected image. Please choose it again.');
+      if (mounted) AppSnackbar.error(context, 'Could not read the selected image. Please choose it again.');
       return;
     }
     final result = banner

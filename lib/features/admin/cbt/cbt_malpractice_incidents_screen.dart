@@ -4,43 +4,76 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// Real-time administrator queue for candidate face-visibility incidents.
 /// The database RLS policies restrict this stream to admins and candidates
 /// can only read their own incident records.
-class CbtMalpracticeIncidentsScreen extends StatelessWidget {
+class CbtMalpracticeIncidentsScreen extends StatefulWidget {
   const CbtMalpracticeIncidentsScreen({super.key});
 
   @override
+  State<CbtMalpracticeIncidentsScreen> createState() => _CbtMalpracticeIncidentsScreenState();
+}
+
+class _CbtMalpracticeIncidentsScreenState extends State<CbtMalpracticeIncidentsScreen> {
+  final SupabaseClient _client = Supabase.instance.client;
+  final TextEditingController _searchController = TextEditingController();
+  late final Stream<List<Map<String, dynamic>>> _incidents = _client
+      .from('lenora_cbt_malpractice_incidents')
+      .stream(primaryKey: ['id'])
+      .order('detected_at', ascending: false);
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final client = Supabase.instance.client;
     return Scaffold(
       appBar: AppBar(title: const Text('Malpractice Alerts')),
       body: StreamBuilder<List<Map<String, dynamic>>>(
-        stream: client
-            .from('lenora_cbt_malpractice_incidents')
-            .stream(primaryKey: ['id'])
-            .order('detected_at', ascending: false),
+        stream: _incidents,
         builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Center(child: Text('Could not load malpractice alerts.'));
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
+          if (snapshot.hasError) return const Center(child: Text('Could not load malpractice alerts.'));
+          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           final incidents = snapshot.data!;
-          if (incidents.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('No malpractice incidents have been reported. New alerts will appear here in real time.'),
+          final visible = incidents.where((incident) =>
+            _query.isEmpty ||
+            (incident['candidate_id']?.toString().toLowerCase().contains(_query) ?? false) ||
+            (incident['exam_id']?.toString().toLowerCase().contains(_query) ?? false) ||
+            (incident['status']?.toString().toLowerCase().contains(_query) ?? false)
+          ).toList();
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+                  decoration: InputDecoration(
+                    hintText: 'Search candidate, exam or status',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchController.text.isEmpty ? null : IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () { _searchController.clear(); setState(() => _query = ''); },
+                      icon: const Icon(Icons.close),
+                    ),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
               ),
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: incidents.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (context, index) => _IncidentCard(
-              incident: incidents[index],
-              client: client,
-            ),
+              Expanded(
+                child: incidents.isEmpty
+                  ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('No malpractice incidents have been reported. New alerts will appear here in real time.')))
+                  : visible.isEmpty
+                    ? const Center(child: Text('No incidents match this search.'))
+                    : ListView.separated(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: visible.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) => _IncidentCard(incident: visible[index], client: _client),
+                      ),
+              ),
+            ],
           );
         },
       ),

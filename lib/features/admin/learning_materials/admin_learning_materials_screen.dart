@@ -12,6 +12,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import 'material_editor_screen.dart';
+import 'jamb_novel_import_screen.dart';
 
 /// Admin Learning Materials Dashboard — Stage 3.5 Part 5. Search,
 /// status filter, bulk selection, and per-item lifecycle actions

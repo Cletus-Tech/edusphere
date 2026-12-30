@@ -34,6 +34,11 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true
+        // Lenora's phone build targets the user's 64-bit Android device only.
+        // Exclude x86 and 32-bit native libraries bundled by transitive plugins.
+        ndk {
+            abiFilters += setOf("arm64-v8a")
+        }
     }
 
     signingConfigs {

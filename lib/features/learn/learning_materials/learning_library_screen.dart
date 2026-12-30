@@ -32,6 +32,7 @@ class _LearningLibraryScreenState extends State<LearningLibraryScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   String _query = '';
+  Future<Result<List<LearningMaterialModel>>>? _searchFuture;
   LearningMaterialType? _typeFilter;
 
   // Cached rather than created inline in `_buildLibrary()` — see the
@@ -62,6 +63,12 @@ class _LearningLibraryScreenState extends State<LearningLibraryScreen> {
       type: _typeFilter?.id,
       audienceSegment: _isAdmin ? null : _educationStage,
     );
+    _searchFuture = _query.isEmpty
+        ? null
+        : _repository.searchMaterials(
+            _query,
+            audienceSegment: _isAdmin ? null : _educationStage,
+          );
   }
 
   @override
@@ -103,7 +110,15 @@ class _LearningLibraryScreenState extends State<LearningLibraryScreen> {
               child: SearchField(
                 controller: _searchController,
                 hintText: 'Search materials, notes, past questions...',
-                onChanged: (v) => setState(() => _query = v.trim()),
+                onChanged: (v) => setState(() {
+                  _query = v.trim();
+                  _searchFuture = _query.isEmpty
+                      ? null
+                      : _repository.searchMaterials(
+                          _query,
+                          audienceSegment: _isAdmin ? null : _educationStage,
+                        );
+                }),
               ),
             ),
             SizedBox(
@@ -203,7 +218,10 @@ class _LearningLibraryScreenState extends State<LearningLibraryScreen> {
 
   Widget _buildSearchResults() {
     return FutureBuilder<Result<List<LearningMaterialModel>>>(
-      future: _repository.searchMaterials(_query, audienceSegment: _isAdmin ? null : _educationStage),
+      future: _searchFuture ??= _repository.searchMaterials(
+        _query,
+        audienceSegment: _isAdmin ? null : _educationStage,
+      ),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
         final result = snapshot.data;

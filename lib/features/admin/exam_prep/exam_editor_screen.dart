@@ -95,8 +95,8 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
     _shuffleQuestions = e?.shuffleQuestions ?? false;
     _shuffleOptions = e?.shuffleOptions ?? false;
     _isPremium = e?.isPremium ?? false;
-    _offlineAvailable = e?.offlineAvailable ?? false;
-    _proctoringEnabled = e?.proctoringEnabled ?? false;
+    _offlineAvailable = false;
+    _proctoringEnabled = false;
     _supportedModes = {...(e?.supportedModes ?? const [ExamMode.official, ExamMode.practice, ExamMode.mock])};
     _allowBackNavigation = e?.allowBackNavigation ?? true;
     _allowFlagging = e?.allowFlagging ?? true;
@@ -294,8 +294,8 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
       availableFrom: _availableFrom,
       availableUntil: _availableUntil,
       isPremium: _isPremium,
-      offlineAvailable: _offlineAvailable,
-      proctoringEnabled: _proctoringEnabled,
+      offlineAvailable: false,
+      proctoringEnabled: false,
       supportedModes: _supportedModes.toList(),
       allowBackNavigation: _allowBackNavigation,
       allowFlagging: _allowFlagging,
@@ -602,22 +602,23 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Premium'),
-                subtitle: const Text('Access enforcement wires into the future subscription system.'),
+                subtitle: const Text('Users without premium access are blocked from starting this exam.'),
                 value: _isPremium,
                 onChanged: (v) => setState(() => _isPremium = v),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Offline available'),
-                value: _offlineAvailable,
-                onChanged: (v) => setState(() => _offlineAvailable = v),
+                subtitle: const Text('Not active yet — offline storage and sync are not implemented.'),
+                value: false,
+                onChanged: null,
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Proctoring enabled'),
-                subtitle: const Text('Reserves this exam for the future Proctoring Engine.'),
-                value: _proctoringEnabled,
-                onChanged: (v) => setState(() => _proctoringEnabled = v),
+                title: const Text('Per-exam proctoring'),
+                subtitle: const Text('Not active per exam yet. Current Gigatic monitoring is controlled by the global CBT setting.'),
+                value: false,
+                onChanged: null,
               ),
 
               const SizedBox(height: 24),

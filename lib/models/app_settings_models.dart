@@ -96,6 +96,10 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
   final String brandDisplayBackgroundHex;
   final String brandDisplayTextColorHex;
   final String brandDisplayAnimation;
+  final String brandDisplayCtaLabel;
+  final String? brandDisplayCtaUrl;
+  final String brandDisplaySecondaryCtaLabel;
+  final String? brandDisplaySecondaryCtaUrl;
 
   const BrandingSettingsModel({
     this.appTitle = 'Lenora',
@@ -113,6 +117,10 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
     this.brandDisplayBackgroundHex = '#102747',
     this.brandDisplayTextColorHex = '#FFFFFF',
     this.brandDisplayAnimation = 'fade',
+    this.brandDisplayCtaLabel = '',
+    this.brandDisplayCtaUrl,
+    this.brandDisplaySecondaryCtaLabel = '',
+    this.brandDisplaySecondaryCtaUrl,
   });
 
   factory BrandingSettingsModel.fromMap(Map<String, dynamic> map) {
@@ -132,6 +140,10 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
       brandDisplayBackgroundHex: map['brandDisplayBackgroundHex'] as String? ?? '#102747',
       brandDisplayTextColorHex: map['brandDisplayTextColorHex'] as String? ?? '#FFFFFF',
       brandDisplayAnimation: map['brandDisplayAnimation'] as String? ?? 'fade',
+      brandDisplayCtaLabel: map['brandDisplayCtaLabel'] as String? ?? '',
+      brandDisplayCtaUrl: map['brandDisplayCtaUrl'] as String?,
+      brandDisplaySecondaryCtaLabel: map['brandDisplaySecondaryCtaLabel'] as String? ?? '',
+      brandDisplaySecondaryCtaUrl: map['brandDisplaySecondaryCtaUrl'] as String?,
     );
   }
 
@@ -152,6 +164,10 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
         'brandDisplayBackgroundHex': brandDisplayBackgroundHex,
         'brandDisplayTextColorHex': brandDisplayTextColorHex,
         'brandDisplayAnimation': brandDisplayAnimation,
+        'brandDisplayCtaLabel': brandDisplayCtaLabel,
+        'brandDisplayCtaUrl': brandDisplayCtaUrl,
+        'brandDisplaySecondaryCtaLabel': brandDisplaySecondaryCtaLabel,
+        'brandDisplaySecondaryCtaUrl': brandDisplaySecondaryCtaUrl,
       };
 
   @override
@@ -161,7 +177,8 @@ class BrandingSettingsModel extends Equatable implements FirestoreModel {
   List<Object?> get props => [
     appTitle, tagline, logoUrl, brandDisplayEnabled, brandDisplayTitle,
     brandDisplaySubtitle, brandDisplayImageUrl, brandDisplayBackgroundHex,
-    brandDisplayTextColorHex, brandDisplayAnimation,
+    brandDisplayTextColorHex, brandDisplayAnimation, brandDisplayCtaLabel,
+    brandDisplayCtaUrl, brandDisplaySecondaryCtaLabel, brandDisplaySecondaryCtaUrl,
   ];
 }
 

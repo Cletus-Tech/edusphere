@@ -89,10 +89,9 @@ enum QuestionType {
 }
 
 /// Which timer/control regime an [ExamSessionModel] is running under.
-/// Per the Stage 4.8A spec: official and mock sessions run an
-/// admin-controlled countdown the student cannot pause or extend;
-/// practice sessions are student-controlled (the runner still tracks
-/// elapsed time for stats, but nothing forces submission on expiry).
+/// Official and mock sessions use an admin-controlled countdown. Practice
+/// can be untimed or use a student-entered countdown; timed practice also
+/// auto-submits at expiry, while untimed practice tracks elapsed time.
 enum ExamMode {
   official,
   practice,

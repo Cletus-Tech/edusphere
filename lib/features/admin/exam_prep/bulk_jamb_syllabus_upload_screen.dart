@@ -46,7 +46,7 @@ class _JambSyllabusImportSpec implements CsvImportSpec<LearningMaterialModel>, P
       if (subject.code.trim().isNotEmpty) _subjectLookup[subject.code.trim().toLowerCase()] = subject;
     }
   }
-  @override String get screenTitle => 'Bulk Upload JAMB Syllabus';
+  @override String get screenTitle => 'Bulk Upload $categoryLabel Syllabus';
   @override String get formatHelpTitle => 'CSV or JSON syllabus format';
   @override String get formatHelpBody => 'One row per syllabus topic. Required columns: subject, title, topic, content. Optional: description, year. The subject value must match an existing JAMB subject title or code. Imported entries are published into that subject\'s student-facing Syllabus section.';
   @override List<String> get allowedExtensions => const ['csv', 'json'];
@@ -75,6 +75,6 @@ class _JambSyllabusImportSpec implements CsvImportSpec<LearningMaterialModel>, P
   @override String describeValid(LearningMaterialModel item) => '${item.title} · ${item.topic}';
   @override void logImport(int uploadedCount) {
     AuditLogService.instance.log(action: AuditActionType.create, module: AuditModules.learningMaterials,
-      targetCollection: 'learning_materials', targetTitle: 'JAMB syllabus bulk import ($uploadedCount topics)');
+      targetCollection: 'learning_materials', targetTitle: '$categoryLabel syllabus bulk import ($uploadedCount topics)');
   }
 }

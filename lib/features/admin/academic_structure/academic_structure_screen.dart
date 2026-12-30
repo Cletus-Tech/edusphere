@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../shared/widgets/custom_card.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
 import 'bulk_institution_import_screen.dart';

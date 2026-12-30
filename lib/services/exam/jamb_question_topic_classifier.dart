@@ -21,6 +21,12 @@ class JambQuestionTopicClassifier {
     'irs': 'islamic religious studies',
     'islamic religious knowledge': 'islamic religious studies',
     'agricultural science': 'agriculture',
+    'history of nigeria': 'history',
+    'igbo language': 'igbo',
+    'yoruba language': 'yoruba',
+    'hausa language': 'hausa',
+    'food and nutrition': 'home economics',
+    'visual arts': 'fine arts',
   };
 
   static const Map<String, Map<String, List<String>>> _rules = {
@@ -129,6 +135,60 @@ class JambQuestionTopicClassifier {
       'Worship and Practices': ['salah', 'zakat', 'sawm', 'hajj', 'ablution', 'wudu'],
       'Prophets and Messengers': ['prophet muhammad', 'ibrahim', 'musa', 'isa', 'messenger', 'hijrah'],
       'Islamic History and Ethics': ['caliphate', 'hijrah', 'ummah', 'justice', 'charity', 'islamic civilization'],
+    },
+    'history': {
+      'Pre-colonial African History': ['benin kingdom', 'oyo empire', 'kanem bornu', 'trans-saharan trade', 'songhai empire', 'mali empire'],
+      'Colonial Administration': ['indirect rule', 'amalgamation', 'colonial administration', 'legitimate trade', 'berlin conference'],
+      'Nationalism and Independence': ['nationalist movement', 'independence', 'constitutional development', 'national council', 'self-government'],
+      'Modern World History': ['first world war', 'second world war', 'cold war', 'league of nations', 'united nations'],
+      'West African History': ['ashanti', 'ghana empire', 'mossi', 'fulani jihad', 'scramble for africa'],
+    },
+    'arabic': {
+      'Arabic Grammar': ['nahw', 'sarf', 'noun', 'verb', 'subject and predicate', 'grammatical case'],
+      'Arabic Comprehension': ['reading passage', 'comprehension', 'main idea', 'according to the text'],
+      'Arabic Literature': ['qasidah', 'poetry', 'prose', 'rhetoric', 'classical literature'],
+      'Translation and Vocabulary': ['translate into arabic', 'translate into english', 'synonym', 'antonym', 'vocabulary'],
+    },
+    'french': {
+      'French Grammar': ['conjugation', 'conjuguez', 'adjective', 'pronoun', 'preposition', 'past tense', 'future tense'],
+      'French Comprehension': ['texte', 'selon le texte', 'comprehension', 'auteur', 'passage'],
+      'French Vocabulary': ['synonyme', 'contraire', 'vocabulaire', 'expression', 'signification'],
+      'Translation and Communication': ['traduisez', 'traduction', 'dialogue', 'conversation', 'correspondance'],
+    },
+    'music': {
+      'Music Theory and Notation': ['staff notation', 'treble clef', 'bass clef', 'time signature', 'key signature', 'note value'],
+      'Rhythm and Melody': ['rhythm', 'melody', 'tempo', 'syncopation', 'scale', 'interval'],
+      'Harmony and Musical Forms': ['harmony', 'chord', 'cadence', 'sonata', 'rondo', 'counterpoint'],
+      'Musical Instruments': ['percussion', 'wind instrument', 'string instrument', 'brass instrument', 'woodwind'],
+      'African and Nigerian Music': ['talking drum', 'highlife', 'juju music', 'traditional music', 'mbira'],
+    },
+    'fine arts': {
+      'Drawing and Design': ['perspective drawing', 'still life', 'figure drawing', 'composition', 'design principles'],
+      'Colour and Painting': ['colour wheel', 'primary colour', 'complementary colour', 'watercolour', 'pigment'],
+      'Sculpture and Ceramics': ['sculpture', 'modelling', 'carving', 'casting', 'ceramics', 'kiln'],
+      'Textiles and Crafts': ['tie and dye', 'batik', 'weaving', 'textile', 'mosaic', 'collage'],
+      'Art History and Appreciation': ['art movement', 'renaissance', 'nok culture', 'ife art', 'benin art'],
+    },
+    'home economics': {
+      'Nutrition and Food': ['balanced diet', 'nutrient', 'food preservation', 'meal planning', 'food hygiene'],
+      'Clothing and Textiles': ['sewing machine', 'pattern drafting', 'textile fibre', 'garment construction', 'laundering'],
+      'Family and Home Management': ['family resource', 'home management', 'consumer education', 'child development'],
+      'Food Preparation': ['cooking method', 'baking', 'kitchen equipment', 'food contamination', 'menu planning'],
+    },
+    'yoruba': {
+      'Yoruba Language and Grammar': ['oro ise', 'oro oruko', 'gbolohun', 'ede yoruba', 'ami ohun'],
+      'Yoruba Oral Literature': ['owe yoruba', 'alo apamo', 'itan aroso', 'oriki', 'ewi'],
+      'Yoruba Culture and Traditions': ['asa yoruba', 'ise ibile', 'eto igbeyawo', 'eto isinku'],
+    },
+    'igbo': {
+      'Igbo Language and Grammar': ['aha', 'ngwaa', 'nkebi', 'asusu igbo', 'udaume'],
+      'Igbo Oral Literature': ['ilu igbo', 'akuko ifo', 'ilu na atu', 'abu', 'uri'],
+      'Igbo Culture and Traditions': ['omenala igbo', 'igba nkwu', 'ozo title', 'new yam festival'],
+    },
+    'hausa': {
+      'Hausa Language and Grammar': ['nahawu hausa', 'suna', 'aikatau', 'jimla', 'haruffa'],
+      'Hausa Oral Literature': ['karin magana', 'tatsuniya', 'wakokin baka', 'kacici-kacici'],
+      'Hausa Culture and Traditions': ['al'ada hausa', 'sana'a', 'bukukuwan gargajiya', 'auren gargajiya'],
     },
   };
 

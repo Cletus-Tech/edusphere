@@ -85,7 +85,23 @@ class _InstitutionImportSpec implements CsvImportSpec<Map<String, dynamic>> {
     }
 
     final state = f.length > 3 ? f[3].trim() : '';
-    final country = f.length > 4 && f[4].trim().isNotEmpty ? f[4].trim() : 'Nigeria';
+    final countryInput = f.length > 4 && f[4].trim().isNotEmpty ? f[4].trim() : 'Nigeria';
+    const countryCodes = <String, String>{
+      'nigeria': 'NG', 'ghana': 'GH', 'united states': 'US', 'usa': 'US',
+      'united kingdom': 'GB', 'uk': 'GB', 'canada': 'CA',
+      'south africa': 'ZA', 'kenya': 'KE', 'uganda': 'UG',
+      'rwanda': 'RW', 'tanzania': 'TZ', 'cameroon': 'CM',
+      'benin': 'BJ', 'togo': 'TG', 'senegal': 'SN',
+    };
+    final countryCode = countryInput.length == 2
+        ? countryInput.toUpperCase()
+        : countryCodes[countryInput.toLowerCase()];
+    if (countryCode == null) {
+      return ImportRowResult.invalid(
+        row.rowNumber,
+        'Country must be a two-letter ISO code or a supported country name.',
+      );
+    }
     final active = f.length > 5 ? f[5].trim().toLowerCase() : '';
     if (active.isNotEmpty && active != 'true' && active != 'false') {
       return ImportRowResult.invalid(row.rowNumber, 'isActive must be true or false.');
@@ -122,7 +138,7 @@ class _InstitutionImportSpec implements CsvImportSpec<Map<String, dynamic>> {
       'slug': _slug(name),
       'institution_type': type,
       'state_region': state.isEmpty ? null : state,
-      'country_code': 'NG',
+      'country_code': countryCode,
       'ownership_type': ownership,
       'official_website': website.isEmpty ? null : website,
       'year_established': yearEstablished,

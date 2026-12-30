@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/app_settings_models.dart';
+import '../../core/utils/app_logger.dart';
 import '../../repositories/settings_repository.dart';
 import '../audit/audit_log_service.dart';
 
@@ -42,11 +43,21 @@ class BrandingService {
   BrandingSettingsModel get current => _current;
 
   void start() {
-    _subscription ??= _repository.watchBranding().listen((branding) {
-      _current = branding;
-      _controller.add(branding);
-      unawaited(_cacheBranding(branding));
-    });
+    _subscription ??= _repository.watchBranding().listen(
+      (branding) {
+        _current = branding;
+        _controller.add(branding);
+        unawaited(_cacheBranding(branding));
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        AppLogger.warning(
+          'Live branding updates are temporarily unavailable; keeping the last known logo and colors.',
+          tag: 'branding',
+          error: error,
+        );
+        AppLogger.debug(stackTrace.toString(), tag: 'branding');
+      },
+    );
   }
 
   Future<void> _cacheBranding(BrandingSettingsModel branding) async {
@@ -84,6 +95,11 @@ class BrandingService {
   Future<void> update(BrandingSettingsModel branding) async {
     final previous = _current;
     await _repository.saveBranding(branding);
+    // Publish the saved values locally as well as relying on the remote
+    // stream echo. Authentication screens and headers update immediately.
+    _current = branding;
+    _controller.add(branding);
+    unawaited(_cacheBranding(branding));
     AuditLogService.instance.logBrandingChange(
       previousValues: previous.toMap(),
       newValues: branding.toMap(),

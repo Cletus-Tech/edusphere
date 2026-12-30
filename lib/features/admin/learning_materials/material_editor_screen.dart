@@ -177,7 +177,6 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
       scheduledFor: _scheduledFor,
       clearScheduledFor: _status != MaterialPublicationStatus.scheduled,
       visibility: _visibility,
-      audienceSegment: _audienceSegment ?? 'all',
       examTrack: _isJambNovel ? 'JAMB' : _examTrack,
       clearExamTrack: !_isJambNovel && (_examTrack == null || _audienceSegment != 'prevarsity'),
       audienceSegment: _isJambNovel ? 'prevarsity' : (_audienceSegment ?? 'all'),

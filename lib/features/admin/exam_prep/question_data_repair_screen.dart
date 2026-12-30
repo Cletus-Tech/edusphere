@@ -56,6 +56,7 @@ class _QuestionDataRepairScreenState extends State<QuestionDataRepairScreen> {
   bool _scanned = false;
   bool _repairing = false;
   int _repairedCount = 0;
+  String? _scanError;
   List<_RepairFinding> _resolvable = [];
   List<_RepairFinding> _unresolvable = [];
 
@@ -63,6 +64,7 @@ class _QuestionDataRepairScreenState extends State<QuestionDataRepairScreen> {
     setState(() {
       _scanning = true;
       _scanned = false;
+      _scanError = null;
     });
 
     // Unfiltered read — this is an admin-only maintenance tool run on
@@ -81,6 +83,14 @@ class _QuestionDataRepairScreenState extends State<QuestionDataRepairScreen> {
         if (finding == null) continue; // already correct, nothing to do
         (finding.isResolvable ? resolvable : unresolvable).add(finding);
       }
+    } else if (result case Failure(message: final message)) {
+      if (!mounted) return;
+      setState(() {
+        _scanning = false;
+        _scanned = false;
+        _scanError = message;
+      });
+      return;
     }
 
     if (!mounted) return;
@@ -216,6 +226,10 @@ class _QuestionDataRepairScreenState extends State<QuestionDataRepairScreen> {
               onPressed: _scanning || _repairing ? null : _scan,
             ),
             if (_scanning) const Padding(padding: EdgeInsets.only(top: 20), child: LoadingView()),
+            if (_scanError != null) ...[
+              const SizedBox(height: 16),
+              ErrorView(message: 'Could not scan questions: $_scanError', onRetry: _scan),
+            ],
             if (_scanned && !_scanning) ...[
               const SizedBox(height: 20),
               if (_resolvable.isEmpty && _unresolvable.isEmpty)

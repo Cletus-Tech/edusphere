@@ -30,6 +30,7 @@ dependencies:
   file_picker: ^8.0.7
   pdfx: 2.9.2
   syncfusion_flutter_pdf: ^28.2.12
+  tesseract_ocr: ^0.6.0
   http: ^1.2.2
   video_player: ^2.10.1
   livekit_client: 2.4.0
@@ -63,3 +64,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/tessdata_config.json
+    - assets/tessdata/

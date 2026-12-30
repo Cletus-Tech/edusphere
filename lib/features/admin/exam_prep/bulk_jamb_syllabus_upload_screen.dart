@@ -66,7 +66,7 @@ class _JambSyllabusImportSpec implements CsvImportSpec<LearningMaterialModel>, P
       materialId: _materials.newId(), title: title, description: description.isEmpty ? topic : description,
       type: LearningMaterialType.richText, authorId: AuthService().currentUser?.uid ?? '',
       createdAt: now, updatedAt: now, courseId: subject.courseId, topic: topic,
-      week: year.isEmpty ? null : year, tags: ['syllabus', '${categoryId}-syllabus'],
+      tags: ['syllabus', '${categoryId}-syllabus', if (year.isNotEmpty) 'year-$year'],
       richTextContent: content, status: MaterialPublicationStatus.published,
       audienceSegment: 'prevarsity', examTrack: categoryLabel, downloadsEnabled: false,
     ));

@@ -64,7 +64,8 @@ Deno.serve(async req=>{
  }
  const started=new Date().toISOString();
  let requestedDomains:string[]=[];
- try{const payload=await req.json();if(Array.isArray(payload?.source_domains))requestedDomains=payload.source_domains.filter((x:any)=>typeof x==="string").slice(0,10);}catch{}
+ let force=false;
+ try{const payload=await req.json();force=payload?.force===true;if(Array.isArray(payload?.source_domains))requestedDomains=payload.source_domains.filter((x:any)=>typeof x==="string").slice(0,10);}catch{}
  let sourceQuery=db.from("lenora_education_sources").select("*").eq("enabled",true).limit(30);
  if(requestedDomains.length)sourceQuery=sourceQuery.in("source_domain",requestedDomains);
  const {data:sources,error}=await sourceQuery;

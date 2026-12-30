@@ -351,7 +351,23 @@ class _BillboardCarouselState extends State<_BillboardCarousel> {
   Widget build(BuildContext context) {
     final banner = widget.banners[_index.clamp(0, widget.banners.length - 1)];
     return Column(children: [
-      SizedBox(
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragStart: (_) => _rotationTimer?.cancel(),
+        onHorizontalDragEnd: (details) {
+          final velocity = details.primaryVelocity ?? 0;
+          if (velocity.abs() < 120) {
+            _scheduleRotation();
+            return;
+          }
+          setState(() {
+            _index = velocity < 0
+                ? (_index + 1) % widget.banners.length
+                : (_index - 1 + widget.banners.length) % widget.banners.length;
+          });
+          _scheduleRotation();
+        },
+        child: SizedBox(
         height: 204,
         width: double.infinity,
         child: ClipRRect(
@@ -383,6 +399,7 @@ class _BillboardCarouselState extends State<_BillboardCarousel> {
               onLearnMore: widget.onLearnMore,
             ),
           ),
+        ),
         ),
       ),
       if (widget.banners.length > 1) ...[

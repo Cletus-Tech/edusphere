@@ -15,7 +15,6 @@ import '../learn/learning_materials/material_detail_screen.dart';
 import '../learn/learning_materials/widgets/material_card.dart';
 import '../profile/academic_profile_screen.dart';
 import 'institution_detail_screen.dart';
-import 'university_programme_search_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Stage 4.4 Part 2 — the University Dashboard: `Home → University`'s

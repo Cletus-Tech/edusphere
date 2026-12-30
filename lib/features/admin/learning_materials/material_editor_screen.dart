@@ -517,7 +517,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
               DropdownMenuItem(value: 'prevarsity', child: Text('Pre-varsity only')),
               DropdownMenuItem(value: 'university', child: Text('University only')),
             ],
-            onChanged: (value) => setState(() {
+            onChanged: _isJambNovel ? null : (value) => setState(() {
               _audienceSegment = value;
               if (_audienceSegment != 'prevarsity') _examTrack = null;
             }),
@@ -540,7 +540,7 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
                 DropdownMenuItem<String?>(value: 'JUPEB', child: Text('JUPEB')),
                 DropdownMenuItem<String?>(value: 'POST_UTME', child: Text('Post-UTME')),
               ],
-              onChanged: (value) => setState(() => _examTrack = value),
+              onChanged: _isJambNovel ? null : (value) => setState(() => _examTrack = value),
             ),
           ],
           SwitchListTile.adaptive(

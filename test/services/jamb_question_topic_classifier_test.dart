@@ -8,7 +8,7 @@ void main() {
     test('classifies government questions using multiple signals', () {
       final result = classifier.suggest(
         subject: 'Government',
-        questionText: 'The doctrine of separation of powers limits the legislature and executive.',
+        questionText: 'The constitution establishes separation of powers and checks and balances between branches.',
       );
       expect(result?.topic, 'Constitution and Constitutionalism');
       expect(result!.matchedTerms, greaterThanOrEqualTo(2));

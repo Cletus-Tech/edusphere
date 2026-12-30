@@ -196,7 +196,10 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
 
   Future<void> _pickSubject() async {
     final repository = SubjectRepository();
-    final result = await repository.getWhere(query: (q) => q, limit: 100);
+    final result = await repository.getWhere(
+      query: (q) => q.where('categoryId', isEqualTo: _type.id).where('isActive', isEqualTo: true),
+      limit: 100,
+    );
     if (!mounted) return;
     final records = switch (result) {
       Success(data: final data) => data,

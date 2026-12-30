@@ -18,39 +18,17 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _entrance;
-  late final Animation<double> _fade;
-  late final Animation<double> _scale;
-  bool _showDesignedWordmark = false;
-
+class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _entrance = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 500),
-      value: 0.35,
-    );
-    _fade = CurvedAnimation(parent: _entrance, curve: Curves.easeOut);
-    _scale = Tween<double>(begin: .94, end: 1).animate(
-      CurvedAnimation(parent: _entrance, curve: Curves.easeOutCubic),
-    );
-    _entrance.forward();
-    // Show a clean text cue first, then reveal the official illustrated
-    // wordmark once branding has had a moment to load.
-    Future<void>.delayed(const Duration(milliseconds: 900), () {
-      if (mounted) setState(() => _showDesignedWordmark = true);
-    });
     unawaited(_prepareAndContinue());
   }
 
-  /// Keep the splash visible while local session state and the signed-in
-  /// profile are checked, then route directly to the correct first screen.
+  /// Keep the branded splash visible while local session state and the
+  /// signed-in profile are checked, then route to the correct first screen.
   Future<void> _prepareAndContinue() async {
     final startedAt = DateTime.now();
-    // The splash is already visible while backend/plugin initialization runs.
     await AppStartupService.ready;
     final preferencesFuture = SharedPreferences.getInstance();
     final uid = AppStartupService.supabaseReady
@@ -80,134 +58,80 @@ class _SplashScreenState extends State<SplashScreen>
     Navigator.of(context).pushReplacementNamed(destination);
   }
 
-  @override
-  void dispose() {
-    _entrance.dispose();
-    super.dispose();
-  }
+  Widget _brandedSplash(BrandingSettingsModel branding) {
+    // Prefer the dedicated full-screen splash artwork. Fall back to the
+    // official illustrated Lenora wordmark, never a plain text substitute.
+    final imageUrl = (branding.splashImageUrl?.trim().isNotEmpty ?? false)
+        ? branding.splashImageUrl!.trim()
+        : branding.logoUrl?.trim();
 
-  Widget _wordmark(String? logoUrl) {
-    if (logoUrl != null && logoUrl.trim().isNotEmpty) {
-      return Image.network(
-        logoUrl,
-        width: 340,
-        height: 190,
-        fit: BoxFit.contain,
-        loadingBuilder: (context, child, loadingProgress) =>
-            loadingProgress == null ? child : _fallbackWordmark(),
-        errorBuilder: (_, __, ___) => _fallbackWordmark(),
+    if (imageUrl == null || imageUrl.isEmpty) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: Color(0xFFE5C46A),
+          strokeWidth: 2,
+        ),
       );
     }
-    return _fallbackWordmark();
-  }
 
-  Widget _fallbackWordmark() {
-    return const Text(
-      'Lenora',
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        color: Colors.white,
-        fontSize: 68,
-        height: 1,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -3,
+    return Image.network(
+      imageUrl,
+      key: ValueKey(imageUrl),
+      width: double.infinity,
+      height: double.infinity,
+      fit: branding.splashImageUrl?.trim().isNotEmpty ?? false
+          ? BoxFit.cover
+          : BoxFit.contain,
+      errorBuilder: (_, __, ___) => const Center(
+        child: CircularProgressIndicator(
+          color: Color(0xFFE5C46A),
+          strokeWidth: 2,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       backgroundColor: Colors.black,
-      body: SafeArea(
-        child: _SplashLayout(),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          StreamBuilder<BrandingSettingsModel>(
+            stream: BrandingService.instance.watch(),
+            initialData: BrandingService.instance.current,
+            builder: (context, snapshot) {
+              final branding =
+                  snapshot.data ?? const BrandingSettingsModel();
+              return AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: _brandedSplash(branding),
+              );
+            },
+          ),
+          const Positioned(
+            left: 20,
+            right: 20,
+            bottom: 34,
+            child: IgnorePointer(
+              child: Text(
+                'POWERED BY CLETUS TECH',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFFF5F5F5),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.15,
+                  shadows: [
+                    Shadow(color: Colors.black, blurRadius: 8),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
-    );
-  }
-}
-
-class _SplashLayout extends StatelessWidget {
-  const _SplashLayout();
-
-  @override
-  Widget build(BuildContext context) {
-    final state = context.findAncestorStateOfType<_SplashScreenState>();
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Stack(
-          children: [
-            Center(
-              child: FadeTransition(
-                opacity: state!._fade,
-                child: ScaleTransition(
-                  scale: state._scale,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: StreamBuilder<BrandingSettingsModel>(
-                      stream: BrandingService.instance.watch(),
-                      initialData: BrandingService.instance.current,
-                      builder: (context, snapshot) => AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 650),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeInCubic,
-                        transitionBuilder: (child, animation) => FadeTransition(
-                          opacity: animation,
-                          child: ScaleTransition(
-                            scale: Tween<double>(begin: .96, end: 1).animate(animation),
-                            child: child,
-                          ),
-                        ),
-                        child: state._showDesignedWordmark &&
-                                (snapshot.data?.logoUrl?.trim().isNotEmpty ?? false)
-                            ? KeyedSubtree(
-                                key: const ValueKey('lenora-official-wordmark'),
-                                child: state._wordmark(snapshot.data?.logoUrl),
-                              )
-                            : const SizedBox(
-                                key: ValueKey('lenora-text-intro'),
-                                width: 340,
-                                height: 190,
-                                child: Center(
-                                  child: Text(
-                                    'Lenora',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 68,
-                                      height: 1,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -3,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: 20,
-              right: 20,
-              bottom: constraints.maxHeight * .035,
-              child: FadeTransition(
-                opacity: state._fade,
-                child: const Text(
-                  'POWERED BY CLETUS TECH',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Color(0xFFE8E8E8),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: 1.15,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }

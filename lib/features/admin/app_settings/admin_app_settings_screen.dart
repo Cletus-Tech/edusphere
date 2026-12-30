@@ -232,40 +232,115 @@ class _BrandingTabState extends State<_BrandingTab> {
     });
   }
 
-  Future<void> _resetBranding() async {
-    final confirmed = await AppDialog.confirm(
-      context,
-      title: 'Restore original Lenora branding?',
-      message: 'This restores the built-in Lenora logo, original app name and tagline, and clears the dynamic identity display. Your uploaded image files are not deleted.',
-      confirmLabel: 'Restore original',
+  Future<void> _resetBranding(BrandingSettingsModel current) async {
+    final selected = <String>{};
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Choose what to restore'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Select only the branding items you want to restore. Nothing changes until you confirm. This does not reset dashboard features, learning content, CBT, users or billboard advertisements.',
+                ),
+                const SizedBox(height: 12),
+                for (final option in const <(String, String)>[
+                  ('logo', 'Lenora logo only'),
+                  ('identity', 'App name and tagline'),
+                  ('display_content', 'Moving welcome text and supporting message'),
+                  ('display_media', 'Small billboard background image'),
+                  ('display_style', 'Small billboard colours and animation style'),
+                  ('display_visibility', 'Small billboard on/off setting'),
+                ])
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    value: selected.contains(option.$1),
+                    title: Text(option.$2),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    onChanged: (value) => setDialogState(() {
+                      if (value == true) {
+                        selected.add(option.$1);
+                      } else {
+                        selected.remove(option.$1);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: selected.isEmpty
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Restore selected'),
+            ),
+          ],
+        ),
+      ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || selected.isEmpty) return;
+
     setState(() => _saving = true);
+    final resetDisplayContent = selected.contains('display_content');
+    final resetDisplayStyle = selected.contains('display_style');
+    final resetDisplayMedia = selected.contains('display_media');
+    final resetDisplayVisibility = selected.contains('display_visibility');
+    final updated = BrandingSettingsModel(
+      appTitle: selected.contains('identity') ? 'Lenora' : current.appTitle,
+      tagline: selected.contains('identity') ? 'Learn. Grow. Achieve.' : current.tagline,
+      logoUrl: selected.contains('logo') ? null : current.logoUrl,
+      splashImageUrl: current.splashImageUrl,
+      primaryColorHex: current.primaryColorHex,
+      secondaryColorHex: current.secondaryColorHex,
+      accentColorHex: current.accentColorHex,
+      announcementBannerIds: current.announcementBannerIds,
+      brandDisplayEnabled: resetDisplayVisibility ? false : current.brandDisplayEnabled,
+      brandDisplayTitle: resetDisplayContent ? '' : current.brandDisplayTitle,
+      brandDisplaySubtitle: resetDisplayContent ? '' : current.brandDisplaySubtitle,
+      brandDisplayImageUrl: resetDisplayMedia ? null : current.brandDisplayImageUrl,
+      brandDisplayBackgroundHex: resetDisplayStyle ? '#102747' : current.brandDisplayBackgroundHex,
+      brandDisplayTextColorHex: resetDisplayStyle ? '#FFFFFF' : current.brandDisplayTextColorHex,
+      brandDisplayAnimation: resetDisplayStyle ? 'marquee' : current.brandDisplayAnimation,
+    );
     try {
-      await BrandingService.instance.update(const BrandingSettingsModel());
+      await BrandingService.instance.update(updated);
       if (!mounted) return;
       setState(() {
-        _title.text = 'Lenora';
-        _tagline.text = 'Learn. Grow. Achieve.';
-        _displayTitle.clear();
-        _displaySubtitle.clear();
-        _displayEnabled = false;
-        _logoBytes = null;
-        _logoName = null;
-        _logoUrl = null;
-        _displayImageBytes = null;
-        _displayImageName = null;
-        _displayImageUrl = null;
-        _displayBackground = '#102747';
-        _displayTextColor = '#FFFFFF';
-        _displayAnimation = 'marquee';
+        _title.text = updated.appTitle;
+        _tagline.text = updated.tagline;
+        _displayTitle.text = updated.brandDisplayTitle;
+        _displaySubtitle.text = updated.brandDisplaySubtitle;
+        _displayEnabled = updated.brandDisplayEnabled;
+        if (selected.contains('logo')) {
+          _logoBytes = null;
+          _logoName = null;
+          _logoUrl = null;
+        }
+        if (resetDisplayMedia) {
+          _displayImageBytes = null;
+          _displayImageName = null;
+          _displayImageUrl = null;
+        }
+        _displayBackground = updated.brandDisplayBackgroundHex;
+        _displayTextColor = updated.brandDisplayTextColorHex;
+        _displayAnimation = updated.brandDisplayAnimation;
         _saving = false;
       });
-      AppSnackbar.success(context, 'Original Lenora branding restored.');
+      AppSnackbar.success(context, 'Selected branding settings restored. Everything else was preserved.');
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      AppSnackbar.error(context, 'Could not restore branding: $e');
+      AppSnackbar.error(context, 'Could not restore selected branding: $e');
     }
   }
 
@@ -448,9 +523,9 @@ class _BrandingTabState extends State<_BrandingTab> {
                 ),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
-                  onPressed: _saving ? null : _resetBranding,
+                  onPressed: _saving ? null : () => _resetBranding(branding),
                   icon: const Icon(Icons.restart_alt_rounded),
-                  label: const Text('Restore original Lenora logo & branding'),
+                  label: const Text('Choose branding items to reset'),
                 ),
                 const SizedBox(height: 8),
                 PrimaryButton(

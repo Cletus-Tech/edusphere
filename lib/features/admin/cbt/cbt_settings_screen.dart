@@ -75,7 +75,7 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
     _mockEnabled = settings.mockEnabled;
     _requirePremiumForPractice = settings.requirePremiumForPractice;
     _requirePremiumForMock = settings.requirePremiumForMock;
-    _offlinePracticeEnabled = settings.offlinePracticeEnabled;
+    _offlinePracticeEnabled = false;
   }
 
   Future<void> _save() async {
@@ -92,7 +92,7 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
       requirePremiumForPractice: _requirePremiumForPractice,
       requirePremiumForMock: _requirePremiumForMock,
       freeUserQuestionLimit: int.tryParse(_freeQuestionLimitController.text.trim()),
-      offlinePracticeEnabled: _offlinePracticeEnabled,
+      offlinePracticeEnabled: false,
     );
 
     try {
@@ -172,18 +172,14 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Require premium for Practice'),
-                subtitle: const Text(
-                  'Configuration only — enforcement needs the future subscription/entitlement system.',
-                ),
+                subtitle: const Text('Only users with premium access can start practice sessions.'),
                 value: _requirePremiumForPractice,
                 onChanged: (v) => setState(() => _requirePremiumForPractice = v),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Require premium for Mock Exams'),
-                subtitle: const Text(
-                  'Configuration only — enforcement needs the future subscription/entitlement system.',
-                ),
+                subtitle: const Text('Only users with premium access can start mock exams.'),
                 value: _requirePremiumForMock,
                 onChanged: (v) => setState(() => _requirePremiumForMock = v),
               ),
@@ -221,13 +217,10 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
               const SizedBox(height: 4),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Offline practice enabled'),
-                subtitle: const Text(
-                  'Reserved for the future offline sync/replay engine — no sessions are actually '
-                  'stored or replayed offline yet, so this switch has no effect today.',
-                ),
-                value: _offlinePracticeEnabled,
-                onChanged: (v) => setState(() => _offlinePracticeEnabled = v),
+                title: const Text('Offline practice'),
+                subtitle: const Text('Not active yet — the offline session sync/replay engine is not implemented.'),
+                value: false,
+                onChanged: null,
               ),
               const SizedBox(height: 28),
               PrimaryButton(label: 'Save Settings', isLoading: _saving, onPressed: _saving ? null : _save),

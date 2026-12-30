@@ -6,6 +6,7 @@ import '../../../services/firebase/auth_service.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../shared/widgets/app_text_field.dart';
+import '../../../shared/widgets/brand_logo.dart';
 import '../../../shared/widgets/password_strength_bar.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -112,6 +113,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   padding: EdgeInsets.zero,
                 ),
                 const SizedBox(height: 8),
+                const BrandLogo(height: 64, width: 220),
+                const SizedBox(height: 20),
                 Text('Create Account',
                     style: AppTextStyles.displayLarge(textColor)),
                 const SizedBox(height: 8),

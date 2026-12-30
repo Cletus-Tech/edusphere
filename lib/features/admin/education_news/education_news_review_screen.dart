@@ -127,6 +127,7 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
         throw Exception(data is Map ? data['error'] ?? 'The scan could not be completed.' : 'Invalid scan response.');
       }
       if (!mounted) return;
+      final added = (data['added'] as num?)?.toInt() ?? 0;
       setState(() => _lastScan = Map<String, dynamic>.from(data));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Scan complete: $added new stories added to review.')),

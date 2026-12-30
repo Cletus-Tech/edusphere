@@ -53,8 +53,6 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
   late bool _shuffleQuestions;
   late bool _shuffleOptions;
   late bool _isPremium;
-  late bool _offlineAvailable;
-  late bool _proctoringEnabled;
   late Set<ExamMode> _supportedModes;
   late bool _allowBackNavigation;
   late bool _allowFlagging;
@@ -95,8 +93,6 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
     _shuffleQuestions = e?.shuffleQuestions ?? false;
     _shuffleOptions = e?.shuffleOptions ?? false;
     _isPremium = e?.isPremium ?? false;
-    _offlineAvailable = false;
-    _proctoringEnabled = false;
     _supportedModes = {...(e?.supportedModes ?? const [ExamMode.official, ExamMode.practice, ExamMode.mock])};
     _allowBackNavigation = e?.allowBackNavigation ?? true;
     _allowFlagging = e?.allowFlagging ?? true;

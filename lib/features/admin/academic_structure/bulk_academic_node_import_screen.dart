@@ -58,10 +58,10 @@ extension on _NodeType {
       };
 
   String get description => switch (this) {
-        _NodeType.faculty => 'Requires: Institution name, Faculty name.',
-        _NodeType.department => 'Requires: Institution name, Faculty name, Department name.',
-        _NodeType.level => 'Requires: Institution name, Department name, Level name.',
-        _NodeType.semester => 'Requires: Institution name, Department name, Level name, Semester name.',
+        _NodeType.faculty => 'Add faculty records under an existing institution.',
+        _NodeType.department => 'Add departments and connect each one to its existing faculty.',
+        _NodeType.level => 'Add academic levels under existing departments.',
+        _NodeType.semester => 'Add semesters under an existing department and level.',
       };
 
   IconData get icon => switch (this) {
@@ -86,15 +86,29 @@ class _BulkAcademicNodeImportScreenState extends State<BulkAcademicNodeImportScr
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            const SectionHeader(title: 'What are you importing?'),
-            const SizedBox(height: 12),
+            const SectionHeader(title: 'Choose what to import'),
+            const SizedBox(height: 8),
+            Text(
+              'Select one record type, then upload a CSV or JSON file. Each row is checked before it is saved, and parent records must already exist.',
+              style: AppTextStyles.bodySmall(AppColors.textSecondary),
+            ),
+            const SizedBox(height: 16),
             ..._NodeType.values.map((type) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: CustomCard(
                     onTap: () => setState(() => _selected = type),
                     child: Row(
                       children: [
-                        Icon(type.icon, color: AppColors.primaryBlue),
+                        Container(
+                          width: 42,
+                          height: 42,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryBlue.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(type.icon, color: AppColors.primaryBlue),
+                        ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
@@ -103,6 +117,11 @@ class _BulkAcademicNodeImportScreenState extends State<BulkAcademicNodeImportScr
                               Text(type.label, style: AppTextStyles.bodyLarge(AppColors.textPrimary)),
                               const SizedBox(height: 2),
                               Text(type.description, style: AppTextStyles.bodySmall(AppColors.textSecondary)),
+                              const SizedBox(height: 5),
+                              Text(
+                                'Required columns: ${type == _NodeType.faculty ? 'institutionName, name' : type == _NodeType.department ? 'institutionName, facultyName, name' : type == _NodeType.level ? 'institutionName, departmentName, name' : 'institutionName, departmentName, levelName, name'}',
+                                style: AppTextStyles.bodySmall(AppColors.textSecondary),
+                              ),
                             ],
                           ),
                         ),

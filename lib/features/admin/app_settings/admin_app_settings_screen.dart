@@ -647,6 +647,9 @@ class _BannerTile extends StatelessWidget {
                 deepLink: banner.deepLink,
                 externalUrl: banner.externalUrl,
                 ctaLabel: banner.ctaLabel,
+                secondaryCtaLabel: banner.secondaryCtaLabel,
+                secondaryExternalUrl: banner.secondaryExternalUrl,
+                secondaryDeepLink: banner.secondaryDeepLink,
                 textAnimation: banner.textAnimation,
                 transitionStyle: banner.transitionStyle,
                 colorPreset: banner.colorPreset,
@@ -685,6 +688,9 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
   final _deepLinkController = TextEditingController();
   final _externalUrlController = TextEditingController();
   final _ctaLabelController = TextEditingController(text: 'Explore');
+  final _secondaryCtaLabelController = TextEditingController();
+  final _secondaryExternalUrlController = TextEditingController();
+  final _secondaryDeepLinkController = TextEditingController();
   Uint8List? _imageBytes;
   String? _imageFileName;
   Uint8List? _videoBytes;
@@ -713,6 +719,9 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
       _deepLinkController.text = banner.deepLink ?? '';
       _externalUrlController.text = banner.externalUrl ?? '';
       _ctaLabelController.text = banner.ctaLabel;
+      _secondaryCtaLabelController.text = banner.secondaryCtaLabel ?? '';
+      _secondaryExternalUrlController.text = banner.secondaryExternalUrl ?? '';
+      _secondaryDeepLinkController.text = banner.secondaryDeepLink ?? '';
       _mediaType = banner.mediaType;
       _textAnimation = banner.textAnimation;
       _transitionStyle = banner.transitionStyle;
@@ -733,6 +742,9 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
     _deepLinkController.dispose();
     _externalUrlController.dispose();
     _ctaLabelController.dispose();
+    _secondaryCtaLabelController.dispose();
+    _secondaryExternalUrlController.dispose();
+    _secondaryDeepLinkController.dispose();
     _orderController.dispose();
     super.dispose();
   }
@@ -821,6 +833,9 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
         deepLink: _deepLinkController.text.trim().isEmpty ? null : _deepLinkController.text.trim(),
         externalUrl: _externalUrlController.text.trim().isEmpty ? null : _externalUrlController.text.trim(),
         ctaLabel: _ctaLabelController.text.trim().isEmpty ? 'Explore' : _ctaLabelController.text.trim(),
+        secondaryCtaLabel: _secondaryCtaLabelController.text.trim().isEmpty ? null : _secondaryCtaLabelController.text.trim(),
+        secondaryExternalUrl: _secondaryExternalUrlController.text.trim().isEmpty ? null : _secondaryExternalUrlController.text.trim(),
+        secondaryDeepLink: _secondaryDeepLinkController.text.trim().isEmpty ? null : _secondaryDeepLinkController.text.trim(),
         textAnimation: _textAnimation,
         transitionStyle: _transitionStyle,
         colorPreset: _colorPreset,
@@ -932,6 +947,14 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
             AppTextField(controller: _externalUrlController, hintText: 'External website URL (https://...)'),
             const SizedBox(height: 12),
             AppTextField(controller: _deepLinkController, hintText: 'Internal app route (optional; used if no external URL)'),
+            const SizedBox(height: 18),
+            Text('SECOND ACTION BUTTON (OPTIONAL)', style: AppTextStyles.titleMedium(Theme.of(context).colorScheme.primary)),
+            const SizedBox(height: 8),
+            AppTextField(controller: _secondaryCtaLabelController, hintText: 'Second button text (e.g. Details, Register)'),
+            const SizedBox(height: 12),
+            AppTextField(controller: _secondaryExternalUrlController, hintText: 'Second external website URL (https://...)'),
+            const SizedBox(height: 12),
+            AppTextField(controller: _secondaryDeepLinkController, hintText: 'Second internal app route (optional)'),
             const SizedBox(height: 12),
             _choice('Text entrance effect', _textAnimation, const [
               DropdownMenuItem(value: 'fade', child: Text('Fade in')),

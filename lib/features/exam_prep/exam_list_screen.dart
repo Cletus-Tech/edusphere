@@ -159,10 +159,10 @@ class ExamListScreen extends StatelessWidget {
         }
         return;
       }
-      final practiceAttempts = globalFreeLimit == null
-          ? const <ExamAttemptModel>[]
-          : await ExamAttemptRepository().fetchAttemptsForExam(uid, exam.examId, mode: ExamMode.practice);
-      if (globalFreeLimit != null && practiceAttempts.length >= globalFreeLimit) {
+      final practiceAttemptCount = globalFreeLimit == null
+          ? 0
+          : (await ExamAttemptRepository().fetchAttemptsForExam(uid, exam.examId, mode: ExamMode.practice)).length;
+      if (globalFreeLimit != null && practiceAttemptCount >= globalFreeLimit) {
         if (context.mounted) {
           _showBlockedDialog(context, 'Practice limit reached', 'You have used all $globalFreeLimit free practice attempts for this set.');
         }

@@ -392,7 +392,7 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
               // every type: an admin creating a JAMB/CBT/practice exam
               // just leaves these blank, same as courseId/subjectId
               // above for non-course exams.
-              AppTextField(controller: _yearController, hintText: 'Year, e.g. 2024 (WAEC/NECO only)'),
+              AppTextField(controller: _yearController, hintText: 'Past-question year, e.g. 2024 (JAMB/WAEC/NECO)'),
               const SizedBox(height: 12),
               AppTextField(controller: _paperController, hintText: 'Paper, e.g. Paper 1 (WAEC/NECO only)'),
               const SizedBox(height: 12),

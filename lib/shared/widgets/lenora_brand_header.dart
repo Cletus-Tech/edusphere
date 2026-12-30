@@ -363,7 +363,7 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
                   ),
-                  onPressed: () => _openAction(secondaryCtaUrl),
+                  onPressed: () => _openAction(widget.secondaryCtaUrl),
                   child: Text(widget.secondaryCtaLabel.trim()),
                 ),
             ],

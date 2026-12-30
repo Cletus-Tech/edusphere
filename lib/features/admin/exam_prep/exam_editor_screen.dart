@@ -568,7 +568,7 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Require review screen before submit'),
-                subtitle: const Text('Reserved for the review/retry screen (not yet built).'),
+                subtitle: const Text('Students review answered, unanswered and flagged questions before final submission.'),
                 value: _requireReviewBeforeSubmit,
                 onChanged: (v) => setState(() => _requireReviewBeforeSubmit = v),
               ),

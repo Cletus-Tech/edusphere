@@ -13,6 +13,8 @@ class EducationNewsReviewScreen extends StatefulWidget {
 
 class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
   final _client = Supabase.instance.client;
+  final _searchController = TextEditingController();
+  String _query = '';
   late final Stream<List<Map<String, dynamic>>> _queue;
   bool _bulkReviewing = false;
 
@@ -24,6 +26,12 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
         .stream(primaryKey: ['id'])
         .eq('editorial_status', 'pending_review')
         .order('created_at', ascending: false);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Map<String, dynamic> _reviewPayload(bool approve, {dynamic publishedAt}) {
@@ -123,7 +131,7 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Text('Could not load review queue. Check administrator permissions.\\n${snapshot.error}'),
+              child: Text('Could not load review queue. Check administrator permissions.\n${snapshot.error}'),
             ),
           );
         }
@@ -132,6 +140,12 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
             .where((x) => x['editorial_status'] == 'pending_review' ||
                 x['verification_status'] == 'pending_review')
             .toList();
+        final visibleItems = items.where((item) {
+          if (_query.isEmpty) return true;
+          final title = item['title']?.toString().toLowerCase() ?? '';
+          final source = item['source_name']?.toString().toLowerCase() ?? '';
+          return title.contains(_query) || source.contains(_query);
+        }).toList();
         if (items.isEmpty) {
           return const Center(
             child: Padding(
@@ -146,6 +160,21 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
             Text(
               '${items.length} stories awaiting review',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+              decoration: InputDecoration(
+                hintText: 'Search stories or sources',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isEmpty ? null : IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: () { _searchController.clear(); setState(() => _query = ''); },
+                  icon: const Icon(Icons.close),
+                ),
+                border: const OutlineInputBorder(),
+              ),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -167,7 +196,12 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            ...items.map((item) {
+            if (visibleItems.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 36),
+                child: Center(child: Text('No pending stories match this search.')),
+              ),
+            ...visibleItems.map((item) {
               final source = item['source_name']?.toString() ?? 'Unknown source';
               final excerpt = item['source_excerpt']?.toString() ??
                   item['summary']?.toString() ?? '';

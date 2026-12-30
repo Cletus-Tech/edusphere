@@ -576,6 +576,8 @@ class _BannerTile extends StatelessWidget {
                 title: banner.title,
                 subtitle: banner.subtitle,
                 deepLink: banner.deepLink,
+                externalUrl: banner.externalUrl,
+                ctaLabel: banner.ctaLabel,
                 textAnimation: banner.textAnimation,
                 transitionStyle: banner.transitionStyle,
                 colorPreset: banner.colorPreset,
@@ -612,6 +614,8 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
   final _titleController = TextEditingController();
   final _subtitleController = TextEditingController();
   final _deepLinkController = TextEditingController();
+  final _externalUrlController = TextEditingController();
+  final _ctaLabelController = TextEditingController(text: 'Explore');
   Uint8List? _imageBytes;
   String? _imageFileName;
   Uint8List? _videoBytes;
@@ -638,6 +642,8 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
       _titleController.text = banner.title ?? '';
       _subtitleController.text = banner.subtitle ?? '';
       _deepLinkController.text = banner.deepLink ?? '';
+      _externalUrlController.text = banner.externalUrl ?? '';
+      _ctaLabelController.text = banner.ctaLabel;
       _mediaType = banner.mediaType;
       _textAnimation = banner.textAnimation;
       _transitionStyle = banner.transitionStyle;
@@ -656,6 +662,8 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
     _titleController.dispose();
     _subtitleController.dispose();
     _deepLinkController.dispose();
+    _externalUrlController.dispose();
+    _ctaLabelController.dispose();
     _orderController.dispose();
     super.dispose();
   }
@@ -742,6 +750,8 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
         title: _titleController.text.trim().isEmpty ? null : _titleController.text.trim(),
         subtitle: _subtitleController.text.trim().isEmpty ? null : _subtitleController.text.trim(),
         deepLink: _deepLinkController.text.trim().isEmpty ? null : _deepLinkController.text.trim(),
+        externalUrl: _externalUrlController.text.trim().isEmpty ? null : _externalUrlController.text.trim(),
+        ctaLabel: _ctaLabelController.text.trim().isEmpty ? 'Explore' : _ctaLabelController.text.trim(),
         textAnimation: _textAnimation,
         transitionStyle: _transitionStyle,
         colorPreset: _colorPreset,
@@ -848,7 +858,11 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
             const SizedBox(height: 12),
             AppTextField(controller: _subtitleController, hintText: 'Supporting text (optional)'),
             const SizedBox(height: 12),
-            AppTextField(controller: _deepLinkController, hintText: 'Button destination / route (optional)'),
+            AppTextField(controller: _ctaLabelController, hintText: 'Button text (e.g. Buy Now, Apply Now, Learn More)'),
+            const SizedBox(height: 12),
+            AppTextField(controller: _externalUrlController, hintText: 'External website URL (https://...)'),
+            const SizedBox(height: 12),
+            AppTextField(controller: _deepLinkController, hintText: 'Internal app route (optional; used if no external URL)'),
             const SizedBox(height: 12),
             _choice('Text entrance effect', _textAnimation, const [
               DropdownMenuItem(value: 'fade', child: Text('Fade in')),

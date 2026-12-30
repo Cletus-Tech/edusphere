@@ -42,7 +42,6 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
   bool _mockEnabled = true;
   bool _requirePremiumForPractice = false;
   bool _requirePremiumForMock = false;
-  bool _offlinePracticeEnabled = false;
   bool _saving = false;
 
   @override
@@ -75,7 +74,6 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
     _mockEnabled = settings.mockEnabled;
     _requirePremiumForPractice = settings.requirePremiumForPractice;
     _requirePremiumForMock = settings.requirePremiumForMock;
-    _offlinePracticeEnabled = false;
   }
 
   Future<void> _save() async {

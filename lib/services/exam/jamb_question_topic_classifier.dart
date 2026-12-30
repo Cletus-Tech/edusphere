@@ -198,7 +198,11 @@ class JambQuestionTopicClassifier {
     final rules = _rules.entries.where((entry) => key == entry.key || key.contains(entry.key)).toList();
     if (rules.isEmpty) return null;
 
-    final text = ' ${questionText.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')} ';
+    final text = questionText
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+        .replaceAll(RegExp(r'\\s+'), ' ')
+        .trim();
     String? bestTopic;
     int bestScore = 0;
     int secondScore = 0;
@@ -206,8 +210,12 @@ class JambQuestionTopicClassifier {
 
     for (final topic in rules.first.value.entries) {
       final matched = topic.value.where((term) {
-        final normalized = term.toLowerCase();
-        return text.contains(' $normalized ') || text.contains(normalized);
+        final normalized = term
+            .toLowerCase()
+            .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
+            .replaceAll(RegExp(r'\\s+'), ' ')
+            .trim();
+        return text.contains(normalized);
       }).toList();
       final score = matched.length;
       if (score > bestScore) {

@@ -91,7 +91,7 @@ class _CreatorProjectEditorScreenState extends State<CreatorProjectEditorScreen>
   Future<void> _save() async {
     setState(() => _saving = true);
     final result = await _ensureSaved();
-    if (!mounted) return;
+    if (!context.mounted) return;
     setState(() => _saving = false);
     if (result != null) {
       AppSnackbar.success(context, _isEditing ? 'Project updated.' : 'Project saved.');
@@ -101,8 +101,9 @@ class _CreatorProjectEditorScreenState extends State<CreatorProjectEditorScreen>
 
   Future<void> _pickAndUploadImage() async {
     final project = await _ensureSaved();
-    if (project == null) return;
+    if (!context.mounted || project == null) return;
     final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+    if (!context.mounted) return;
     if (picked == null) return;
     final file = picked.files.single;
     final bytes = file.bytes;

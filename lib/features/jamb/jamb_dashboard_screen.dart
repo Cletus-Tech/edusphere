@@ -60,7 +60,7 @@ class JambDashboardScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'UTME prep — subjects, syllabus, and practice in one place.',
+                'Your JAMB preparation centre — practise by subject, topic, year, or timed CBT simulation.',
                 style: AppTextStyles.bodyMedium(
                   Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary,
                 ),
@@ -97,7 +97,7 @@ class JambDashboardScreen extends StatelessWidget {
                   _DashboardTile(
                     icon: Icons.quiz_rounded,
                     accent: AppColors.secondaryIndigo,
-                    label: 'CBT',
+                    label: 'JAMB CBT',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (_) => const SubjectCombinationSelectionScreen(
@@ -113,14 +113,14 @@ class JambDashboardScreen extends StatelessWidget {
                   _DashboardTile(
                     icon: Icons.edit_note_rounded,
                     accent: AppColors.highlightOrange,
-                    label: 'Practice',
-                    onTap: () => _openSubjects(context, section: CourseSection.practiceQuestions),
+                    label: 'Practice & Learn',
+                    onTap: () => _openSubjects(context, openPracticeSelector: true),
                   ),
                   _DashboardTile(
                     icon: Icons.history_edu_rounded,
                     accent: AppColors.accentGreen,
-                    label: 'Past Questions',
-                    onTap: () => _openSubjects(context, section: CourseSection.pastQuestions),
+                    label: 'Study Materials',
+                    onTap: () => _openSubjects(context, section: CourseSection.practiceQuestions),
                   ),
                   _DashboardTile(
                     icon: Icons.assignment_turned_in_rounded,
@@ -187,13 +187,14 @@ class JambDashboardScreen extends StatelessWidget {
     );
   }
 
-  void _openSubjects(BuildContext context, {CourseSection? section}) {
+  void _openSubjects(BuildContext context, {CourseSection? section, bool openPracticeSelector = false}) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => SubjectBrowseScreen(
           categoryId: _categoryId,
           categoryLabel: _categoryLabel,
           initialSection: section,
+          openPracticeSelector: openPracticeSelector,
         ),
       ),
     );

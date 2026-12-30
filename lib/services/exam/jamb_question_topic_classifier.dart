@@ -133,7 +133,7 @@ class JambQuestionTopicClassifier {
   };
 
   JambTopicSuggestion? suggest({required String subject, required String questionText}) {
-    final rawSubject = subject.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').replaceAll(RegExp(r'\\s+'), ' ');
+    final rawSubject = subject.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').replaceAll(RegExp(r'\s+'), ' ');
     final key = _subjectAliases[rawSubject] ?? rawSubject;
     final rules = _rules.entries.where((entry) => key == entry.key || key.contains(entry.key)).toList();
     if (rules.isEmpty) return null;

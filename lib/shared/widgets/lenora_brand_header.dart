@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../models/app_settings_models.dart';
 import '../../services/config/branding_service.dart';
 import '../../services/firebase/auth_service.dart';
@@ -137,6 +138,10 @@ class LenoraBrandHeader extends StatelessWidget {
                   background: displayColor,
                   textColor: textColor,
                   animation: branding.brandDisplayAnimation,
+                  ctaLabel: branding.brandDisplayCtaLabel,
+                  ctaUrl: branding.brandDisplayCtaUrl,
+                  secondaryCtaLabel: branding.brandDisplaySecondaryCtaLabel,
+                  secondaryCtaUrl: branding.brandDisplaySecondaryCtaUrl,
                 ),
               ],
             ],
@@ -201,6 +206,10 @@ class _BrandDisplayPanel extends StatefulWidget {
   final Color background;
   final Color textColor;
   final String animation;
+  final String ctaLabel;
+  final String? ctaUrl;
+  final String secondaryCtaLabel;
+  final String? secondaryCtaUrl;
 
   const _BrandDisplayPanel({
     required this.title,
@@ -209,6 +218,10 @@ class _BrandDisplayPanel extends StatefulWidget {
     required this.background,
     required this.textColor,
     required this.animation,
+    required this.ctaLabel,
+    required this.ctaUrl,
+    required this.secondaryCtaLabel,
+    required this.secondaryCtaUrl,
   });
 
   @override
@@ -246,6 +259,14 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
   void dispose() {
     _motion.dispose();
     super.dispose();
+  }
+
+  Future<void> _openAction(String? rawUrl) async {
+    final value = rawUrl?.trim() ?? '';
+    final uri = Uri.tryParse(value);
+    if (uri == null || !uri.hasAuthority ||
+        (uri.scheme != 'https' && uri.scheme != 'http')) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   @override
@@ -325,7 +346,43 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
             ),
           ),
         ],
+        if (ctaLabel.trim().isNotEmpty && (ctaUrl?.trim().isNotEmpty ?? false) ||
+            secondaryCtaLabel.trim().isNotEmpty && (secondaryCtaUrl?.trim().isNotEmpty ?? false)) ...[
+          const SizedBox(height: 7),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              if (ctaLabel.trim().isNotEmpty && (ctaUrl?.trim().isNotEmpty ?? false))
+                _displayActionButton(ctaLabel, textColor, widget.background, () => _openAction(ctaUrl)),
+              if (secondaryCtaLabel.trim().isNotEmpty && (secondaryCtaUrl?.trim().isNotEmpty ?? false))
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: textColor,
+                    side: BorderSide(color: textColor.withOpacity(.75)),
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                  ),
+                  onPressed: () => _openAction(secondaryCtaUrl),
+                  child: Text(secondaryCtaLabel.trim()),
+                ),
+            ],
+          ),
+        ],
       ],
+    );
+  }
+
+  Widget _displayActionButton(String label, Color textColor, Color background, VoidCallback onPressed) {
+    return ElevatedButton(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: textColor,
+        foregroundColor: background,
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      ),
+      onPressed: onPressed,
+      child: Text(label.trim()),
     );
   }
 }

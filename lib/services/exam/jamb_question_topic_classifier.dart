@@ -27,6 +27,13 @@ class JambQuestionTopicClassifier {
     'hausa language': 'hausa',
     'food and nutrition': 'home economics',
     'visual arts': 'fine arts',
+    'art': 'fine arts',
+    'fine art': 'fine arts',
+    'principles of accounts': 'accounting',
+    'islamic studies': 'islamic religious studies',
+    'computer science': 'computer studies',
+    'phe': 'physical and health education',
+    'physical education': 'physical and health education',
   };
 
   static const Map<String, Map<String, List<String>>> _rules = {
@@ -189,6 +196,21 @@ class JambQuestionTopicClassifier {
       'Hausa Language and Grammar': ['nahawu hausa', 'suna', 'aikatau', 'jimla', 'haruffa'],
       'Hausa Oral Literature': ['karin magana', 'tatsuniya', 'wakokin baka', 'kacici-kacici'],
       'Hausa Culture and Traditions': ["al'ada hausa", "sana'a", 'bukukuwan gargajiya', 'auren gargajiya'],
+    },
+    'computer studies': {
+      'Computer Fundamentals': ['computer generation', 'data processing', 'input device', 'output device', 'computer system'],
+      'Hardware and Software': ['operating system', 'system software', 'application software', 'memory unit', 'storage device'],
+      'Data Representation': ['binary number', 'number system', 'ascii', 'data representation', 'logic gate'],
+      'Programming and Algorithms': ['algorithm', 'flowchart', 'programming language', 'pseudocode', 'debugging'],
+      'Networks and Internet': ['computer network', 'topology', 'internet protocol', 'web browser', 'cybersecurity'],
+      'Database and Information Systems': ['database', 'dbms', 'record', 'field', 'data integrity'],
+    },
+    'physical and health education': {
+      'Physical Fitness and Training': ['physical fitness', 'endurance', 'flexibility', 'strength', 'warm up'],
+      'Athletics and Sports': ['relay race', 'high jump', 'long jump', 'shot put', 'offside', 'football'],
+      'Human Anatomy and Physiology': ['skeletal system', 'muscular system', 'circulatory system', 'respiratory system'],
+      'Health Education and First Aid': ['first aid', 'communicable disease', 'personal hygiene', 'drug abuse', 'immunization'],
+      'Recreation and Dance': ['recreation', 'folk dance', 'traditional dance', 'leisure activity'],
     },
   };
 

@@ -1,0 +1,1 @@
+alter table public.lenora_education_sources add column if not exists last_items_found integer not null default 0, add column if not exists last_items_added integer not null default 0, add column if not exists last_run_at timestamptz;

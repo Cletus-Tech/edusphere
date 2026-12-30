@@ -48,6 +48,7 @@ class _HomeShellState extends State<HomeShell> {
 
   void _prepareForUser(String uid) {
     _profileUid = uid;
+    _currentIndex = 0;
     _profileStream = UserRepository().watchUser(uid);
     _tabRestored = false;
     unawaited(_restoreTab(uid));

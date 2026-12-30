@@ -48,137 +48,113 @@ class CbtControlCenterScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('CBT Management')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+    Widget section(String title, String subtitle, List<Widget> children) => Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CbtDashboardStats(),
-          const SizedBox(height: 24),
-          _SectionTile(
-            icon: Icons.verified_outlined,
-            accent: AppColors.primaryBlue,
-            title: 'Official Exams',
-            description: 'Create, edit, publish, and schedule official examinations.',
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ExamManagerScreen(initialTypeFilter: ExamType.cbt)),
-            ),
-          ),
-          const SizedBox(height: 12),
-          _SectionTile(
-            icon: Icons.fitness_center_outlined,
-            accent: AppColors.accentGreen,
-            title: 'Practice Exams',
-            description: 'Manage self-testing exams.',
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ExamManagerScreen(initialTypeFilter: ExamType.practiceTest)),
-            ),
-          ),
-          const SizedBox(height: 12),
-          _SectionTile(
-            icon: Icons.timer_outlined,
-            accent: AppColors.secondaryIndigo,
-            title: 'Mock Exams',
-            description: 'Manage timed, exam-condition simulations.',
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ExamManagerScreen(initialTypeFilter: ExamType.mockExam)),
-            ),
-          ),
-          const SizedBox(height: 12),
-          _SectionTile(
-            icon: Icons.quiz_outlined,
-            accent: AppColors.highlightOrange,
-            title: 'Questions',
-            description: 'Select an exam to manage, import, or edit its questions.',
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ExamManagerScreen()),
-            ),
-          ),
-          const SizedBox(height: 12),
-          _SectionTile(
-            icon: Icons.fact_check_outlined,
-            accent: AppColors.primaryBlue,
-            title: 'Exam Submissions & Marking',
-            description: 'Review submitted answers and automatic scores, then release results to students.',
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const CbtAttemptManagementScreen()),
-            ),
-          ),
-          const SizedBox(height: 12),
-          StreamBuilder<CbtSettingsModel>(
-            stream: AppSettingsRepository().watchCbtSettings(),
-            builder: (context, snapshot) {
-              final enabled = snapshot.data?.gigaticCbtEnabled ?? false;
-              return _SectionTile(
-                icon: Icons.monitor_heart_outlined,
-                accent: enabled ? AppColors.success : AppColors.textSecondary,
-                title: 'Live CBT Tracker',
-                description: enabled
-                    ? 'Monitor active candidates, answered questions, current position, timer, and latest saved progress.'
-                    : 'Gigatic CBT is off. Enable it in CBT Settings before opening live monitoring.',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => enabled
-                        ? const CbtLiveTrackerScreen()
-                        : const CbtSettingsScreen(),
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-          StreamBuilder<CbtSettingsModel>(
-            stream: AppSettingsRepository().watchCbtSettings(),
-            builder: (context, snapshot) {
-              final enabled = snapshot.data?.gigaticCbtEnabled ?? false;
-              return _SectionTile(
-                icon: Icons.warning_amber_rounded,
-                accent: enabled ? AppColors.error : AppColors.textSecondary,
-                title: 'Malpractice Alerts',
-                description: enabled
-                    ? 'Review real-time face-visibility incidents and candidate explanations.'
-                    : 'Enable Gigatic CBT to receive proctoring incident alerts.',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => enabled
-                        ? const CbtMalpracticeIncidentsScreen()
-                        : const CbtSettingsScreen(),
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-          _SectionTile(
-            icon: Icons.tune_rounded,
-            accent: AppColors.secondaryIndigo,
-            title: 'CBT Settings',
-            description: 'Platform-wide access rules and Practice/Mock availability defaults.',
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const CbtSettingsScreen()),
-            ),
-          ),
-          const SizedBox(height: 12),
-          _SectionTile(
-            icon: Icons.build_circle_outlined,
-            accent: AppColors.error,
-            title: 'Question Data Repair',
-            description: 'One-time migration for questions imported before the CBT-REFACTOR '
-                'Phase 1 scoring fix — scans, previews, and repairs on confirmation.',
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const QuestionDataRepairScreen()),
-            ),
-          ),
+          Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 3),
+          Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+          const SizedBox(height: 9),
+          ...children,
         ],
+      ),
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('CBT control centre')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 860),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
+            children: [
+              const _CbtDashboardStats(),
+              section('Exams and questions', 'Create and maintain the assessments students use.', [
+                _SectionTile(
+                  icon: Icons.verified_outlined,
+                  accent: AppColors.primaryBlue,
+                  title: 'Official exams',
+                  description: 'Create, edit, publish and schedule official examinations.',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExamManagerScreen(initialTypeFilter: ExamType.cbt))),
+                ),
+                _SectionTile(
+                  icon: Icons.fitness_center_outlined,
+                  accent: AppColors.accentGreen,
+                  title: 'Practice exams',
+                  description: 'Manage self-paced practice tests.',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExamManagerScreen(initialTypeFilter: ExamType.practiceTest))),
+                ),
+                _SectionTile(
+                  icon: Icons.timer_outlined,
+                  accent: AppColors.secondaryIndigo,
+                  title: 'Mock exams',
+                  description: 'Manage timed exam simulations.',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExamManagerScreen(initialTypeFilter: ExamType.mockExam))),
+                ),
+                _SectionTile(
+                  icon: Icons.quiz_outlined,
+                  accent: AppColors.highlightOrange,
+                  title: 'Question bank',
+                  description: 'Open an exam to add, import or edit questions.',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ExamManagerScreen())),
+                ),
+              ]),
+              section('Monitoring and marking', 'Follow candidate activity and review submitted work.', [
+                _SectionTile(
+                  icon: Icons.fact_check_outlined,
+                  accent: AppColors.primaryBlue,
+                  title: 'Submissions and marking',
+                  description: 'Review answers, scores and result release.',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CbtAttemptManagementScreen())),
+                ),
+                StreamBuilder<CbtSettingsModel>(
+                  stream: AppSettingsRepository().watchCbtSettings(),
+                  builder: (context, snapshot) {
+                    final enabled = snapshot.data?.gigaticCbtEnabled ?? false;
+                    return _SectionTile(
+                      icon: Icons.monitor_heart_outlined,
+                      accent: enabled ? AppColors.success : AppColors.textSecondary,
+                      title: 'Live CBT tracker',
+                      description: enabled ? 'Monitor active candidates and saved progress.' : 'Gigatic CBT is off. Open settings to enable monitoring.',
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => enabled ? const CbtLiveTrackerScreen() : const CbtSettingsScreen())),
+                    );
+                  },
+                ),
+                StreamBuilder<CbtSettingsModel>(
+                  stream: AppSettingsRepository().watchCbtSettings(),
+                  builder: (context, snapshot) {
+                    final enabled = snapshot.data?.gigaticCbtEnabled ?? false;
+                    return _SectionTile(
+                      icon: Icons.warning_amber_rounded,
+                      accent: enabled ? AppColors.error : AppColors.textSecondary,
+                      title: 'Malpractice alerts',
+                      description: enabled ? 'Review proctoring incidents and candidate explanations.' : 'Enable Gigatic CBT to receive incident alerts.',
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => enabled ? const CbtMalpracticeIncidentsScreen() : const CbtSettingsScreen())),
+                    );
+                  },
+                ),
+              ]),
+              section('Configuration and maintenance', 'Control CBT availability and maintain older question records.', [
+                _SectionTile(
+                  icon: Icons.tune_rounded,
+                  accent: AppColors.secondaryIndigo,
+                  title: 'CBT settings',
+                  description: 'Manage access rules and practice or mock availability.',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CbtSettingsScreen())),
+                ),
+                _SectionTile(
+                  icon: Icons.build_circle_outlined,
+                  accent: AppColors.error,
+                  title: 'Question data repair',
+                  description: 'Review and repair legacy question records when needed.',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuestionDataRepairScreen())),
+                ),
+              ]),
+            ],
+          ),
+        ),
       ),
     );
   }

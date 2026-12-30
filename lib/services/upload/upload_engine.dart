@@ -46,7 +46,19 @@ class UploadEngine {
   /// Starts listening for remote upload-limit changes. Call once at
   /// app startup, after Supabase initializes.
   void start() {
-    _settingsSub ??= _settingsRepository.watchUploadSettings().listen((s) => _settings = s);
+    _settingsSub ??= _settingsRepository.watchUploadSettings().listen(
+      (settings) => _settings = settings,
+      onError: (Object error, StackTrace stackTrace) {
+        // Keep the upload queue alive with its last known safe settings if
+        // the live settings stream briefly loses its backend connection.
+        AppLogger.warning(
+          'Upload settings stream unavailable; retaining the last known settings.',
+          tag: 'upload_engine',
+          error: error,
+        );
+        AppLogger.debug(stackTrace.toString(), tag: 'upload_engine');
+      },
+    );
   }
 
   void dispose() {

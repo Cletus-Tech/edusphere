@@ -178,7 +178,12 @@ class AppSettingsRepository {
     bool featureFlags = false,
   }) async {
     if (branding) await saveBranding(const BrandingSettingsModel());
-    if (dashboard) await saveDashboard(const DashboardConfigModel());
+    if (dashboard) {
+      // Reset visibility/pinning only. Preserve all configured dashboard cards
+      // so a reset cannot make shipped modules disappear from the home screen.
+      final currentDashboard = await watchDashboard().first;
+      await saveDashboard(DashboardConfigModel(cards: currentDashboard.cards));
+    }
     if (appConfig) await saveAppConfig(const AppConfigModel());
     if (uploads) await saveUploadSettings(const UploadSettingsModel());
     if (cbt) await saveCbtSettings(const CbtSettingsModel());

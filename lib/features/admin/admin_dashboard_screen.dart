@@ -51,7 +51,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>{
  ];
  @override Widget build(BuildContext context){
  final q=_search.text.trim().toLowerCase(); final all=tools;
- final groups=<String,List<_AdminTool>>{'Academic data':all.take(5).toList(),'Learning & examinations':all.skip(5).take(5).toList(),'News & community':all.skip(10).take(4).toList(),'People & operations':all.skip(14).take(4).toList(),'Platform settings':all.skip(18).take(2).toList()};
+ final groups=<String,List<_AdminTool>>{'Academic data':all.take(5).toList(),'Learning & examinations':all.skip(5).take(5).toList(),'News & community':all.skip(10).take(4).toList(),'People & operations':all.skip(14).take(5).toList(),'Platform settings':all.skip(19).take(2).toList()};
  final filtered=groups.map((k,v)=>MapEntry(k,v.where((t)=>q.isEmpty||t.title.toLowerCase().contains(q)||t.description.toLowerCase().contains(q)||t.keywords.any((w)=>w.contains(q))).toList()));
  final count=filtered.values.fold<int>(0,(n,list)=>n+list.length);
  return Scaffold(appBar:AppBar(title:const Text('Admin workspace')),body:SafeArea(child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:900),child:ListView(padding:const EdgeInsets.fromLTRB(16,18,16,28),children:[

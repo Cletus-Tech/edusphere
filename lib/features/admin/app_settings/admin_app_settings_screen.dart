@@ -33,19 +33,77 @@ class AdminAppSettingsScreen extends StatelessWidget {
   const AdminAppSettingsScreen({super.key});
 
   Future<void> _restoreAllSettings(BuildContext context) async {
-    final confirmed = await AppDialog.confirm(
-      context,
-      title: 'Restore all app settings?',
-      message: 'This restores branding, dashboard layout, upload limits, app configuration, CBT settings and existing feature flags to their defaults. It does not delete users, learning content, records or billboard slides.',
-      confirmLabel: 'Restore defaults',
+    final selected = <String>{};
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Choose what to reset'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Only the sections you select will be restored. Your app features, source code, users, learning materials, CBT questions, records and billboard slides will not be deleted.',
+                ),
+                const SizedBox(height: 12),
+                for (final option in const <(String, String)>[
+                  ('branding', 'Branding (logo, name, colours and display)'),
+                  ('dashboard', 'Dashboard layout and visibility'),
+                  ('app', 'General app configuration'),
+                  ('uploads', 'Upload limits and allowed file types'),
+                  ('cbt', 'CBT configuration and limits'),
+                  ('flags', 'Feature availability switches'),
+                ])
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    value: selected.contains(option.$1),
+                    title: Text(option.$2),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    onChanged: (value) => setDialogState(() {
+                      if (value == true) {
+                        selected.add(option.$1);
+                      } else {
+                        selected.remove(option.$1);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: selected.isEmpty
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Reset selected'),
+            ),
+          ],
+        ),
+      ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || selected.isEmpty) return;
     try {
-      await AppSettingsRepository().restoreAdminDefaults();
-      BrandingService.instance.start();
-      if (context.mounted) AppSnackbar.success(context, 'All app settings restored to defaults.');
+      await AppSettingsRepository().restoreAdminDefaults(
+        branding: selected.contains('branding'),
+        dashboard: selected.contains('dashboard'),
+        appConfig: selected.contains('app'),
+        uploads: selected.contains('uploads'),
+        cbt: selected.contains('cbt'),
+        featureFlags: selected.contains('flags'),
+      );
+      if (selected.contains('branding')) BrandingService.instance.start();
+      if (context.mounted) {
+        AppSnackbar.success(context, 'Selected settings restored. Unselected settings were left unchanged.');
+      }
     } catch (e) {
-      if (context.mounted) AppSnackbar.error(context, 'Could not restore app settings: $e');
+      if (context.mounted) AppSnackbar.error(context, 'Could not restore selected settings: $e');
     }
   }
 
@@ -60,7 +118,7 @@ class AdminAppSettingsScreen extends StatelessWidget {
           title: const Text('App Settings'),
           actions: [
             IconButton(
-              tooltip: 'Restore all app settings',
+              tooltip: 'Choose settings to reset',
               icon: const Icon(Icons.restart_alt_rounded),
               onPressed: () => _restoreAllSettings(context),
             ),

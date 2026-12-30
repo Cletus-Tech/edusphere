@@ -351,12 +351,19 @@ class ExamSessionRepository extends BaseRepository<ExamSessionModel> {
   /// is there already a non-terminal session for this user+exam? The
   /// runner should call this before creating a new session, and resume
   /// into whatever it finds instead.
-  Future<ExamSessionModel?> findResumableSession(String userId, String examId) async {
+  Future<ExamSessionModel?> findResumableSession(
+    String userId,
+    String examId, {
+    ExamMode? mode,
+  }) async {
     final result = await getWhere(
-      query: (q) => q
-          .where('userId', isEqualTo: userId)
-          .where('examId', isEqualTo: examId)
-          .where('status', whereIn: ['inProgress', 'paused']),
+      query: (q) {
+        q
+          ..where('userId', isEqualTo: userId)
+          ..where('examId', isEqualTo: examId)
+          ..where('status', whereIn: ['inProgress', 'paused']);
+        if (mode != null) q.where('mode', isEqualTo: mode.id);
+      },
       limit: 1,
     );
     return switch (result) {
@@ -411,9 +418,18 @@ class ExamAttemptRepository extends BaseRepository<ExamAttemptModel> {
 
   /// Attempts on one specific exam by one user — what "attempt limit"
   /// and "retake" checks both read.
-  Future<List<ExamAttemptModel>> fetchAttemptsForExam(String userId, String examId) async {
+  Future<List<ExamAttemptModel>> fetchAttemptsForExam(
+    String userId,
+    String examId, {
+    ExamMode? mode,
+  }) async {
     final result = await getWhere(
-      query: (q) => q.where('userId', isEqualTo: userId).where('examId', isEqualTo: examId),
+      query: (q) {
+        q
+          ..where('userId', isEqualTo: userId)
+          ..where('examId', isEqualTo: examId);
+        if (mode != null) q.where('mode', isEqualTo: mode.id);
+      },
     );
     return switch (result) {
       Success(data: final data) => data,

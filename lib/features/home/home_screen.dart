@@ -585,17 +585,27 @@ class _BillboardVideo extends StatefulWidget {
 class _BillboardVideoState extends State<_BillboardVideo> {
   late VideoPlayerController _controller;
   bool _ready = false;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
-    _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url))
+    _loadController(widget.url);
+  }
+
+  void _loadController(String url) {
+    final generation = ++_loadGeneration;
+    final controller = VideoPlayerController.networkUrl(Uri.parse(url));
+    _controller = controller;
+    controller
       ..setLooping(true)
       ..setVolume(0)
       ..initialize().then((_) {
-        if (!mounted) return;
+        // A previous URL may finish initializing after didUpdateWidget
+        // has already replaced and disposed its controller.
+        if (!mounted || generation != _loadGeneration) return;
         setState(() => _ready = true);
-        _controller.play();
+        controller.play();
       }).catchError((_) {});
   }
 
@@ -603,21 +613,16 @@ class _BillboardVideoState extends State<_BillboardVideo> {
   void didUpdateWidget(covariant _BillboardVideo oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.url != widget.url) {
-      _controller.dispose();
+      final previous = _controller;
       _ready = false;
-      _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url))
-        ..setLooping(true)
-        ..setVolume(0)
-        ..initialize().then((_) {
-          if (!mounted) return;
-          setState(() => _ready = true);
-          _controller.play();
-        }).catchError((_) {});
+      _loadController(widget.url);
+      previous.dispose();
     }
   }
 
   @override
   void dispose() {
+    _loadGeneration++;
     _controller.dispose();
     super.dispose();
   }

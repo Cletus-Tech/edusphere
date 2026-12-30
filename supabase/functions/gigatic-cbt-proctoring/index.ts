@@ -213,8 +213,14 @@ Deno.serve(async (request: Request) => {
       if (error || !incident || incident.candidate_id !== userId) {
         return json({ error: "This incident form is unavailable." }, 404);
       }
+      if (incident.status !== "pending_review") {
+        return json({ error: "This incident has already been reviewed and can no longer be edited." }, 409);
+      }
       const { error: updateError } = await adminClient.from("lenora_cbt_malpractice_incidents")
-        .update({ candidate_explanation: explanation }).eq("id", incidentId);
+        .update({ candidate_explanation: explanation })
+        .eq("id", incidentId)
+        .eq("candidate_id", userId)
+        .eq("status", "pending_review");
       if (updateError) return json({ error: "Your explanation could not be saved." }, 500);
       return json({ status: "received" });
     }

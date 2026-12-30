@@ -121,7 +121,7 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
     if (_scanning) return;
     setState(() { _scanning = true; _lastScan = null; });
     try {
-      final response = await _client.functions.invoke('lenora-education-news-scan');
+      final response = await _client.functions.invoke('lenora-education-monitor', body: {'force': true});
       final data = response.data;
       if (response.status < 200 || response.status >= 300 || data is! Map) {
         throw Exception(data is Map ? data['error'] ?? 'The scan could not be completed.' : 'Invalid scan response.');
@@ -129,7 +129,7 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
       if (!mounted) return;
       setState(() => _lastScan = Map<String, dynamic>.from(data));
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Scan complete: ${data['added'] ?? 0} new stories added to review.')),
+        SnackBar(content: Text('Scan complete: $added new stories added to review.')),
       );
     } catch (error) {
       if (!mounted) return;
@@ -189,7 +189,7 @@ class _EducationNewsReviewScreenState extends State<EducationNewsReviewScreen> {
                   )),
                   if (_lastScan != null) ...[
                     const SizedBox(height: 10),
-                    Text('Last scan: ${_lastScan!['checked'] ?? 0} checked • ${_lastScan!['found'] ?? 0} found • ${_lastScan!['added'] ?? 0} new • ${_lastScan!['duplicates'] ?? 0} duplicates • ${_lastScan!['failed'] ?? 0} errors', style: Theme.of(context).textTheme.bodySmall),
+                    Text('Last scan: ${_lastScan!['sourcesProcessed'] ?? 0} sources processed • ${_lastScan!['report'] is List ? (_lastScan!['report'] as List).fold<int>(0, (sum, row) => sum + ((row is Map ? row['found'] : 0) as num? ?? 0).toInt()) : 0} items found • ${_lastScan!['report'] is List ? (_lastScan!['report'] as List).fold<int>(0, (sum, row) => sum + ((row is Map ? row['added'] : 0) as num? ?? 0).toInt()) : 0} new stories added', style: Theme.of(context).textTheme.bodySmall),
                   ],
                 ]),
               ),

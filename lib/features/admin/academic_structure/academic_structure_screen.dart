@@ -17,6 +17,14 @@ class AcademicStructureScreen extends StatefulWidget {
 
 class _AcademicStructureScreenState extends State<AcademicStructureScreen> {
   final _client = Supabase.instance.client;
+  final _searchController = TextEditingController();
+  bool _showPublishedOnly = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
   late final Stream<List<Map<String, dynamic>>> _institutions = _client
       .from('academic_institutions')
       .stream(primaryKey: ['id'])
@@ -114,13 +122,14 @@ class _AcademicStructureScreenState extends State<AcademicStructureScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('University Catalogue'),
+        title: const Text('University catalogue'),
         actions: [
           IconButton(
             tooltip: 'Bulk import institutions',
             icon: const Icon(Icons.upload_file_rounded),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BulkInstitutionImportScreen())),
           ),
+          IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh_rounded), onPressed: () => setState(() {})),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -132,52 +141,158 @@ class _AcademicStructureScreenState extends State<AcademicStructureScreen> {
         stream: _institutions,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
-          if (snapshot.hasError) return ErrorView(message: 'Could not load the Supabase institution catalogue. Check your admin access and connection. ${snapshot.error}');
-          final rows = snapshot.data ?? const [];
-          if (rows.isEmpty) return const EmptyView(icon: Icons.account_balance_outlined, message: 'No institutions in the catalogue yet. Use Bulk Import or Add Institution.');
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-            children: [
-              CustomCard(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('One catalogue for Lenora', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                const SizedBox(height: 6),
-                Text('${rows.length} institution records · ${rows.where((r) => r['published'] == true && r['verification_status'] == 'verified').length} verified and visible to students.'),
-                const SizedBox(height: 8),
-                const Text('New imports remain drafts. Verify official details before publishing them to student search.', style: TextStyle(color: AppColors.textSecondary)),
-                const SizedBox(height: 14),
-                SizedBox(width: double.infinity, child: FilledButton.icon(
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BulkInstitutionImportScreen())),
-                  icon: const Icon(Icons.upload_file_rounded),
-                  label: const Text('Bulk upload institutions (CSV / JSON)'),
-                )),
-              ])),
-              const SizedBox(height: 12),
-              ...rows.map((item) {
-                final published = item['published'] == true && item['verification_status'] == 'verified';
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: CustomCard(child: Row(children: [
-                    const Icon(Icons.account_balance_rounded, color: AppColors.primaryBlue),
-                    const SizedBox(width: 12),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(item['name'] as String? ?? 'Unnamed institution', style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text('${(item['ownership_type'] ?? 'other').toString().toUpperCase()} · ${item['state_region'] ?? 'State not set'}', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                      Text(published ? 'Published and verified' : 'Draft / not visible to students', style: TextStyle(fontSize: 12, color: published ? AppColors.success : AppColors.textSecondary)),
-                    ])),
-                    PopupMenuButton<String>(
-                      onSelected: (v) { if (v == 'edit') _editInstitution(item); if (v == 'publish') _togglePublication(item); },
-                      itemBuilder: (_) => [
-                        const PopupMenuItem(value: 'edit', child: Text('Edit details')),
-                        PopupMenuItem(value: 'publish', child: Text(published ? 'Unpublish' : 'Mark verified & publish')),
+          if (snapshot.hasError) return ErrorView(message: 'Could not load the institution catalogue. Check your admin access and connection. ${snapshot.error}');
+          final rows = snapshot.data ?? const <Map<String, dynamic>>[];
+          final verifiedCount = rows.where((r) => r['published'] == true && r['verification_status'] == 'verified').length;
+          final query = _searchController.text.trim().toLowerCase();
+          final visibleRows = rows.where((item) {
+            final isPublished = item['published'] == true && item['verification_status'] == 'verified';
+            final matchesStatus = !_showPublishedOnly || isPublished;
+            final searchable = '${item['name'] ?? ''} ${item['state_region'] ?? ''} ${item['ownership_type'] ?? ''}'.toLowerCase();
+            return matchesStatus && (query.isEmpty || searchable.contains(query));
+          }).toList();
+
+          return RefreshIndicator(
+            onRefresh: () async { if (mounted) setState(() {}); },
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Institution records', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 5),
+                        Text('Manage the schools that appear in Lenora search.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Expanded(child: _CatalogueMetric(label: 'All records', value: '${rows.length}')),
+                            const SizedBox(width: 10),
+                            Expanded(child: _CatalogueMetric(label: 'Verified & live', value: '$verifiedCount')),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text('Imported records stay as drafts until their official details are checked.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BulkInstitutionImportScreen())),
+                            icon: const Icon(Icons.upload_file_rounded),
+                            label: const Text('Bulk import institutions'),
+                          ),
+                        ),
                       ],
                     ),
-                  ])),
-                );
-              }),
-            ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Search institution or state',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: query.isEmpty ? null : IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () { _searchController.clear(); setState(() {}); },
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('All records')),
+                    ButtonSegment(value: true, label: Text('Verified & live')),
+                  ],
+                  selected: {_showPublishedOnly},
+                  onSelectionChanged: (value) => setState(() => _showPublishedOnly = value.first),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text('${visibleRows.length} institutions', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BulkInstitutionImportScreen())),
+                      icon: const Icon(Icons.upload_rounded, size: 18),
+                      label: const Text('Import'),
+                    ),
+                  ],
+                ),
+                if (rows.isEmpty)
+                  const EmptyView(icon: Icons.account_balance_outlined, message: 'No institutions yet. Add one or use bulk import.')
+                else if (visibleRows.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 36),
+                    child: Center(child: Text('No institutions match this search.')),
+                  )
+                else
+                  ...visibleRows.map((item) {
+                    final published = item['published'] == true && item['verification_status'] == 'verified';
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                        leading: const CircleAvatar(child: Icon(Icons.account_balance_rounded)),
+                        title: Text(item['name'] as String? ?? 'Unnamed institution', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            '${(item['ownership_type'] ?? 'other').toString().toUpperCase()} · ${item['state_region'] ?? 'State not set'}\n${published ? 'Published and verified' : 'Draft / not visible to students'}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: published ? AppColors.success : AppColors.textSecondary),
+                          ),
+                        ),
+                        isThreeLine: true,
+                        trailing: PopupMenuButton<String>(
+                          tooltip: 'Institution actions',
+                          onSelected: (value) {
+                            if (value == 'edit') _editInstitution(item);
+                            if (value == 'publish') _togglePublication(item);
+                          },
+                          itemBuilder: (_) => [
+                            const PopupMenuItem(value: 'edit', child: Text('Edit details')),
+                            PopupMenuItem(value: 'publish', child: Text(published ? 'Unpublish' : 'Mark verified & publish')),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+              ],
+            ),
           );
         },
       ),
     );
   }
+}
+
+class _CatalogueMetric extends StatelessWidget {
+  final String label;
+  final String value;
+  const _CatalogueMetric({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: AppColors.accentGreen.withOpacity(.08),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 2),
+        Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),
+      ],
+    ),
+  );
 }

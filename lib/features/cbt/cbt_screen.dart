@@ -7,7 +7,6 @@ import '../../services/firebase/auth_service.dart';
 import '../../shared/widgets/app_avatar.dart';
 import '../../shared/widgets/app_chip.dart';
 import '../../shared/widgets/custom_card.dart';
-import '../../shared/widgets/feature_placeholder.dart';
 import '../../shared/widgets/section_header.dart';
 import '../../shared/widgets/state_views.dart';
 import '../../theme/app_colors.dart';
@@ -186,17 +185,6 @@ class CbtScreen extends StatelessWidget {
                 'More',
                 style: AppTextStyles.titleMedium(
                   Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _FeatureCard(
-                icon: Icons.document_scanner_outlined,
-                accent: AppColors.highlightOrange,
-                title: 'Scanning Mode',
-                description: 'Scan and answer past questions on the fly.',
-                statusLabel: 'Coming soon',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const _ScanningModeScreen()),
                 ),
               ),
               const SizedBox(height: 12),
@@ -425,20 +413,3 @@ class _InlineStat extends StatelessWidget {
 /// rather than inventing a fake scan UI. Kept as its own route/widget,
 /// as the brief requires, so a future stage can implement it in place
 /// without touching [CbtScreen].
-class _ScanningModeScreen extends StatelessWidget {
-  const _ScanningModeScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Scanning Mode')),
-      body: const FeaturePlaceholder(
-        icon: Icons.document_scanner_outlined,
-        title: 'Scanning Mode',
-        description: 'Scan a past-question paper and get an instant, structured practice session from it.',
-        accent: AppColors.highlightOrange,
-        upcoming: ['Camera scan', 'Auto question detection', 'Instant practice session'],
-      ),
-    );
-  }
-}

@@ -38,12 +38,20 @@ class SubjectManagerScreen extends StatefulWidget {
 class _SubjectManagerScreenState extends State<SubjectManagerScreen> {
   final SubjectRepository _repository = SubjectRepository();
   final CombinationRuleRepository _ruleRepository = CombinationRuleRepository();
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
   late final Stream<List<CourseModel>> _stream;
 
   @override
   void initState() {
     super.initState();
     _stream = _repository.watchByCategory(widget.categoryId);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   /// Stage CBT-Refactor Phase 5 — Part 7 admin control. Lets an admin
@@ -286,6 +294,25 @@ class _SubjectManagerScreenState extends State<SubjectManagerScreen> {
               style: AppTextStyles.bodySmall(bodyColor),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+              decoration: InputDecoration(
+                hintText: 'Search subjects by name or code',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: () { _searchController.clear(); setState(() => _query = ''); },
+                        icon: const Icon(Icons.close),
+                      ),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ),
           Expanded(
             child: StreamBuilder<List<CourseModel>>(
               stream: _stream,
@@ -296,13 +323,17 @@ class _SubjectManagerScreenState extends State<SubjectManagerScreen> {
                 if (snapshot.hasError) {
                   return const ErrorView(message: 'Could not load subjects.');
                 }
-                final subjects = [...(snapshot.data ?? const <CourseModel>[])]
+                final allSubjects = [...(snapshot.data ?? const <CourseModel>[])]
                   ..sort((a, b) => a.title.compareTo(b.title));
-                if (subjects.isEmpty) {
+                final subjects = allSubjects.where((subject) => _query.isEmpty || subject.title.toLowerCase().contains(_query) || subject.code.toLowerCase().contains(_query)).toList();
+                if (allSubjects.isEmpty) {
                   return EmptyView(
                     icon: Icons.menu_book_outlined,
                     message: 'No ${widget.categoryLabel} subjects yet — tap + to add the first one.',
                   );
+                }
+                if (subjects.isEmpty) {
+                  return const EmptyView(icon: Icons.search_off_rounded, message: 'No subjects match your search. Try another name or code.');
                 }
                 return StreamBuilder<CombinationRuleModel>(
                   stream: _ruleRepository.watchForCategory(widget.categoryId),
@@ -349,7 +380,7 @@ class _SubjectManagerScreenState extends State<SubjectManagerScreen> {
                                           children: [
                                             Row(
                                               children: [
-                                                Text(subject.title, style: AppTextStyles.titleMedium(textColor)),
+                                                Flexible(child: Text(subject.title, style: AppTextStyles.titleMedium(textColor), maxLines: 2, overflow: TextOverflow.ellipsis)),
                                                 if (isCompulsory) ...[
                                                   const SizedBox(width: 8),
                                                   Container(

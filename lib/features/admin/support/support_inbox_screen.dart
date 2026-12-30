@@ -16,7 +16,15 @@ class SupportInboxScreen extends StatefulWidget {
 class _SupportInboxScreenState extends State<SupportInboxScreen> {
   final SupabaseClient _client = Supabase.instance.client;
   String _filter = 'all';
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
   String? _updatingId;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   Stream<List<Map<String, dynamic>>> get _requests => _client
       .from('lenora_support_requests')
@@ -67,7 +75,12 @@ class _SupportInboxScreenState extends State<SupportInboxScreen> {
           final newCount = rows.where((r) => (r['status'] as String? ?? 'open') == 'open').length;
           final filtered = rows.where((row) {
             final status = row['status'] as String? ?? 'open';
-            return _filter == 'all' || status == _filter;
+            final matchesStatus = _filter == 'all' || status == _filter;
+            final matchesQuery = _query.isEmpty ||
+                (row['subject']?.toString().toLowerCase().contains(_query) ?? false) ||
+                (row['message']?.toString().toLowerCase().contains(_query) ?? false) ||
+                (row['user_id']?.toString().toLowerCase().contains(_query) ?? false);
+            return matchesStatus && matchesQuery;
           }).toList();
 
           return Column(
@@ -96,6 +109,23 @@ class _SupportInboxScreenState extends State<SupportInboxScreen> {
                   ],
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+                  decoration: InputDecoration(
+                    hintText: 'Search subject, message or user ID',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _searchController.text.isEmpty ? null : IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () { _searchController.clear(); setState(() => _query = ''); },
+                      icon: const Icon(Icons.close),
+                    ),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
               SizedBox(
                 height: 48,
                 child: ListView(
@@ -111,7 +141,7 @@ class _SupportInboxScreenState extends State<SupportInboxScreen> {
               ),
               Expanded(
                 child: filtered.isEmpty
-                    ? const EmptyView(icon: Icons.inbox_outlined, message: 'No feedback in this section.')
+                    ? EmptyView(icon: Icons.inbox_outlined, message: rows.isEmpty ? 'No support requests have been submitted yet.' : 'No requests match these filters or search terms.')
                     : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                         itemCount: filtered.length,

@@ -135,27 +135,31 @@ class _CsvImportScreenState<T> extends State<CsvImportScreen<T>> {
     setState(() => _uploading = false);
 
     widget.spec.logImport(_uploadedCount);
+    String? finalizationError;
     if (widget.spec is FinalizableImportSpec) {
       try {
         await (widget.spec as FinalizableImportSpec).finalizeImport(_uploadedCount);
       } catch (error) {
-        if (mounted) {
-          AppSnackbar.error(
-            context,
-            'Questions uploaded, but the exam summary could not be refreshed: $error',
-          );
-        }
+        finalizationError = error.toString();
       }
     }
 
     if (!mounted) return;
     if (failed == 0) {
-      AppSnackbar.success(context, 'Uploaded $_uploadedCount item${_uploadedCount == 1 ? '' : 's'}.');
+      if (finalizationError == null) {
+        AppSnackbar.success(context, 'Uploaded $_uploadedCount item${_uploadedCount == 1 ? '' : 's'}.');
+      } else {
+        AppSnackbar.error(
+          context,
+          'Uploaded $_uploadedCount items, but the exam question total could not be refreshed: $finalizationError',
+        );
+      }
       Navigator.pop(context, ImportRunSummary(uploaded: _uploadedCount, failed: failed));
     } else {
+      final suffix = finalizationError == null ? '' : '\\nExam summary refresh failed: $finalizationError';
       AppSnackbar.error(
         context,
-        'Uploaded $_uploadedCount, but $failed failed.\\n${failureDetails.take(5).join('\\n')}${failureDetails.length > 5 ? '\\n…and ${failureDetails.length - 5} more.' : ''}',
+        'Uploaded $_uploadedCount, but $failed failed.$suffix\\n${failureDetails.take(5).join('\\n')}${failureDetails.length > 5 ? '\\n…and ${failureDetails.length - 5} more.' : ''}',
       );
     }
   }

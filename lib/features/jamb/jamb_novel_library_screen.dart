@@ -75,7 +75,7 @@ class JambNovelLibraryScreen extends StatelessWidget {
                       const SizedBox(height: 18),
                       Text(
                         'Your JAMB novel library',
-                        style: AppTextStyles.headingSmall(
+                        style: AppTextStyles.headlineSmall(
                           Theme.of(context).textTheme.titleLarge?.color ??
                               AppColors.textPrimary,
                         ),

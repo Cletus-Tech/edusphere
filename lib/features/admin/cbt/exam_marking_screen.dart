@@ -99,7 +99,9 @@ class _ExamMarkingScreenState extends State<ExamMarkingScreen> {
       reviewedAt: DateTime.now().toUtc(),
       resultReleased: release || (widget.attempt.resultReleased ?? false),
     );
-    final result = await _attempts.save(updated);
+    // Update the payload without changing lenora_documents.owner_id. This record
+    // belongs to the candidate, even though an administrator is reviewing it.
+    final result = await _attempts.updateFields(widget.attempt.attemptId, updated.toMap());
     if (!mounted) return;
     setState(() => _saving = false);
     if (result case Failure(message: final message)) {

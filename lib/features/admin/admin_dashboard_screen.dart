@@ -13,6 +13,7 @@ import 'notifications/admin_notifications_screen.dart';
 import 'creator_profile/creator_profile_management_screen.dart';
 import 'exam_prep/subject_manager_screen.dart';
 import 'exam_prep/exam_manager_screen.dart';
+import 'exam_prep/jamb_question_bank_screen.dart';
 import 'learning_materials/admin_learning_materials_screen.dart';
 import 'education_news/education_news_sources_screen.dart';
 import 'education_news/education_news_review_screen.dart';
@@ -62,7 +63,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       tools: [
         _AdminTool('Learning materials', 'Create and organise lessons and resources', Icons.folder_copy_rounded, () => _open(const AdminLearningMaterialsScreen()), ['lessons', 'content', 'materials']),
         _AdminTool('CBT control centre', 'Manage exams, questions, attempts and settings', Icons.quiz_rounded, () => _open(const CbtControlCenterScreen()), ['exam', 'question', 'test']),
-        _AdminTool('JAMB question bank', 'Create JAMB question sets, select subject and year, and bulk-upload questions', Icons.quiz_rounded, () => _open(const ExamManagerScreen(initialTypeFilter: ExamType.jamb)), ['jamb', 'utme', 'question', 'past questions', 'bulk upload']),
+        _AdminTool('JAMB question bank', 'Create JAMB question sets, select subject and year, and bulk-upload questions', Icons.quiz_rounded, () => _open(const JambQuestionBankScreen()), ['jamb', 'utme', 'question', 'past questions', 'bulk upload']),
         _AdminTool('JAMB subjects', 'Manage the JAMB subject catalogue', Icons.assignment_rounded, () => _open(const SubjectManagerScreen(categoryId: 'jamb', categoryLabel: 'JAMB')), ['subject']),
         _AdminTool('WAEC subjects', 'Manage the WAEC subject catalogue', Icons.menu_book_rounded, () => _open(const SubjectManagerScreen(categoryId: 'waec', categoryLabel: 'WAEC')), ['subject']),
         _AdminTool('NECO subjects', 'Manage the NECO subject catalogue', Icons.edit_document, () => _open(const SubjectManagerScreen(categoryId: 'neco', categoryLabel: 'NECO')), ['subject']),

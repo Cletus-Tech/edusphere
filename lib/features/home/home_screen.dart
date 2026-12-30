@@ -416,6 +416,29 @@ class _BillboardSlide extends StatelessWidget {
   final VoidCallback onLearnMore;
   const _BillboardSlide({super.key, required this.banner, required this.onLearnMore});
 
+  Future<void> _openBannerAction(
+    BuildContext context, {
+    String? externalUrl,
+    String? deepLink,
+  }) async {
+    final external = externalUrl?.trim() ?? '';
+    if (external.isNotEmpty) {
+      final uri = Uri.tryParse(external);
+      if (uri != null &&
+          (uri.scheme == 'https' || uri.scheme == 'http') &&
+          uri.host.isNotEmpty) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+        return;
+      }
+    }
+    final destination = deepLink?.trim();
+    if (destination != null && AppRoutes.routes.containsKey(destination)) {
+      if (context.mounted) Navigator.of(context).pushNamed(destination);
+    } else if (context.mounted) {
+      onLearnMore();
+    }
+  }
+
   static const _gradients = <String, List<Color>>{
     'navy': [Color(0xFF071A35), Color(0xFF174A83), Color(0xFF071A35)],
     'ocean': [Color(0xFF063B57), Color(0xFF087E9B), Color(0xFF062B48)],
@@ -484,30 +507,40 @@ class _BillboardSlide extends StatelessWidget {
                 ],
                 if ((banner.title?.isNotEmpty ?? false) || (banner.subtitle?.isNotEmpty ?? false))
                   const SizedBox(height: 12),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white.withOpacity(0.94),
-                    foregroundColor: colors.first,
-                    minimumSize: const Size(0, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                  ),
-                  onPressed: () async {
-                    final external = banner.externalUrl?.trim() ?? '';
-                    if (external.isNotEmpty) {
-                      final uri = Uri.tryParse(external);
-                      if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty) {
-                        await launchUrl(uri, mode: LaunchMode.externalApplication);
-                        return;
-                      }
-                    }
-                    final destination = banner.deepLink;
-                    if (destination != null && AppRoutes.routes.containsKey(destination)) {
-                      Navigator.of(context).pushNamed(destination);
-                    } else {
-                      onLearnMore();
-                    }
-                  },
-                  child: Text(banner.ctaLabel),
+                Wrap(
+                  spacing: 9,
+                  runSpacing: 8,
+                  children: [
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white.withOpacity(0.96),
+                        foregroundColor: colors.first,
+                        minimumSize: const Size(0, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      onPressed: () => _openBannerAction(
+                        context,
+                        externalUrl: banner.externalUrl,
+                        deepLink: banner.deepLink,
+                      ),
+                      child: Text(banner.ctaLabel),
+                    ),
+                    if ((banner.secondaryCtaLabel?.trim().isNotEmpty ?? false))
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: textColor,
+                          side: BorderSide(color: textColor.withOpacity(0.85)),
+                          minimumSize: const Size(0, 36),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                        ),
+                        onPressed: () => _openBannerAction(
+                          context,
+                          externalUrl: banner.secondaryExternalUrl,
+                          deepLink: banner.secondaryDeepLink,
+                        ),
+                        child: Text(banner.secondaryCtaLabel!),
+                      ),
+                  ],
                 ),
               ],
             ),

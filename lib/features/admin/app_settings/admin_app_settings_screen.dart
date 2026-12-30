@@ -553,7 +553,7 @@ class _BrandingTabState extends State<_BrandingTab> {
                 const SizedBox(height: 16),
                 Text('SMALL BILLBOARD ACTION BUTTONS', style: AppTextStyles.titleMedium(Theme.of(context).colorScheme.primary)),
                 const SizedBox(height: 4),
-                const Text('Add up to two buttons below the moving message. Leave the title blank to hide a button.'),
+                const Text('Add up to two compact action links inside the billboard, styled like a small Explore link. Leave the title blank to hide a link.'),
                 const SizedBox(height: 10),
                 AppTextField(controller: _displayCtaLabel, hintText: 'First button title (e.g. Apply Now)'),
                 const SizedBox(height: 8),

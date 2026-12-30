@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/routes/app_routes.dart';
 import '../../models/app_settings_models.dart';
 import '../../models/engagement_models.dart';
@@ -490,7 +491,15 @@ class _BillboardSlide extends StatelessWidget {
                     minimumSize: const Size(0, 36),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                   ),
-                  onPressed: () {
+                  onPressed: () async {
+                    final external = banner.externalUrl?.trim() ?? '';
+                    if (external.isNotEmpty) {
+                      final uri = Uri.tryParse(external);
+                      if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty) {
+                        await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        return;
+                      }
+                    }
                     final destination = banner.deepLink;
                     if (destination != null && AppRoutes.routes.containsKey(destination)) {
                       Navigator.of(context).pushNamed(destination);
@@ -498,7 +507,7 @@ class _BillboardSlide extends StatelessWidget {
                       onLearnMore();
                     }
                   },
-                  child: const Text('Explore'),
+                  child: Text(banner.ctaLabel),
                 ),
               ],
             ),

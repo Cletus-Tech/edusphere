@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'messaging_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/utils/result.dart';
 import '../../core/utils/app_logger.dart';
@@ -216,6 +217,13 @@ class AuthService {
 
   Future<void> signOut() async {
     final uid = currentUser?.uid;
+    // Remove the FCM token while the current user's JWT is still available;
+    // the post-sign-out auth event no longer has permission to delete it.
+    try {
+      await MessagingService.instance.disablePushNotifications();
+    } catch (_) {
+      // Sign-out must remain possible even when push cleanup is offline.
+    }
     await _auth.signOut();
     if (uid != null) AuditLogService.instance.logLogout(uid: uid);
   }

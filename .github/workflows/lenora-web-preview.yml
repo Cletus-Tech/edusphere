@@ -23,7 +23,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: lenora-pages
+  group: lenora-pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

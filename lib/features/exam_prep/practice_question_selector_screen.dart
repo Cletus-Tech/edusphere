@@ -6,7 +6,6 @@ import '../../core/utils/result.dart';
 import '../../models/app_settings_models.dart';
 import '../../models/course_model.dart';
 import '../../models/exam_model.dart';
-import '../../models/exam_session_model.dart';
 import '../../models/question_taxonomy_model.dart';
 import '../../repositories/learning_repository.dart';
 import '../../repositories/question_taxonomy_repository.dart';

@@ -53,7 +53,7 @@ class _CsvImportScreenState<T> extends State<CsvImportScreen<T>> {
       allowedExtensions: widget.spec.allowedExtensions,
       withData: true,
     );
-    if (picked == null) return;
+    if (!context.mounted || picked == null) return;
 
     final file = picked.files.single;
     final bytes = file.bytes;
@@ -81,7 +81,7 @@ class _CsvImportScreenState<T> extends State<CsvImportScreen<T>> {
       try {
         await preparable.prepare();
       } catch (e) {
-        if (!mounted) return;
+        if (!context.mounted) return;
         setState(() => _preparing = false);
         AppSnackbar.error(context, 'Could not load lookup data: $e');
         return;

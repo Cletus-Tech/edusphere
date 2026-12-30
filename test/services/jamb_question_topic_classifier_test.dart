@@ -46,6 +46,22 @@ void main() {
       expect(result?.topic, 'Christian Ethics');
     });
 
+    test('classifies computer studies questions', () {
+      final result = classifier.suggest(
+        subject: 'Computer Studies',
+        questionText: 'Which operating system manages memory and process scheduling?',
+      );
+      expect(result?.topic, 'Hardware and Software');
+    });
+
+    test('classifies PHE questions', () {
+      final result = classifier.suggest(
+        subject: 'PHE',
+        questionText: 'The circulatory system transports oxygen around the body.',
+      );
+      expect(result?.topic, 'Human Anatomy and Physiology');
+    });
+
     test('leaves weak or unrelated questions for administrator review', () {
       final result = classifier.suggest(
         subject: 'Government',

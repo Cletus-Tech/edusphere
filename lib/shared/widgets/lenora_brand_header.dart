@@ -740,4 +740,6 @@ class _BrandDisplayVideoState extends State<_BrandDisplayVideo> {
           child: VideoPlayer(controller),
         ),
       ),
-    );}
+    );
+  }
+}

@@ -247,6 +247,17 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
 
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_type == ExamType.jamb) {
+      if (_selectedSubjectId == null || _selectedSubjectId!.isEmpty) {
+        AppSnackbar.error(context, 'Select a JAMB subject before saving this question set.');
+        return;
+      }
+      final yearText = _yearController.text.trim();
+      if (yearText.isEmpty || int.tryParse(yearText) == null || int.parse(yearText) < 2000 || int.parse(yearText) > 2100) {
+        AppSnackbar.error(context, 'Enter a valid JAMB question year (for example, 2024).');
+        return;
+      }
+    }
     if (_audienceSegment == null) {
       AppSnackbar.error(context, 'Choose who can access this exam.');
       return;
@@ -378,8 +389,8 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
                 readOnly: true,
                 onTap: _pickSubject,
                 decoration: InputDecoration(
-                  labelText: 'Subject (optional)',
-                  hintText: 'Choose or add a subject',
+                  labelText: _type == ExamType.jamb ? 'JAMB subject (required)' : 'Subject (optional)',
+                  hintText: _type == ExamType.jamb ? 'Select from your JAMB subject catalogue' : 'Choose or add a subject',
                   suffixIcon: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -396,7 +407,7 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
               // every type: an admin creating a JAMB/CBT/practice exam
               // just leaves these blank, same as courseId/subjectId
               // above for non-course exams.
-              AppTextField(controller: _yearController, hintText: 'Past-question year, e.g. 2024 (JAMB/WAEC/NECO)'),
+              AppTextField(controller: _yearController, hintText: _type == ExamType.jamb ? 'JAMB question year (required, e.g. 2024)' : 'Past-question year (optional)'),
               const SizedBox(height: 12),
               AppTextField(controller: _paperController, hintText: 'Paper, e.g. Paper 1 (WAEC/NECO only)'),
               const SizedBox(height: 12),

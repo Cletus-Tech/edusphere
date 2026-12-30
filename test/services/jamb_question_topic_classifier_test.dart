@@ -46,6 +46,22 @@ void main() {
       expect(result?.topic, 'Christian Ethics');
     });
 
+    test('resolves a full Literature in English mock-paper title correctly', () {
+      final result = classifier.suggest(
+        subject: 'JAMB Mock · Literature in English · 2026',
+        questionText: 'Identify the metaphor and personification used in the poem.',
+      );
+      expect(result?.topic, 'Literary Terms and Devices');
+    });
+
+    test('resolves Principles of Accounts inside a full mock-paper title', () {
+      final result = classifier.suggest(
+        subject: 'JAMB Mock · Principles of Accounts · 2026',
+        questionText: 'Prepare the trial balance from the following ledger accounts.',
+      );
+      expect(result?.topic, 'Trial Balance and Errors');
+    });
+
     test('classifies computer studies questions', () {
       final result = classifier.suggest(
         subject: 'Computer Studies',

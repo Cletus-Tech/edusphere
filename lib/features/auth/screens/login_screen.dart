@@ -7,7 +7,6 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/brand_logo.dart';
-import '../../../services/config/branding_service.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../widgets/social_sign_in_button.dart';

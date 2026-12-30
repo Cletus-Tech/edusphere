@@ -406,10 +406,3 @@ class _InlineStat extends StatelessWidget {
     );
   }
 }
-
-/// Honest "not built yet" destination for Scanning Mode — reuses the
-/// exact same [FeaturePlaceholder] every other unbuilt module in
-/// Lenora renders through (see [CbtScreen]'s own pre-CBT-2 history),
-/// rather than inventing a fake scan UI. Kept as its own route/widget,
-/// as the brief requires, so a future stage can implement it in place
-/// without touching [CbtScreen].

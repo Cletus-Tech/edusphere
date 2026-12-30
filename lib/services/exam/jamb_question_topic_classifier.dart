@@ -201,7 +201,7 @@ class JambQuestionTopicClassifier {
     final text = questionText
         .toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
-        .replaceAll(RegExp(r'\\s+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     String? bestTopic;
     int bestScore = 0;
@@ -213,7 +213,7 @@ class JambQuestionTopicClassifier {
         final normalized = term
             .toLowerCase()
             .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
-            .replaceAll(RegExp(r'\\s+'), ' ')
+            .replaceAll(RegExp(r'\s+'), ' ')
             .trim();
         return text.contains(normalized);
       }).toList();

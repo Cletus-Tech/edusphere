@@ -200,6 +200,9 @@ class _BrandingTabState extends State<_BrandingTab> {
   Uint8List? _displayImageBytes;
   String? _displayImageName;
   String? _displayImageUrl;
+  final List<PlatformFile> _displayMediaFiles = [];
+  List<String> _savedDisplayMediaUrls = [];
+  List<String> _savedDisplayMediaTypes = [];
   String _displayBackground = '#102747';
   String _displayTextColor = '#FFFFFF';
   String _displayAnimation = 'marquee';
@@ -231,18 +234,25 @@ class _BrandingTabState extends State<_BrandingTab> {
     });
   }
 
-  Future<void> _pickDisplayImage() async {
-    final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
-    if (picked == null) return;
-    final file = picked.files.single;
-    if (file.bytes == null) {
-      AppSnackbar.error(context, 'Could not read that display image.');
+  Future<void> _pickDisplayMedia() async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.media, allowMultiple: true, withData: true,
+    );
+    if (picked == null || picked.files.isEmpty) return;
+    if (picked.files.any((file) => file.bytes == null)) {
+      AppSnackbar.error(context, 'Some selected media could not be read. Please select them again.');
       return;
     }
     setState(() {
-      _displayImageBytes = file.bytes;
-      _displayImageName = file.name;
+      _displayMediaFiles.addAll(picked.files);
+      _displayImageBytes = null;
+      _displayImageName = null;
     });
+  }
+
+  bool _isVideoFile(String name) {
+    final ext = name.split('.').last.toLowerCase();
+    return const {'mp4', 'mov', 'webm', 'm4v', 'mkv'}.contains(ext);
   }
 
   Future<void> _resetBranding(BrandingSettingsModel current) async {
@@ -321,6 +331,8 @@ class _BrandingTabState extends State<_BrandingTab> {
       brandDisplayTitle: resetDisplayContent ? '' : current.brandDisplayTitle,
       brandDisplaySubtitle: resetDisplayContent ? '' : current.brandDisplaySubtitle,
       brandDisplayImageUrl: resetDisplayMedia ? null : current.brandDisplayImageUrl,
+      brandDisplayMediaUrls: resetDisplayMedia ? const [] : current.brandDisplayMediaUrls,
+      brandDisplayMediaTypes: resetDisplayMedia ? const [] : current.brandDisplayMediaTypes,
       brandDisplayBackgroundHex: resetDisplayStyle ? '#102747' : current.brandDisplayBackgroundHex,
       brandDisplayTextColorHex: resetDisplayStyle ? '#FFFFFF' : current.brandDisplayTextColorHex,
       brandDisplayAnimation: resetDisplayStyle ? 'marquee' : current.brandDisplayAnimation,
@@ -351,6 +363,9 @@ class _BrandingTabState extends State<_BrandingTab> {
           _displayImageBytes = null;
           _displayImageName = null;
           _displayImageUrl = null;
+          _displayMediaFiles.clear();
+          _savedDisplayMediaUrls = [];
+          _savedDisplayMediaTypes = [];
         }
         _displayBackground = updated.brandDisplayBackgroundHex;
         _displayTextColor = updated.brandDisplayTextColorHex;
@@ -369,6 +384,12 @@ class _BrandingTabState extends State<_BrandingTab> {
     setState(() => _saving = true);
     var logoUrl = _logoUrl ?? current.logoUrl;
     var displayImageUrl = _displayImageUrl ?? current.brandDisplayImageUrl;
+    var mediaUrls = List<String>.from(_savedDisplayMediaUrls.isNotEmpty ? _savedDisplayMediaUrls : current.brandDisplayMediaUrls);
+    var mediaTypes = List<String>.from(_savedDisplayMediaTypes.isNotEmpty ? _savedDisplayMediaTypes : current.brandDisplayMediaTypes);
+    if (mediaUrls.isEmpty && (current.brandDisplayImageUrl ?? '').isNotEmpty) {
+      mediaUrls = [current.brandDisplayImageUrl!];
+      mediaTypes = ['image'];
+    }
     final stamp = DateTime.now().millisecondsSinceEpoch;
     if (_logoBytes != null) {
       // Logos are prepared as transparent PNGs before upload. The app keeps
@@ -405,6 +426,30 @@ class _BrandingTabState extends State<_BrandingTab> {
         return;
       }
     }
+    if (_displayMediaFiles.isNotEmpty) {
+      mediaUrls = [];
+      mediaTypes = [];
+      for (var index = 0; index < _displayMediaFiles.length; index++) {
+        final file = _displayMediaFiles[index];
+        final safeName = file.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+        final result = await StorageService().uploadFile(
+          path: 'banners/branding/${stamp}_media_${index}_${safeName}',
+          bytes: file.bytes!,
+          fileName: safeName,
+        );
+        if (result case Success(data: final url)) {
+          mediaUrls.add(url);
+          mediaTypes.add(_isVideoFile(file.name) ? 'video' : 'image');
+        } else if (result case Failure(message: final message)) {
+          if (mounted) {
+            setState(() => _saving = false);
+            AppSnackbar.error(context, message);
+          }
+          return;
+        }
+      }
+      displayImageUrl = mediaTypes.isNotEmpty && mediaTypes.first == 'image' ? mediaUrls.first : null;
+    }
     try {
       await BrandingService.instance.update(BrandingSettingsModel(
         appTitle: _title.text.trim().isEmpty ? 'Lenora' : _title.text.trim(),
@@ -419,6 +464,8 @@ class _BrandingTabState extends State<_BrandingTab> {
         brandDisplayTitle: _displayTitle.text.trim(),
         brandDisplaySubtitle: _displaySubtitle.text.trim(),
         brandDisplayImageUrl: displayImageUrl,
+        brandDisplayMediaUrls: mediaUrls,
+        brandDisplayMediaTypes: mediaTypes,
         brandDisplayBackgroundHex: _displayBackground,
         brandDisplayTextColorHex: _displayTextColor,
         brandDisplayAnimation: _displayAnimation,
@@ -455,6 +502,8 @@ class _BrandingTabState extends State<_BrandingTab> {
           _displaySecondaryCtaLabel.text = branding.brandDisplaySecondaryCtaLabel;
           _displaySecondaryCtaUrl.text = branding.brandDisplaySecondaryCtaUrl ?? '';
           _displayImageUrl = branding.brandDisplayImageUrl;
+          _savedDisplayMediaUrls = List<String>.from(branding.brandDisplayMediaUrls);
+          _savedDisplayMediaTypes = List<String>.from(branding.brandDisplayMediaTypes);
           _displayEnabled = branding.brandDisplayEnabled;
           _displayBackground = branding.brandDisplayBackgroundHex;
           _displayTextColor = branding.brandDisplayTextColorHex;
@@ -514,15 +563,24 @@ class _BrandingTabState extends State<_BrandingTab> {
                 const SizedBox(height: 8),
                 AppTextField(controller: _displaySecondaryCtaUrl, hintText: 'Second button destination URL (https://...)'),
                 const SizedBox(height: 12),
-                if (_displayImageBytes != null)
-                  Image.memory(_displayImageBytes!, height: 100, width: double.infinity, fit: BoxFit.cover)
+                if (_displayMediaFiles.isNotEmpty)
+                  Text('${_displayMediaFiles.length} new media item(s) selected')
+                else if (_savedDisplayMediaUrls.isNotEmpty)
+                  Text('${_savedDisplayMediaUrls.length} saved media item(s) • ${_savedDisplayMediaTypes.where((type) => type == 'video').length} video(s)')
                 else if ((_displayImageUrl ?? '').isNotEmpty)
-                  Image.network(_displayImageUrl!, height: 100, width: double.infinity, fit: BoxFit.cover),
+                  const Text('Existing billboard image will be kept unless replaced.'),
                 TextButton.icon(
-                  onPressed: _pickDisplayImage,
-                  icon: const Icon(Icons.image_outlined),
-                  label: Text(_displayImageBytes == null ? 'Upload display background' : 'Change display background'),
+                  onPressed: _saving ? null : _pickDisplayMedia,
+                  icon: const Icon(Icons.perm_media_outlined),
+                  label: const Text('Add images and/or videos (select multiple)'),
                 ),
+                if (_displayMediaFiles.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: () => setState(() => _displayMediaFiles.clear()),
+                    icon: const Icon(Icons.clear_all_rounded),
+                    label: const Text('Clear newly selected media'),
+                  ),
+                const Text('You can publish text-only, image-only, video-only, or a mixed post. Leave media empty for text-only.'),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   value: _displayBackground,

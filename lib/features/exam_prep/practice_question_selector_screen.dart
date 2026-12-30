@@ -148,14 +148,14 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
 
     final allAttempts = await ExamAttemptRepository().fetchAttemptsForExam(uid, exam.examId);
     if (!mounted) return;
-    final practiceAttempts = settings.freeAttemptLimit == null || user.isPremium
-        ? const <dynamic>[]
-        : await ExamAttemptRepository().fetchAttemptsForExam(uid, exam.examId, mode: ExamMode.practice);
+    final practiceAttemptCount = settings.freeAttemptLimit == null || user.isPremium
+        ? 0
+        : (await ExamAttemptRepository().fetchAttemptsForExam(uid, exam.examId, mode: ExamMode.practice)).length;
     if (!mounted) return;
     final examLimit = exam.attemptLimit;
     final globalFreeLimit = user.isPremium ? null : settings.freeAttemptLimit;
     if ((examLimit != null && allAttempts.length >= examLimit) ||
-        (globalFreeLimit != null && practiceAttempts.length >= globalFreeLimit)) {
+        (globalFreeLimit != null && practiceAttemptCount >= globalFreeLimit)) {
       setState(() => _starting = false);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You have reached the allowed practice attempts for this set.')));
       return;

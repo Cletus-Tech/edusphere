@@ -5,6 +5,7 @@ import '../../models/exam_model.dart';
 import '../../repositories/learning_repository.dart';
 import '../../services/firebase/auth_service.dart';
 import '../../shared/widgets/app_avatar.dart';
+import '../../shared/widgets/app_chip.dart';
 import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/section_header.dart';
 import '../../shared/widgets/state_views.dart';

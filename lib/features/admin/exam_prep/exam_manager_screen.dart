@@ -38,11 +38,21 @@ class ExamManagerScreen extends StatefulWidget {
 class _ExamManagerScreenState extends State<ExamManagerScreen> {
   final ExamRepository _repository = ExamRepository();
   ExamType? _typeFilter;
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+  late final Stream<List<ExamModel>> _examsStream;
 
   @override
   void initState() {
     super.initState();
     _typeFilter = widget.initialTypeFilter;
+    _examsStream = _repository.streamCollection(query: (q) => q.orderBy('title'));
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _delete(ExamModel exam) async {
@@ -95,6 +105,23 @@ class _ExamManagerScreenState extends State<ExamManagerScreen> {
       ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+              decoration: InputDecoration(
+                hintText: 'Search exam title or type',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isEmpty ? null : IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: () { _searchController.clear(); setState(() => _query = ''); },
+                  icon: const Icon(Icons.close),
+                ),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ),
           SizedBox(
             height: 48,
             child: ListView(
@@ -119,7 +146,7 @@ class _ExamManagerScreenState extends State<ExamManagerScreen> {
           ),
           Expanded(
             child: StreamBuilder<List<ExamModel>>(
-              stream: _repository.streamCollection(query: (q) => q.orderBy('title')),
+              stream: _examsStream,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const LoadingView();
@@ -127,13 +154,15 @@ class _ExamManagerScreenState extends State<ExamManagerScreen> {
                 if (snapshot.hasError) {
                   return const ErrorView(message: 'Could not load exams.');
                 }
-                final exams = (snapshot.data ?? const <ExamModel>[])
-                    .where((e) => _typeFilter == null || e.type == _typeFilter)
-                    .toList();
+                final allExams = snapshot.data ?? const <ExamModel>[];
+                final exams = allExams.where((e) =>
+                  (_typeFilter == null || e.type == _typeFilter) &&
+                  (_query.isEmpty || e.title.toLowerCase().contains(_query) || e.type.name.toLowerCase().contains(_query))
+                ).toList();
                 if (exams.isEmpty) {
-                  return const EmptyView(
+                  return EmptyView(
                     icon: Icons.quiz_outlined,
-                    message: 'No exams yet — tap + to create the first one.',
+                    message: allExams.isEmpty ? 'No exams yet — tap + to create the first one.' : 'No exams match the current search or filter.',
                   );
                 }
                 return ListView.builder(

@@ -277,6 +277,12 @@ class _RecentMaterialsPreview extends StatelessWidget {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const SizedBox(height: 120, child: LoadingView());
         }
+        if (snapshot.hasError) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Text('Recent learning materials are temporarily unavailable. Please try again later.'),
+          );
+        }
         final materials = snapshot.data ?? const <LearningMaterialModel>[];
         if (materials.isEmpty) {
           return const EmptyView(message: 'No materials to show yet.', icon: Icons.folder_open_rounded);
@@ -318,6 +324,11 @@ class _RecentMaterialsFullList extends StatelessWidget {
           stream: LearningMaterialRepository().watchRecentlyAdded(limit: 50),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
+            if (snapshot.hasError) {
+              return const ErrorView(
+                message: 'Recent learning materials are temporarily unavailable. Please try again.',
+              );
+            }
             final materials = snapshot.data ?? const <LearningMaterialModel>[];
             if (materials.isEmpty) {
               return const EmptyView(message: 'No materials to show yet.', icon: Icons.folder_open_rounded);

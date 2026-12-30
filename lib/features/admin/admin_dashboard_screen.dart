@@ -64,6 +64,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         _AdminTool('Learning materials', 'Create and organise lessons and resources', Icons.folder_copy_rounded, () => _open(const AdminLearningMaterialsScreen()), ['lessons', 'content', 'materials']),
         _AdminTool('CBT control centre', 'Manage exams, questions, attempts and settings', Icons.quiz_rounded, () => _open(const CbtControlCenterScreen()), ['exam', 'question', 'test']),
         _AdminTool('JAMB question bank', 'Create JAMB question sets, select subject and year, and bulk-upload questions', Icons.quiz_rounded, () => _open(const JambQuestionBankScreen()), ['jamb', 'utme', 'question', 'past questions', 'bulk upload']),
+        _AdminTool('JAMB mock exam bank', 'Create separate mock papers and bulk-upload mock questions', Icons.assignment_turned_in_rounded, () => _open(const JambMockExamBankScreen()), ['jamb', 'mock', 'paper', 'bulk upload']),
+        _AdminTool('JAMB syllabus upload', 'Bulk-import syllabus topics and content into student subject syllabus pages', Icons.menu_book_rounded, () => _open(const BulkJambSyllabusUploadScreen()), ['jamb', 'syllabus', 'curriculum', 'bulk upload']),
         _AdminTool('JAMB subjects', 'Manage the JAMB subject catalogue', Icons.assignment_rounded, () => _open(const SubjectManagerScreen(categoryId: 'jamb', categoryLabel: 'JAMB')), ['subject']),
         _AdminTool('WAEC subjects', 'Manage the WAEC subject catalogue', Icons.menu_book_rounded, () => _open(const SubjectManagerScreen(categoryId: 'waec', categoryLabel: 'WAEC')), ['subject']),
         _AdminTool('NECO subjects', 'Manage the NECO subject catalogue', Icons.edit_document, () => _open(const SubjectManagerScreen(categoryId: 'neco', categoryLabel: 'NECO')), ['subject']),

@@ -151,12 +151,12 @@ class _CsvImportScreenState<T> extends State<CsvImportScreen<T>> {
       } else {
         AppSnackbar.error(
           context,
-          'Uploaded $_uploadedCount items, but the exam question total could not be refreshed: $finalizationError',
+          'Imported $_uploadedCount items, but linked records could not be refreshed: $finalizationError',
         );
       }
       Navigator.pop(context, ImportRunSummary(uploaded: _uploadedCount, failed: failed));
     } else {
-      final suffix = finalizationError == null ? '' : '\\nExam summary refresh failed: $finalizationError';
+      final suffix = finalizationError == null ? '' : '\\nLinked-record refresh failed: $finalizationError';
       AppSnackbar.error(
         context,
         'Uploaded $_uploadedCount, but $failed failed.$suffix\\n${failureDetails.take(5).join('\\n')}${failureDetails.length > 5 ? '\\n…and ${failureDetails.length - 5} more.' : ''}',

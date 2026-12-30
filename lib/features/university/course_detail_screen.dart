@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../core/enums/learning_material_type.dart';
-import '../../core/enums/content_type.dart';
 import '../../models/course_model.dart';
 import '../../models/learning_material_model.dart';
 import '../../repositories/learning_material_repository.dart';

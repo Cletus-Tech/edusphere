@@ -165,6 +165,11 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
           ? await _sessionRepo.findResumableSession(uid, widget.exam.examId, mode: widget.mode)
           : null;
       if (!mounted) return;
+      if (session != null && !session.questionOrder.any(byId.containsKey)) {
+        // The saved session only referenced deleted/unsupported questions.
+        // Start a clean session from the currently available supported bank.
+        session = null;
+      }
       var createdNewSession = false;
 
       if (session == null) {

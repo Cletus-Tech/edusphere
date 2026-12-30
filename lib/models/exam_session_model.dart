@@ -179,7 +179,25 @@ class ExamSessionModel extends Equatable implements FirestoreModel {
   String get id => sessionId;
 
   @override
-  List<Object?> get props => [sessionId, examId, userId, status];
+  List<Object?> get props => [
+        sessionId,
+        examId,
+        userId,
+        mode,
+        status,
+        answers,
+        flaggedQuestionIds,
+        bookmarkedQuestionIds,
+        visitedQuestionIds,
+        questionOrder,
+        optionOrder,
+        currentQuestionIndex,
+        remainingSeconds,
+        deadlineAt,
+        startedAt,
+        lastSavedAt,
+        syncStatus,
+      ];
 }
 
 /// `exam_attempts/{attemptId}` — Stage 4.8A. The immutable-once-written

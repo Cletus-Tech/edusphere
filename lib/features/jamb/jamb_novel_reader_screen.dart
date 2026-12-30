@@ -35,7 +35,7 @@ class _JambNovelReaderScreenState extends State<JambNovelReaderScreen> {
           Expanded(child: ListView.builder(
             itemCount: _chapters.length,
             itemBuilder: (_, i) => ListTile(
-              leading: CircleAvatar(radius: 15, child: Text('\${i + 1}', style: const TextStyle(fontSize: 12))),
+              leading: CircleAvatar(radius: 15, child: Text('${i + 1}', style: const TextStyle(fontSize: 12))),
               title: Text(_chapters[i]['title'] ?? 'Chapter'),
               selected: i == _index,
               onTap: () => Navigator.pop(sheetContext, i),
@@ -62,7 +62,7 @@ class _JambNovelReaderScreenState extends State<JambNovelReaderScreen> {
       body: Column(children: [
         LinearProgressIndicator(value: (_index + 1) / _chapters.length, minHeight: 3, color: AppColors.accentGreen),
         Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(22, 24, 22, 30), children: [
-          Text('CHAPTER \${_index + 1} OF \${_chapters.length}',
+          Text('CHAPTER ${_index + 1} OF ${_chapters.length}',
             style: TextStyle(color: AppColors.accentGreen, fontWeight: FontWeight.w700, letterSpacing: 1.1, fontSize: 11)),
           const SizedBox(height: 10),
           Text(chapter['title'] ?? 'Chapter', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),

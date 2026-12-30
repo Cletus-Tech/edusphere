@@ -135,7 +135,7 @@ class _BrandingTabState extends State<_BrandingTab> {
   String? _displayImageUrl;
   String _displayBackground = '#102747';
   String _displayTextColor = '#FFFFFF';
-  String _displayAnimation = 'fade';
+  String _displayAnimation = 'marquee';
 
   @override
   void dispose() {
@@ -200,7 +200,7 @@ class _BrandingTabState extends State<_BrandingTab> {
         _displayImageUrl = null;
         _displayBackground = '#102747';
         _displayTextColor = '#FFFFFF';
-        _displayAnimation = 'fade';
+        _displayAnimation = 'marquee';
         _saving = false;
       });
       AppSnackbar.success(context, 'Original Lenora branding restored.');
@@ -381,7 +381,7 @@ class _BrandingTabState extends State<_BrandingTab> {
                     DropdownMenuItem(value: 'fade', child: Text('Fade')),
                     DropdownMenuItem(value: 'slide', child: Text('Slide')),
                     DropdownMenuItem(value: 'zoom', child: Text('Zoom')),
-                    DropdownMenuItem(value: 'marquee', child: Text('Marquee — pass across and return')),
+                    DropdownMenuItem(value: 'marquee', child: Text('News ticker — continuous horizontal scroll')),
                     DropdownMenuItem(value: 'bounce', child: Text('Bounce')),
                     DropdownMenuItem(value: 'pulse', child: Text('Pulse')),
                     DropdownMenuItem(value: 'sway', child: Text('Gentle sway')),

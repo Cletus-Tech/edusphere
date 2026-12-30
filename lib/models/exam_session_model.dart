@@ -8,11 +8,9 @@ import 'firestore_model.dart';
 /// work: every answer, flag, bookmark, and position change writes here
 /// as the student goes, rather than only at submission.
 ///
-/// One user should have at most one non-terminal (status `inProgress`
-/// or `paused`) session per `examId` at a time — the runner is
-/// responsible for finding and resuming that session instead of
-/// starting a second one; this model doesn't enforce that itself since
-/// Firestore security rules can't easily express "at most one".
+/// The runner resumes the most recently saved non-terminal session for
+/// the same user, exam and CBT mode. Custom practice runs also compare their
+/// selected question IDs before reusing a saved session.
 ///
 /// [syncStatus] exists so offline-first behaviour (per the master
 /// spec's "Permanent Education Architecture Rules") doesn't need a

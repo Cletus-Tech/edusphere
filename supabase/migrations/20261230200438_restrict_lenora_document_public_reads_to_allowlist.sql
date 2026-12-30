@@ -28,19 +28,8 @@ USING (
   OR (collection_name = 'comments'
       AND private.lenora_post_visible_to_current_user(data->>'postId'))
   OR (collection_name = 'reactions'
-      AND (
-        (data->>'targetType' = 'post'
-          AND private.lenora_post_visible_to_current_user(data->>'targetId'))
-        OR
-        (data->>'targetType' = 'comment'
-          AND EXISTS (
-            SELECT 1
-            FROM public.lenora_documents c
-            WHERE c.collection_name = 'comments'
-              AND c.document_id = data->>'targetId'
-              AND private.lenora_post_visible_to_current_user(c.data->>'postId')
-          ))
-      ))
+      AND data->>'targetType' = 'post'
+      AND private.lenora_post_visible_to_current_user(data->>'targetId'))
   OR (collection_name = 'learning_materials'
       AND data->>'status' = 'published'
       AND (

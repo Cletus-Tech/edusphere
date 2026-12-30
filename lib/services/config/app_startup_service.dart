@@ -43,7 +43,7 @@ class AppStartupService {
     }
 
     await _runSafely('network monitor', () => NetworkMonitor.instance.start());
-    await _runSafely('cached branding', BrandingService.instance.initialize());
+    await _runSafely('cached branding', () => BrandingService.instance.initialize());
 
     try {
       await Firebase.initializeApp(

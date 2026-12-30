@@ -23,6 +23,7 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _entrance;
   late final Animation<double> _fade;
   late final Animation<double> _scale;
+  bool _showDesignedWordmark = false;
 
   @override
   void initState() {
@@ -37,6 +38,11 @@ class _SplashScreenState extends State<SplashScreen>
       CurvedAnimation(parent: _entrance, curve: Curves.easeOutCubic),
     );
     _entrance.forward();
+    // Show a clean text cue first, then reveal the official illustrated
+    // wordmark once branding has had a moment to load.
+    Future<void>.delayed(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _showDesignedWordmark = true);
+    });
     unawaited(_prepareAndContinue());
   }
 
@@ -140,8 +146,42 @@ class _SplashLayout extends StatelessWidget {
                     child: StreamBuilder<BrandingSettingsModel>(
                       stream: BrandingService.instance.watch(),
                       initialData: BrandingService.instance.current,
-                      builder: (context, snapshot) =>
-                          state._wordmark(snapshot.data?.logoUrl),
+                      builder: (context, snapshot) => AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 650),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: ScaleTransition(
+                            scale: Tween<double>(begin: .96, end: 1).animate(animation),
+                            child: child,
+                          ),
+                        ),
+                        child: state._showDesignedWordmark &&
+                                (snapshot.data?.logoUrl?.trim().isNotEmpty ?? false)
+                            ? KeyedSubtree(
+                                key: const ValueKey('lenora-official-wordmark'),
+                                child: state._wordmark(snapshot.data?.logoUrl),
+                              )
+                            : const SizedBox(
+                                key: ValueKey('lenora-text-intro'),
+                                width: 340,
+                                height: 190,
+                                child: Center(
+                                  child: Text(
+                                    'Lenora',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 68,
+                                      height: 1,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -3,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                      ),
                     ),
                   ),
                 ),

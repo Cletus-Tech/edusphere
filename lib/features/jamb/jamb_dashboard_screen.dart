@@ -98,17 +98,7 @@ class JambDashboardScreen extends StatelessWidget {
                     icon: Icons.quiz_rounded,
                     accent: AppColors.secondaryIndigo,
                     label: 'JAMB CBT',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const SubjectCombinationSelectionScreen(
-                          examType: ExamType.jamb,
-                          categoryId: _categoryId,
-                          title: 'JAMB',
-                          accent: AppColors.secondaryIndigo,
-                          mode: ExamMode.official,
-                        ),
-                      ),
-                    ),
+                    onTap: () => _openCbtModes(context),
                   ),
                   _DashboardTile(
                     icon: Icons.edit_note_rounded,
@@ -180,6 +170,77 @@ class JambDashboardScreen extends StatelessWidget {
               const SectionHeader(title: 'Recent Activity'),
               const SizedBox(height: 12),
               const _RecentActivity(categoryId: _categoryId),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openCbtModes(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Choose JAMB CBT mode', style: AppTextStyles.titleMedium(
+                Theme.of(sheetContext).textTheme.headlineLarge?.color ?? AppColors.textPrimary,
+              )),
+              const SizedBox(height: 8),
+              Text('Choose guided practice or an exam-style CBT session.',
+                style: AppTextStyles.bodySmall(
+                  Theme.of(sheetContext).textTheme.bodyMedium?.color ?? AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              ListTile(
+                leading: const Icon(Icons.edit_note_rounded, color: AppColors.accentGreen),
+                title: const Text('Practice'),
+                subtitle: const Text('Choose subject, year, topics, question count and your own time limit.'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _openSubjects(context, openPracticeSelector: true);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.quiz_rounded, color: AppColors.secondaryIndigo),
+                title: const Text('Official JAMB CBT'),
+                subtitle: const Text('Select your JAMB subject combination and available exam.'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const SubjectCombinationSelectionScreen(
+                      examType: ExamType.jamb,
+                      categoryId: _categoryId,
+                      title: 'JAMB',
+                      accent: AppColors.secondaryIndigo,
+                      mode: ExamMode.official,
+                    ),
+                  ));
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.assignment_turned_in_rounded, color: AppColors.primaryBlue),
+                title: const Text('Mock CBT'),
+                subtitle: const Text('Take a timed exam-style simulation.'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const SubjectCombinationSelectionScreen(
+                      examType: ExamType.jamb,
+                      categoryId: _categoryId,
+                      title: 'JAMB',
+                      accent: AppColors.primaryBlue,
+                      mode: ExamMode.mock,
+                    ),
+                  ));
+                },
+              ),
             ],
           ),
         ),

@@ -40,17 +40,16 @@ class _JambQuestionBankScreenState extends State<JambQuestionBankScreen> {
       return null;
     }
     final result = await _exams.getWhere(
-      query: (q) => q.where('type', isEqualTo: ExamType.jamb.id)
-          .where('subjectId', isEqualTo: _subject!.courseId)
-          .where('year', isEqualTo: year),
-      limit: 10,
+      query: (q) => q.where('type', isEqualTo: ExamType.jamb.id),
+      limit: 500,
     );
     if (result case Failure(message: final message)) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       return null;
     }
     final records = (result as Success<List<ExamModel>>).data;
-    if (records.isNotEmpty) return records.first;
+    final matching = records.where((e) => e.subjectId == _subject!.courseId && e.year == year).toList();
+    if (matching.isNotEmpty) return matching.first;
     final exam = ExamModel(
       examId: _exams.newId(),
       title: '${_subject!.title} · JAMB $year',

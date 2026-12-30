@@ -119,7 +119,10 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
       body: StreamBuilder<CbtSettingsModel>(
         stream: _repository.watchCbtSettings(),
         builder: (context, snapshot) {
-          if (!snapshot.hasData) return const LoadingView();
+          if (snapshot.hasError) {
+            return const ErrorView(message: 'Could not load CBT settings. Check your connection and try again.');
+          }
+          if (!snapshot.hasData) return const LoadingView(message: 'Loading CBT settings...');
           _applyLoaded(snapshot.data!);
 
           return ListView(
@@ -163,7 +166,9 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
               ),
               const SizedBox(height: 24),
               const SectionHeader(title: 'Access rules'),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
+              Text('Set platform-wide attempt and practice limits. Exam-specific settings take priority.', style: AppTextStyles.bodySmall(bodyColor)),
+              const SizedBox(height: 12),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Require premium for Practice'),
@@ -212,8 +217,8 @@ class _CbtSettingsScreenState extends State<CbtSettingsScreen> {
                 style: AppTextStyles.bodySmall(bodyColor),
               ),
               const SizedBox(height: 24),
-              const SectionHeader(title: 'Offline'),
-              const SizedBox(height: 8),
+              const SectionHeader(title: 'Offline practice'),
+              const SizedBox(height: 4),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Offline practice enabled'),

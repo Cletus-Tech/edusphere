@@ -8,6 +8,7 @@ import '../../core/routes/app_routes.dart';
 import '../../models/app_settings_models.dart';
 import '../../repositories/user_repository.dart';
 import '../../services/config/branding_service.dart';
+import '../../services/config/app_startup_service.dart';
 import '../../services/firebase/auth_service.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -42,8 +43,12 @@ class _SplashScreenState extends State<SplashScreen>
   /// profile are checked, then route directly to the correct first screen.
   Future<void> _prepareAndContinue() async {
     final startedAt = DateTime.now();
+    // The splash is already visible while backend/plugin initialization runs.
+    await AppStartupService.ready;
     final preferencesFuture = SharedPreferences.getInstance();
-    final uid = AuthService().currentUser?.uid;
+    final uid = AppStartupService.supabaseReady
+        ? AuthService().currentUser?.uid
+        : null;
 
     if (uid != null) {
       await UserRepository()

@@ -17,6 +17,7 @@ import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/search_field.dart';
 import '../../shared/widgets/section_header.dart';
 import '../../shared/widgets/state_views.dart';
+import '../../shared/widgets/lenora_brand_header.dart';
 import 'notifications_screen.dart';
 import 'education_updates_screen.dart';
 import '../university/university_programme_search_screen.dart';
@@ -166,6 +167,8 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const LenoraBrandHeader(),
+            const SizedBox(height: 12),
             Text(
               'Welcome back, $firstName',
               maxLines: 1,

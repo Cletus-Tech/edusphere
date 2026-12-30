@@ -135,6 +135,18 @@ class _CsvImportScreenState<T> extends State<CsvImportScreen<T>> {
     setState(() => _uploading = false);
 
     widget.spec.logImport(_uploadedCount);
+    if (widget.spec is FinalizableImportSpec) {
+      try {
+        await (widget.spec as FinalizableImportSpec).finalizeImport(_uploadedCount);
+      } catch (error) {
+        if (mounted) {
+          AppSnackbar.error(
+            context,
+            'Questions uploaded, but the exam summary could not be refreshed: $error',
+          );
+        }
+      }
+    }
 
     if (!mounted) return;
     if (failed == 0) {

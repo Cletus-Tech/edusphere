@@ -142,10 +142,10 @@ class _JambNovelImportScreenState extends State<JambNovelImportScreen> {
     if (!mounted) return;
     setState(() { _processing = false; _status = ''; });
     if (errors.isEmpty) {
-      AppSnackbar.success(context, '\$imported novel file(s) imported as drafts. Review and publish them from Learning Materials.');
+      AppSnackbar.success(context, '$imported novel file(s) imported as drafts. Review and publish them from Learning Materials.');
       Navigator.pop(context, true);
     } else {
-      AppSnackbar.error(context, '\$imported imported; ${errors.length} failed. ${errors.first}');
+      AppSnackbar.error(context, '$imported imported; ${errors.length} failed. ${errors.first}');
     }
   }
 
@@ -178,7 +178,7 @@ class _JambNovelImportScreenState extends State<JambNovelImportScreen> {
       if (_processing) ...[
         const SizedBox(height: 18),
         LinearProgressIndicator(value: _files.isEmpty ? null : _completed / _files.length),
-        const SizedBox(height: 8), Text(_status), Text('\$_completed of ${_files.length} processed'),
+        const SizedBox(height: 8), Text(_status), Text('$_completed of ${_files.length} processed'),
       ],
       const SizedBox(height: 20),
       FilledButton.icon(

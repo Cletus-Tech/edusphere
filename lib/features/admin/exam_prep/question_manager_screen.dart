@@ -43,12 +43,20 @@ class QuestionManagerScreen extends StatefulWidget {
 
 class _QuestionManagerScreenState extends State<QuestionManagerScreen> {
   final QuestionRepository _repository = QuestionRepository();
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
   late final Stream<List<QuestionModel>> _stream;
 
   @override
   void initState() {
     super.initState();
     _stream = _repository.streamCollection(query: (q) => q.where('examId', isEqualTo: widget.exam.examId));
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _delete(QuestionModel question) async {
@@ -109,7 +117,26 @@ class _QuestionManagerScreenState extends State<QuestionManagerScreen> {
         onPressed: () => _openEditor(),
         child: const Icon(Icons.add_rounded),
       ),
-      body: StreamBuilder<List<QuestionModel>>(
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+              decoration: InputDecoration(
+                hintText: 'Search question text or topic',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isEmpty ? null : IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: () { _searchController.clear(); setState(() => _query = ''); },
+                  icon: const Icon(Icons.close),
+                ),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ),
+          Expanded(child: StreamBuilder<List<QuestionModel>>(
         stream: _stream,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -118,12 +145,16 @@ class _QuestionManagerScreenState extends State<QuestionManagerScreen> {
           if (snapshot.hasError) {
             return const ErrorView(message: 'Could not load questions.');
           }
-          final questions = snapshot.data ?? const <QuestionModel>[];
-          if (questions.isEmpty) {
+          final allQuestions = snapshot.data ?? const <QuestionModel>[];
+          final questions = allQuestions.where((question) => _query.isEmpty || question.text.toLowerCase().contains(_query) || (question.topic?.toLowerCase().contains(_query) ?? false) || question.type.name.toLowerCase().contains(_query)).toList();
+          if (allQuestions.isEmpty) {
             return const EmptyView(
               icon: Icons.help_outline_rounded,
               message: 'No questions yet — tap + to add the first one.',
             );
+          }
+          if (questions.isEmpty) {
+            return const EmptyView(icon: Icons.search_off_rounded, message: 'No questions match this search.');
           }
           return ListView.builder(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
@@ -173,6 +204,8 @@ class _QuestionManagerScreenState extends State<QuestionManagerScreen> {
             },
           );
         },
+      )),
+        ],
       ),
     );
   }

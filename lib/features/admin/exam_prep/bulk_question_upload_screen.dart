@@ -54,22 +54,24 @@ T? _firstWhereOrNull<T>(Iterable<T> items, bool Function(T) test) {
 class BulkQuestionUploadScreen extends StatelessWidget {
   final ExamModel exam;
   final String? initialTopic;
-  const BulkQuestionUploadScreen({super.key, required this.exam, this.initialTopic});
+  final String? initialAspect;
+  const BulkQuestionUploadScreen({super.key, required this.exam, this.initialTopic, this.initialAspect});
 
   @override
   Widget build(BuildContext context) {
-    return CsvImportScreen<QuestionModel>(spec: _QuestionImportSpec(exam, initialTopic: initialTopic));
+    return CsvImportScreen<QuestionModel>(spec: _QuestionImportSpec(exam, initialTopic: initialTopic, initialAspect: initialAspect));
   }
 }
 
 class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImportSpec {
   final ExamModel exam;
   final String? initialTopic;
+  final String? initialAspect;
   final QuestionRepository repository = QuestionRepository();
   final Set<String> _existingQuestionTexts = {};
   final Set<String> _fileQuestionTexts = {};
   static const _jambClassifier = JambQuestionTopicClassifier();
-  _QuestionImportSpec(this.exam, {this.initialTopic});
+  _QuestionImportSpec(this.exam, {this.initialTopic, this.initialAspect});
 
   String _normaliseQuestion(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
@@ -185,6 +187,7 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
     var topic = fields.length > 6 ? fields[6].trim() : '';
     if (topic.isEmpty && initialTopic != null) topic = initialTopic!.trim();
     var aspect = fields.length > 7 ? fields[7].trim() : '';
+    if (aspect.isEmpty && initialAspect != null) aspect = initialAspect!.trim();
     var classificationStatus = topic.isEmpty ? 'needsReview' : 'manual';
     if (topic.isEmpty && exam.type == ExamType.jamb) {
       final suggestion = _jambClassifier.suggest(subject: exam.title, questionText: text);

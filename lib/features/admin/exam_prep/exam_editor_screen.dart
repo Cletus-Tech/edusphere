@@ -22,7 +22,8 @@ import '../../../theme/app_text_styles.dart';
 /// results visibility, access/offline, and attempts. Stage 4.8B Part 2.
 class ExamEditorScreen extends StatefulWidget {
   final ExamModel? existing;
-  const ExamEditorScreen({super.key, this.existing});
+  final ExamType? initialType;
+  const ExamEditorScreen({super.key, this.existing, this.initialType});
 
   @override
   State<ExamEditorScreen> createState() => _ExamEditorScreenState();
@@ -85,7 +86,7 @@ class _ExamEditorScreenState extends State<ExamEditorScreen> {
     _negativeMarkController = TextEditingController(text: (e?.negativeMarkPercent ?? 0).toString());
     _attemptLimitController = TextEditingController(text: e?.attemptLimit?.toString() ?? '');
 
-    _type = e?.type ?? ExamType.cbt;
+    _type = e?.type ?? widget.initialType ?? ExamType.cbt;
     _isActive = e?.isActive ?? true;
     _audienceSegment = e?.audienceSegment;
     _examTrack = e?.examTrack;

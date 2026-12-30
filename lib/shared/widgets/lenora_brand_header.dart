@@ -642,37 +642,16 @@ class _BrandDisplayVideoState extends State<_BrandDisplayVideo> {
   Widget build(BuildContext context) {
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) {
-      return const Center(child: Icon(Icons.play_circle_outline, color: Colors.white, size: 32));
+      // Keep the billboard clean while the clip loads; no play/pause overlay.
+      return const SizedBox.expand();
     }
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        SizedBox.expand(
-          child: FittedBox(
-            fit: BoxFit.cover,
-            child: SizedBox(
-              width: controller.value.size.width,
-              height: controller.value.size.height,
-              child: VideoPlayer(controller),
-            ),
-          ),
+    return SizedBox.expand(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          width: controller.value.size.width,
+          height: controller.value.size.height,
+          child: VideoPlayer(controller),
         ),
-        IconButton(
-          onPressed: () {
-            if (controller.value.isPlaying) {
-              controller.pause();
-            } else {
-              controller.play();
-            }
-            setState(() {});
-          },
-          icon: Icon(
-            controller.value.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_fill,
-            color: Colors.white,
-            size: 32,
-          ),
-        ),
-      ],
-    );
-  }
-}
+      ),
+    );}

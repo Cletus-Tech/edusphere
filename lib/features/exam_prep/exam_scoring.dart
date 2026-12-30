@@ -35,12 +35,16 @@ class ExamScoringResult {
   });
 }
 
-const _autoScorableTypes = {
+const autoScorableQuestionTypes = <QuestionType>[
   QuestionType.singleChoice,
   QuestionType.trueFalse,
   QuestionType.multipleChoice,
   QuestionType.fillInTheBlank,
   QuestionType.shortAnswer,
+];
+
+const _autoScorableTypes = {
+  ...autoScorableQuestionTypes,
 };
 
 ExamScoringResult scoreExamSession({

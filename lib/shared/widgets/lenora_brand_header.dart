@@ -281,7 +281,7 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
       return;
     }
     try {
-      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final opened = await launchUrl(uri, mode: LaunchMode.platformDefault);
       if (!opened && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not open this billboard link. Please try again.')),

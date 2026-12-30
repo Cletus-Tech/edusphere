@@ -345,12 +345,24 @@ class _MarqueeMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final style = TextStyle(
+          color: color,
+          fontSize: 14,
+          fontWeight: FontWeight.w800,
+          letterSpacing: .2,
+        );
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          maxLines: 1,
+          textDirection: Directionality.of(context),
+        )..layout();
+        final textWidth = painter.width;
         return AnimatedBuilder(
           animation: controller,
           builder: (context, child) {
             return Transform.translate(
               offset: Offset(
-                constraints.maxWidth - (constraints.maxWidth + 360) * controller.value,
+                constraints.maxWidth - (constraints.maxWidth + textWidth) * controller.value,
                 0,
               ),
               child: Align(
@@ -363,12 +375,7 @@ class _MarqueeMessage extends StatelessWidget {
             text,
             maxLines: 1,
             softWrap: false,
-            style: TextStyle(
-              color: color,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              letterSpacing: .2,
-            ),
+            style: style,
           ),
         );
       },

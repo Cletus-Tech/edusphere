@@ -171,12 +171,16 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
         final savedQuestionIds = session.questionOrder
             .where(byId.containsKey)
             .toSet();
+        final hasAvailableSavedQuestions = savedQuestionIds.isNotEmpty;
         final requestedQuestionIds = byId.keys.toSet();
         final sameQuestionSet = savedQuestionIds.length == requestedQuestionIds.length &&
             savedQuestionIds.containsAll(requestedQuestionIds);
-        if (!sameQuestionSet) {
-          // A different custom practice selection is a new session. Retire
-          // the stale one so it cannot be picked again on the next launch.
+        final shouldAbandon = !hasAvailableSavedQuestions ||
+            (override != null && !sameQuestionSet);
+        if (shouldAbandon) {
+          // A different custom practice selection (or a session whose
+          // questions were all removed) is a new session. Retire the stale
+          // one so it cannot be picked again on the next launch.
           await _sessionRepo.autoSave(
             session.copyWith(status: ExamSessionStatus.abandoned),
           );

@@ -63,6 +63,7 @@ class _JambQuestionBankScreenState extends State<JambQuestionBankScreen> {
       year: year,
       audienceSegment: 'prevarsity',
       totalQuestions: 0,
+      isActive: false,
       durationMinutes: 180,
       supportedModes: const [ExamMode.official, ExamMode.practice, ExamMode.mock],
       metadata: {'board': 'JAMB', 'questionBank': true},

@@ -42,7 +42,7 @@ class _JambMockExamBankScreenState extends State<JambMockExamBankScreen> {
       final exam = matches.isNotEmpty ? matches.first : ExamModel(
         examId: _exams.newId(), title: title, type: ExamType.jamb,
         courseId: _subject!.courseId, subjectId: _subject!.courseId, year: year,
-        durationMinutes: duration, audienceSegment: 'prevarsity',
+        durationMinutes: duration, audienceSegment: 'prevarsity', isActive: false,
         supportedModes: const [ExamMode.mock],
         metadata: const {'board': 'JAMB', 'mockExamBank': true, 'questionBank': false},
       );

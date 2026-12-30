@@ -226,6 +226,9 @@ class ExamListScreen extends StatelessWidget {
             } else {
               exams = exams.where((e) => e.metadata['mockExamBank'] != true).toList();
             }
+            // Never offer an active but empty paper to students. Admins can keep
+            // unfinished papers inactive until their questions are uploaded.
+            exams = exams.where((exam) => exam.totalQuestions > 0).toList();
             if (exams.isEmpty) {
               return EmptyView(
                 message: _hasFilters

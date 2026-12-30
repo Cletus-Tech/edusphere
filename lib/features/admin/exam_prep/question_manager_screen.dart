@@ -15,6 +15,7 @@ import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import 'bulk_question_upload_screen.dart';
+import '../../exam_prep/exam_scoring.dart';
 
 /// Only these five [QuestionType]s have real answer-entry UI in
 /// [ExamRunnerScreen] and real scoring in `exam_scoring.dart` as of
@@ -23,13 +24,7 @@ import 'bulk_question_upload_screen.dart';
 /// admin editor for them here would create content nobody can actually
 /// answer. Restricting the type picker to this list keeps what admins
 /// can create in sync with what students can actually sit.
-const supportedQuestionTypes = [
-  QuestionType.singleChoice,
-  QuestionType.multipleChoice,
-  QuestionType.trueFalse,
-  QuestionType.fillInTheBlank,
-  QuestionType.shortAnswer,
-];
+const supportedQuestionTypes = autoScorableQuestionTypes;
 
 /// Admin CRUD for `questions/{questionId}` scoped to one exam — Stage
 /// 4.8B Part 2, paired with [ExamEditorScreen].

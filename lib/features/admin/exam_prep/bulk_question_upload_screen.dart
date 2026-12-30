@@ -5,6 +5,7 @@ import '../../../core/utils/result.dart';
 import '../../../models/exam_model.dart';
 import '../../../repositories/learning_repository.dart';
 import '../../../services/audit/audit_log_service.dart';
+import '../../../services/exam/jamb_question_topic_classifier.dart';
 import '../../../shared/import/csv_import_screen.dart';
 import '../../../shared/import/csv_import_spec.dart';
 import '../../../shared/import/csv_utils.dart';
@@ -65,6 +66,7 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
   final QuestionRepository repository = QuestionRepository();
   final Set<String> _existingQuestionTexts = {};
   final Set<String> _fileQuestionTexts = {};
+  static const _jambClassifier = JambQuestionTopicClassifier();
   _QuestionImportSpec(this.exam);
 
   String _normaliseQuestion(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
@@ -177,8 +179,17 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
       return ImportRowResult.invalid(rowNumber, 'Difficulty must be easy, medium, or hard.');
     }
     final difficulty = parsedDifficulty;
-    final topic = fields.length > 6 ? fields[6].trim() : '';
-    final aspect = fields.length > 7 ? fields[7].trim() : '';
+    var topic = fields.length > 6 ? fields[6].trim() : '';
+    var aspect = fields.length > 7 ? fields[7].trim() : '';
+    var classificationStatus = topic.isEmpty ? 'needsReview' : 'manual';
+    if (topic.isEmpty && exam.type == ExamType.jamb) {
+      final suggestion = _jambClassifier.suggest(subject: exam.title, questionText: text);
+      if (suggestion != null) {
+        topic = suggestion.topic;
+        aspect = suggestion.aspect ?? aspect;
+        classificationStatus = 'auto';
+      }
+    }
     final rawPoints = fields.length > 8 ? fields[8].trim() : '';
     final points = rawPoints.isEmpty ? 1 : int.tryParse(rawPoints);
     if (points == null || points < 1) {
@@ -226,6 +237,8 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
         difficulty: difficulty,
         topic: topic.isEmpty ? null : topic,
         aspect: aspect.isEmpty ? null : aspect,
+        year: exam.type == ExamType.jamb ? exam.year : null,
+        classificationStatus: classificationStatus,
         type: type,
         correctAnswers: correctAnswers,
         points: points,
@@ -237,7 +250,8 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
   Future<Result<void>> save(QuestionModel item) => repository.save(item);
 
   @override
-  String describeValid(QuestionModel item) => item.text;
+  String describeValid(QuestionModel item) =>
+      '${item.text} · ${item.topic ?? 'Needs topic review'} · ${item.year ?? 'No year'}';
 
   @override
   void logImport(int uploadedCount) {

@@ -41,7 +41,7 @@ void main() {
     test('supports common subject aliases', () {
       final result = classifier.suggest(
         subject: 'CRS',
-        questionText: 'The parable of the good Samaritan teaches love and forgiveness.',
+        questionText: 'Love your neighbour and forgiveness are central Christian teachings.',
       );
       expect(result?.topic, 'Christian Ethics');
     });

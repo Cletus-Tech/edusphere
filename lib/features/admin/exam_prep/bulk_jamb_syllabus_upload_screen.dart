@@ -48,7 +48,7 @@ class _JambSyllabusImportSpec implements CsvImportSpec<LearningMaterialModel>, P
   }
   @override String get screenTitle => 'Bulk Upload $categoryLabel Syllabus';
   @override String get formatHelpTitle => 'CSV or JSON syllabus format';
-  @override String get formatHelpBody => 'One row per syllabus topic. Required columns: subject, title, topic, content. Optional: description, year. The subject value must match an existing JAMB subject title or code. Imported entries are published into that subject\'s student-facing Syllabus section.';
+  @override String get formatHelpBody => 'One row per syllabus topic. Required columns: subject, title, topic, content. Optional: description, year. The subject value must match an existing $categoryLabel subject title or code. Imported entries are published into that subject\'s student-facing Syllabus section.';
   @override List<String> get allowedExtensions => const ['csv', 'json'];
   @override List<String> get columnOrder => const ['subject', 'title', 'topic', 'content', 'description', 'year'];
   @override

@@ -267,6 +267,8 @@ class BannerModel extends Equatable implements FirestoreModel {
   final String? title;
   final String? subtitle;
   final String? deepLink;
+  final String? externalUrl;
+  final String ctaLabel;
   final String textAnimation;
   final String transitionStyle;
   final String colorPreset;
@@ -286,6 +288,8 @@ class BannerModel extends Equatable implements FirestoreModel {
     this.title,
     this.subtitle,
     this.deepLink,
+    this.externalUrl,
+    this.ctaLabel = 'Explore',
     this.textAnimation = 'fade',
     this.transitionStyle = 'fade',
     this.colorPreset = 'navy',
@@ -307,6 +311,8 @@ class BannerModel extends Equatable implements FirestoreModel {
       title: map['title'] as String?,
       subtitle: map['subtitle'] as String?,
       deepLink: map['deepLink'] as String?,
+      externalUrl: map['externalUrl'] as String?,
+      ctaLabel: map['ctaLabel'] as String? ?? 'Explore',
       textAnimation: map['textAnimation'] as String? ?? 'fade',
       transitionStyle: map['transitionStyle'] as String? ?? 'fade',
       colorPreset: map['colorPreset'] as String? ?? 'navy',
@@ -328,6 +334,8 @@ class BannerModel extends Equatable implements FirestoreModel {
         'title': title,
         'subtitle': subtitle,
         'deepLink': deepLink,
+        'externalUrl': externalUrl,
+        'ctaLabel': ctaLabel,
         'textAnimation': textAnimation,
         'transitionStyle': transitionStyle,
         'colorPreset': colorPreset,
@@ -353,7 +361,7 @@ class BannerModel extends Equatable implements FirestoreModel {
 
   @override
   List<Object?> get props => [
-        bannerId, imageUrl, mediaUrl, mediaType, title, subtitle,
+        bannerId, imageUrl, mediaUrl, mediaType, title, subtitle, externalUrl, ctaLabel,
         textAnimation, transitionStyle, colorPreset, textColor,
         overlayOpacity, durationSeconds, isActive, order,
       ];

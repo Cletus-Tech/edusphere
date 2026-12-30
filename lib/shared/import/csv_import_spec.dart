@@ -19,6 +19,12 @@ abstract class PreparableImportSpec {
   Future<void> prepare();
 }
 
+/// Optional post-upload hook for imports that need to refresh derived
+/// records after all rows have been saved (for example, exam question totals).
+abstract class FinalizableImportSpec {
+  Future<void> finalizeImport(int uploadedCount);
+}
+
 /// Stage 6.2.1 — Shared CSV Import Framework: the per-module contract.
 ///
 /// A module (Bulk Questions today; Bulk Institutions/Faculties/

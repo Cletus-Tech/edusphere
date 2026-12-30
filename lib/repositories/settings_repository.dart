@@ -166,28 +166,37 @@ class AppSettingsRepository {
     });
   }
 
-  /// Restores all singleton admin configuration records and existing feature
-  /// flags to model defaults. Promotional banners and user/content records are
-  /// deliberately untouched.
-  Future<void> restoreAdminDefaults() async {
-    await saveBranding(const BrandingSettingsModel());
-    await saveDashboard(const DashboardConfigModel());
-    await saveAppConfig(const AppConfigModel());
-    await saveUploadSettings(const UploadSettingsModel());
-    await saveCbtSettings(const CbtSettingsModel());
+  /// Restores only the explicitly selected admin configuration sections.
+  /// No section is reset unless its corresponding option is true.
+  /// Promotional banners, users, learning content and exam records are untouched.
+  Future<void> restoreAdminDefaults({
+    bool branding = false,
+    bool dashboard = false,
+    bool appConfig = false,
+    bool uploads = false,
+    bool cbt = false,
+    bool featureFlags = false,
+  }) async {
+    if (branding) await saveBranding(const BrandingSettingsModel());
+    if (dashboard) await saveDashboard(const DashboardConfigModel());
+    if (appConfig) await saveAppConfig(const AppConfigModel());
+    if (uploads) await saveUploadSettings(const UploadSettingsModel());
+    if (cbt) await saveCbtSettings(const CbtSettingsModel());
 
-    final existingFlags = await _client.from('lenora_feature_flags').select('feature_key,label');
-    for (final row in existingFlags) {
-      await _client.from('lenora_feature_flags').upsert({
-        'feature_key': row['feature_key'],
-        'label': row['label'],
-        'is_enabled': true,
-        'enabled_for_institution_ids': <String>[],
-        'min_app_version': null,
-        'description': null,
-        'updated_at': DateTime.now().toIso8601String(),
-        'updated_by': _client.auth.currentUser?.id,
-      });
+    if (featureFlags) {
+      final existingFlags = await _client.from('lenora_feature_flags').select('feature_key,label');
+      for (final row in existingFlags) {
+        await _client.from('lenora_feature_flags').upsert({
+          'feature_key': row['feature_key'],
+          'label': row['label'],
+          'is_enabled': true,
+          'enabled_for_institution_ids': <String>[],
+          'min_app_version': null,
+          'description': null,
+          'updated_at': DateTime.now().toIso8601String(),
+          'updated_by': _client.auth.currentUser?.id,
+        });
+      }
     }
   }
 

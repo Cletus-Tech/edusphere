@@ -14,6 +14,8 @@ import 'creator_profile/creator_profile_management_screen.dart';
 import 'exam_prep/subject_manager_screen.dart';
 import 'exam_prep/exam_manager_screen.dart';
 import 'exam_prep/jamb_question_bank_screen.dart';
+import 'exam_prep/jamb_mock_exam_bank_screen.dart';
+import 'exam_prep/bulk_jamb_syllabus_upload_screen.dart';
 import 'learning_materials/admin_learning_materials_screen.dart';
 import 'education_news/education_news_sources_screen.dart';
 import 'education_news/education_news_review_screen.dart';

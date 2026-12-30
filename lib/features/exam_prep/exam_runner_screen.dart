@@ -144,13 +144,18 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
       final fullBank = await _questionRepo.fetchPageForExam(widget.exam.examId, limit: bankLimit);
       if (!mounted) return;
       final override = widget.questionIdsOverride;
+      final supportedBank = fullBank
+          .where((q) => autoScorableQuestionTypes.contains(q.type))
+          .toList();
       final bank = override == null
-          ? fullBank
-          : fullBank.where((q) => override.contains(q.questionId)).toList();
+          ? supportedBank
+          : supportedBank.where((q) => override.contains(q.questionId)).toList();
       if (bank.isEmpty) {
         setState(() {
           _loading = false;
-          _loadError = 'No questions have been added to this exam yet.';
+          _loadError = fullBank.isEmpty
+              ? 'No questions have been added to this exam yet.'
+              : 'This exam contains question formats the CBT runner cannot display yet. Ask the administrator to replace or update those questions.';
         });
         return;
       }
@@ -208,7 +213,15 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
         }
       }
 
-      final ordered = session.questionOrder.map((id) => byId[id]).whereType<QuestionModel>().toList();
+      final supportedOrder = session.questionOrder.where(byId.containsKey).toList();
+      if (supportedOrder.length != session.questionOrder.length) {
+        session = session.copyWith(
+          questionOrder: supportedOrder,
+          currentQuestionIndex: session.currentQuestionIndex.clamp(0, supportedOrder.length - 1),
+        );
+        await _sessionRepo.autoSave(session);
+      }
+      final ordered = supportedOrder.map((id) => byId[id]!).toList();
       if (ordered.isEmpty) {
         setState(() {
           _loading = false;

@@ -95,7 +95,7 @@ class LenoraBrandHeader extends StatelessWidget {
           branding.brandDisplayTextColorHex, Colors.white);
         return Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+          padding: const EdgeInsets.fromLTRB(0, 4, 0, 6),
           decoration: BoxDecoration(
             color: Theme.of(context).scaffoldBackgroundColor,
             border: Border(bottom: BorderSide(
@@ -281,10 +281,10 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
         // Keep the campaign artwork unobstructed. Message text is deliberately
         // moved into its own strip below the image.
         Container(
-          height: hasImage ? 112 : 14,
+          height: hasImage ? 88 : 12,
           decoration: BoxDecoration(
             color: widget.background,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.zero,
             image: hasImage ? DecorationImage(
               image: NetworkImage(widget.imageUrl!),
               fit: BoxFit.cover,
@@ -294,11 +294,11 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
         if (message.isNotEmpty) ...[
           const SizedBox(height: 5),
           Container(
-            height: 38,
+            height: 30,
             clipBehavior: Clip.hardEdge,
             decoration: BoxDecoration(
               color: widget.background,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.zero,
             ),
             child: ClipRect(
               child: widget.animation == 'marquee'

@@ -122,8 +122,14 @@ Deno.serve(async req=>{
      }
      continue;
     }
-    const {error:insertError}=await db.from("academic_news").insert({title:item.title.slice(0,180),summary:sourceExcerpt,body:"",source_excerpt:sourceExcerpt,image_url:imageUrl,news_type:type,audience,source_name:source.source_name,source_url:item.url,institution_id:source.institution_id??null,tags:[source.source_category,type,"automatically-collected"],verification_status:"pending",editorial_status:"pending_review",published:false,published_at:new Date().toISOString()});
-    if(!insertError)added++;else if(!/duplicate key|academic_news_source_url_unique/i.test(insertError.message))console.error("Insert failed",item.url,insertError.message);
+    const {error:insertError}=await db.from("academic_news").upsert({
+     title:item.title.slice(0,180),summary:sourceExcerpt,body:"",source_excerpt:sourceExcerpt,
+     image_url:imageUrl,news_type:type,audience,source_name:source.source_name,source_url:item.url,
+     institution_id:source.institution_id??null,tags:[source.source_category,type,"automatically-collected"],
+     verification_status:"pending",editorial_status:"pending_review",published:false,
+     published_at:new Date().toISOString()
+    },{onConflict:"source_url",ignoreDuplicates:true});
+    if(!insertError)added++;else console.error("Insert failed",item.url,insertError.message);
    }
   }catch(e){err=e instanceof Error?e.message:String(e);status=/Access blocked by source|HTTP 403|HTTP 429|HTTP 530/i.test(err)?"blocked":"error";}
   const completedAt=new Date().toISOString();

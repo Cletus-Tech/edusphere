@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../core/enums/content_type.dart';
+import '../../../core/enums/audit_action_type.dart';
 import '../../../core/utils/result.dart';
 import '../../../models/course_model.dart';
 import '../../../models/exam_model.dart';
 import '../../../repositories/course_repository.dart';
 import '../../../repositories/learning_repository.dart';
+import '../../../services/audit/audit_log_service.dart';
 import 'bulk_question_upload_screen.dart';
 
 class JambMockExamBankScreen extends StatefulWidget {
@@ -47,6 +49,14 @@ class _JambMockExamBankScreenState extends State<JambMockExamBankScreen> {
       if (matches.isEmpty) {
         final saved = await _exams.save(exam);
         if (saved case Failure(message: final message)) throw Exception(message);
+        AuditLogService.instance.log(
+          action: AuditActionType.create,
+          module: AuditModules.examPrep,
+          targetCollection: 'exams',
+          targetId: exam.examId,
+          targetTitle: exam.title,
+          summary: 'Created a dedicated JAMB mock exam paper',
+        );
       }
       if (!mounted) return;
       await Navigator.push(context, MaterialPageRoute(builder: (_) => BulkQuestionUploadScreen(

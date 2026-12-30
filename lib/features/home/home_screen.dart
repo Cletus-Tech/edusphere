@@ -211,35 +211,6 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-/// Bell icon with a real unread-count badge instead of the Stage 1
-/// always-on dot, backed by [NotificationRepository.watchByUser].
-class _NotificationBell extends StatelessWidget {
-  final String? uid;
-  const _NotificationBell({required this.uid});
-
-  @override
-  Widget build(BuildContext context) {
-    final id = uid;
-    final button = IconButton(
-      tooltip: 'Notifications',
-      onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const NotificationsScreen()),
-      ),
-      icon: const Icon(Icons.notifications_none_rounded),
-    );
-
-    if (id == null) return button;
-
-    return StreamBuilder<List<NotificationModel>>(
-      stream: NotificationRepository().watchByUser(id),
-      builder: (context, snapshot) {
-        final unreadCount = snapshot.data?.where((n) => !n.isRead).length ?? 0;
-        return AppBadge(count: unreadCount, child: button);
-      },
-    );
-  }
-}
-
 /// Admin-managed promotional billboard. Supports scheduled image/video/text
 /// slides, color grading, timed rotation, page indicators and animated copy.
 class _HeroBanner extends StatelessWidget {

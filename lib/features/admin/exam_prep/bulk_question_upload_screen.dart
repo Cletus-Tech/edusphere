@@ -266,7 +266,7 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
   void logImport(int uploadedCount) {
     AuditLogService.instance.log(
       action: AuditActionType.create,
-      module: AuditModules.academicStructure,
+      module: AuditModules.examPrep,
       targetCollection: 'questions',
       targetId: exam.examId,
       targetTitle: '${exam.title} — bulk import ($uploadedCount question${uploadedCount == 1 ? '' : 's'})',

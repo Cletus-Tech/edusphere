@@ -161,14 +161,27 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
       }
       final byId = {for (final q in bank) q.questionId: q};
 
-      var session = override == null
-          ? await _sessionRepo.findResumableSession(uid, widget.exam.examId, mode: widget.mode)
-          : null;
+      var session = await _sessionRepo.findResumableSession(
+        uid,
+        widget.exam.examId,
+        mode: widget.mode,
+      );
       if (!mounted) return;
-      if (session != null && !session.questionOrder.any(byId.containsKey)) {
-        // The saved session only referenced deleted/unsupported questions.
-        // Start a clean session from the currently available supported bank.
-        session = null;
+      if (session != null) {
+        final savedQuestionIds = session.questionOrder
+            .where(byId.containsKey)
+            .toSet();
+        final requestedQuestionIds = byId.keys.toSet();
+        final sameQuestionSet = savedQuestionIds.length == requestedQuestionIds.length &&
+            savedQuestionIds.containsAll(requestedQuestionIds);
+        if (!sameQuestionSet) {
+          // A different custom practice selection is a new session. Retire
+          // the stale one so it cannot be picked again on the next launch.
+          await _sessionRepo.autoSave(
+            session.copyWith(status: ExamSessionStatus.abandoned),
+          );
+          session = null;
+        }
       }
       var createdNewSession = false;
 

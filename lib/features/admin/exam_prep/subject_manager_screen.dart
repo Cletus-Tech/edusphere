@@ -386,7 +386,7 @@ class _SubjectManagerScreenState extends State<SubjectManagerScreen> {
                                                   Container(
                                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                     decoration: BoxDecoration(
-                                                      color: AppColors.primaryBlue.withOpacity(0.12),
+                                                      color: AppColors.primaryBlue.withValues(alpha: 0.12),
                                                       borderRadius: BorderRadius.circular(6),
                                                     ),
                                                     child: Text(

@@ -248,7 +248,7 @@ class _FeatureCard extends StatelessWidget {
           Container(
             width: 48,
             height: 48,
-            decoration: BoxDecoration(color: accent.withOpacity(0.12), borderRadius: BorderRadius.circular(14)),
+            decoration: BoxDecoration(color: accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
             child: Icon(icon, color: accent),
           ),
           const SizedBox(width: 14),

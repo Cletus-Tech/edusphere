@@ -200,7 +200,7 @@ class _ExamManagerScreenState extends State<ExamManagerScreen> {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                           decoration: BoxDecoration(
-                                            color: AppColors.textSecondary.withOpacity(0.12),
+                                            color: AppColors.textSecondary.withValues(alpha: 0.12),
                                             borderRadius: BorderRadius.circular(6),
                                           ),
                                           child: Text('Inactive', style: AppTextStyles.bodySmall(AppColors.textSecondary)),
@@ -211,7 +211,7 @@ class _ExamManagerScreenState extends State<ExamManagerScreen> {
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                           decoration: BoxDecoration(
-                                            color: AppColors.highlightOrange.withOpacity(0.15),
+                                            color: AppColors.highlightOrange.withValues(alpha: 0.15),
                                             borderRadius: BorderRadius.circular(6),
                                           ),
                                           child: Text('Premium', style: AppTextStyles.bodySmall(AppColors.highlightOrange)),

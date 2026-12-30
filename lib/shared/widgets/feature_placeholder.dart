@@ -39,7 +39,7 @@ class FeaturePlaceholder extends StatelessWidget {
               width: 120,
               height: 120,
               decoration: BoxDecoration(
-                color: accent.withOpacity(0.12),
+                color: accent.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, size: 52, color: accent),
@@ -72,7 +72,7 @@ class FeaturePlaceholder extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 'Coming soon',
-                style: AppTextStyles.caption(bodyColor.withOpacity(0.7)),
+                style: AppTextStyles.caption(bodyColor.withValues(alpha: 0.7)),
               ),
             ),
           ],

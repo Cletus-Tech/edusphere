@@ -197,7 +197,7 @@ class _LiveSessionCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
-                  color: (isPaused ? AppColors.highlightOrange : AppColors.success).withOpacity(0.12),
+                  color: (isPaused ? AppColors.highlightOrange : AppColors.success).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -223,7 +223,7 @@ class _LiveSessionCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 7,
-              backgroundColor: AppColors.primaryBlue.withOpacity(0.10),
+              backgroundColor: AppColors.primaryBlue.withValues(alpha: 0.10),
             ),
           ),
           const SizedBox(height: 12),

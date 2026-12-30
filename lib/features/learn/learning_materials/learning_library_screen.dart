@@ -262,7 +262,7 @@ class _SearchResultTile extends StatelessWidget {
       onTap: onTap,
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(
-        backgroundColor: material.type.color.withOpacity(0.12),
+        backgroundColor: material.type.color.withValues(alpha: 0.12),
         child: Icon(material.type.icon, color: material.type.color, size: 20),
       ),
       title: Text(material.title, style: TextStyle(color: textColor, fontWeight: FontWeight.w600)),

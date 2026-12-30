@@ -114,7 +114,7 @@ class _SubjectBrowseScreenState extends State<SubjectBrowseScreen> {
                                   width: 40,
                                   height: 40,
                                   decoration: BoxDecoration(
-                                    color: AppColors.accentGreen.withOpacity(0.1),
+                                    color: AppColors.accentGreen.withValues(alpha: 0.1),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: const Icon(Icons.menu_book_rounded, color: AppColors.accentGreen, size: 20),

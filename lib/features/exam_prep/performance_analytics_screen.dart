@@ -305,7 +305,7 @@ class _TopicList extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: topic.percent.clamp(0, 1).toDouble(),
                     minHeight: 6,
-                    backgroundColor: bodyColor.withOpacity(0.15),
+                    backgroundColor: bodyColor.withValues(alpha: 0.15),
                     valueColor: AlwaysStoppedAnimation(barColor),
                   ),
                 ),

@@ -402,7 +402,7 @@ class _MaterialListTile extends StatelessWidget {
                 const SizedBox(width: 4),
               ],
               CircleAvatar(
-                backgroundColor: material.type.color.withOpacity(0.12),
+                backgroundColor: material.type.color.withValues(alpha: 0.12),
                 child: Icon(material.type.icon, color: material.type.color, size: 20),
               ),
               const SizedBox(width: 12),

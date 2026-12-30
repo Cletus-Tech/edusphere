@@ -250,7 +250,7 @@ class _DefaultBillboard extends StatelessWidget {
               style: AppTextStyles.titleMedium(Colors.white)),
           const SizedBox(height: 6),
           Text('Explore. Learn. Achieve More.',
-              style: AppTextStyles.bodySmall(Colors.white.withOpacity(0.9))),
+              style: AppTextStyles.bodySmall(Colors.white.withValues(alpha: 0.9))),
           const SizedBox(height: 12),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -384,7 +384,7 @@ class _BillboardCarouselState extends State<_BillboardCarousel> {
               width: i == _index ? 22 : 7,
               height: 7,
               decoration: BoxDecoration(
-                color: i == _index ? AppColors.primaryBlue : Colors.grey.withOpacity(0.5),
+                color: i == _index ? AppColors.primaryBlue : Colors.grey.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
@@ -456,8 +456,8 @@ class _BillboardSlide extends StatelessWidget {
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           colors: [
-            colors.first.withOpacity(banner.overlayOpacity),
-            Colors.black.withOpacity(banner.overlayOpacity * 0.55),
+            colors.first.withValues(alpha: banner.overlayOpacity),
+            Colors.black.withValues(alpha: banner.overlayOpacity * 0.55),
             Colors.transparent,
           ],
         ),
@@ -497,7 +497,7 @@ class _BillboardSlide extends StatelessWidget {
                   children: [
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white.withOpacity(0.96),
+                        backgroundColor: Colors.white.withValues(alpha: 0.96),
                         foregroundColor: colors.first,
                         minimumSize: const Size(0, 36),
                         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -513,7 +513,7 @@ class _BillboardSlide extends StatelessWidget {
                       OutlinedButton(
                         style: OutlinedButton.styleFrom(
                           foregroundColor: textColor,
-                          side: BorderSide(color: textColor.withOpacity(0.85)),
+                          side: BorderSide(color: textColor.withValues(alpha: 0.85)),
                           minimumSize: const Size(0, 36),
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                         ),
@@ -734,7 +734,7 @@ class _QuickAccessRow extends StatelessWidget {
                           width: 56,
                           height: 56,
                           decoration: BoxDecoration(
-                            color: color.withOpacity(0.12),
+                            color: color.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(AppRadius.md),
                           ),
                           child: Icon(icon, color: color),

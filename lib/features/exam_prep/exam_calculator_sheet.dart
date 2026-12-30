@@ -264,7 +264,7 @@ class _CalcButtonWidget extends StatelessWidget {
     final bg = btn.isOperator
         ? AppColors.primaryBlue
         : btn.isFunction
-            ? AppColors.textSecondary.withOpacity(0.15)
+            ? AppColors.textSecondary.withValues(alpha: 0.15)
             : AppColors.backgroundLight;
     final fg = btn.isOperator ? Colors.white : AppColors.textPrimary;
     return AspectRatio(

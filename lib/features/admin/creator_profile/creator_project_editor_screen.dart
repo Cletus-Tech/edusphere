@@ -148,7 +148,7 @@ class _CreatorProjectEditorScreenState extends State<CreatorProjectEditorScreen>
             child: ClipRRect(
               borderRadius: BorderRadius.circular(14),
               child: Container(
-                color: AppColors.primaryBlue.withOpacity(0.08),
+                color: AppColors.primaryBlue.withValues(alpha: 0.08),
                 child: _saved?.imageUrl.isNotEmpty == true
                     ? Stack(
                         fit: StackFit.expand,

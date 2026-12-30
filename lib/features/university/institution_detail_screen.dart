@@ -28,7 +28,7 @@ class InstitutionDetailScreen extends StatelessWidget {
               .where((v) => v != null && v.toString().trim().isNotEmpty).join(', ');
           return ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [
             Container(width: 64, height: 64,
-              decoration: BoxDecoration(color: AppColors.primaryBlue.withOpacity(.1),
+              decoration: BoxDecoration(color: AppColors.primaryBlue.withValues(alpha: .1),
                 borderRadius: BorderRadius.circular(18)),
               child: const Icon(Icons.account_balance_rounded, size: 32, color: AppColors.primaryBlue)),
             const SizedBox(height: 18),

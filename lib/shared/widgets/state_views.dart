@@ -86,7 +86,7 @@ class EmptyView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 48, color: textColor.withOpacity(0.4)),
+          Icon(icon, size: 48, color: textColor.withValues(alpha: 0.4)),
           const SizedBox(height: 12),
           Text(message, style: AppTextStyles.bodyMedium(textColor)),
         ],

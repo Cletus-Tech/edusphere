@@ -282,7 +282,7 @@ class _CatalogueMetric extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: AppColors.accentGreen.withOpacity(.08),
+      color: AppColors.accentGreen.withValues(alpha: .08),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Column(

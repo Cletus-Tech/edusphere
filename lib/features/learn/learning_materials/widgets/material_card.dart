@@ -123,7 +123,7 @@ class _Preview extends StatelessWidget {
 
   Widget _fallback(LearningMaterialType type) {
     return Container(
-      color: type.color.withOpacity(0.10),
+      color: type.color.withValues(alpha: 0.10),
       alignment: Alignment.center,
       child: Icon(type.icon, size: 40, color: type.color),
     );

@@ -195,7 +195,7 @@ class _MyInstitutionCard extends StatelessWidget {
             builder: (_) => InstitutionDetailScreen(institutionId: institutionId))),
           child: Row(children: [
             Container(width: 44, height: 44,
-              decoration: BoxDecoration(color: AppColors.primaryBlue.withOpacity(.1),
+              decoration: BoxDecoration(color: AppColors.primaryBlue.withValues(alpha: .1),
                 borderRadius: BorderRadius.circular(12)),
               child: const Icon(Icons.account_balance_rounded, color: AppColors.primaryBlue)),
             const SizedBox(width: 12),

@@ -177,7 +177,7 @@ class _JambNovelImportScreenState extends State<JambNovelImportScreen> {
     body: ListView(padding: const EdgeInsets.all(20), children: [
       Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: AppColors.accentGreen.withOpacity(.08), borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: AppColors.accentGreen.withValues(alpha: .08), borderRadius: BorderRadius.circular(16)),
         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.auto_stories_rounded, color: AppColors.accentGreen, size: 30),
           SizedBox(height: 10),

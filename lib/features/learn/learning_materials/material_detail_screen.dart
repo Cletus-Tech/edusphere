@@ -268,7 +268,7 @@ class _MaterialDetailScreenState extends State<MaterialDetailScreen> {
   }
 
   Widget _bannerFallback(LearningMaterialModel material) => Container(
-        color: material.type.color.withOpacity(0.14),
+        color: material.type.color.withValues(alpha: 0.14),
         alignment: Alignment.center,
         child: Icon(material.type.icon, size: 60, color: material.type.color),
       );
@@ -438,7 +438,7 @@ class _DownloadNotice extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppColors.primaryBlue.withOpacity(0.10),
+          color: AppColors.primaryBlue.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(

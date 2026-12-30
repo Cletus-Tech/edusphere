@@ -51,9 +51,9 @@ class LenoraBrandMark extends StatelessWidget {
               fontSize: height * .57, height: 1, fontWeight: FontWeight.w900,
               letterSpacing: -.8, color: navy,
               shadows: [
-                Shadow(color: const Color(0xFF0B2748).withOpacity(dark ? .55 : .22),
+                Shadow(color: const Color(0xFF0B2748).withValues(alpha: dark ? .55 : .22),
                     blurRadius: 2, offset: const Offset(0, 2)),
-                Shadow(color: Colors.white.withOpacity(dark ? .10 : .65),
+                Shadow(color: Colors.white.withValues(alpha: dark ? .10 : .65),
                     blurRadius: 1, offset: const Offset(0, -1)),
               ],
             )),
@@ -101,7 +101,7 @@ class LenoraBrandHeader extends StatelessWidget {
           decoration: BoxDecoration(
             color: Theme.of(context).scaffoldBackgroundColor,
             border: Border(bottom: BorderSide(
-              color: (dark ? Colors.white : const Color(0xFF102747)).withOpacity(.07))),
+              color: (dark ? Colors.white : const Color(0xFF102747)).withValues(alpha: .07))),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -320,7 +320,7 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
         decoration: BoxDecoration(
           color: widget.background,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: widget.textColor.withOpacity(.10), width: .7),
+          border: Border.all(color: widget.textColor.withValues(alpha: .10), width: .7),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -432,7 +432,7 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
 
   Widget _compactAction(String label, VoidCallback onPressed) {
     return Material(
-      color: Colors.black.withOpacity(.42),
+      color: Colors.black.withValues(alpha: .42),
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),

@@ -869,16 +869,16 @@ class _QuestionNavigator extends StatelessWidget {
             background = AppColors.primaryBlue;
             foreground = Colors.white;
           } else if (isFlagged) {
-            background = AppColors.highlightOrange.withOpacity(0.15);
+            background = AppColors.highlightOrange.withValues(alpha: 0.15);
             foreground = AppColors.highlightOrange;
           } else if (isAnswered) {
-            background = AppColors.accentGreen.withOpacity(0.15);
+            background = AppColors.accentGreen.withValues(alpha: 0.15);
             foreground = AppColors.accentGreen;
           } else if (isVisited) {
-            background = AppColors.textSecondary.withOpacity(0.18);
+            background = AppColors.textSecondary.withValues(alpha: 0.18);
             foreground = AppColors.textPrimary;
           } else {
-            background = AppColors.textSecondary.withOpacity(0.1);
+            background = AppColors.textSecondary.withValues(alpha: 0.1);
             foreground = AppColors.textSecondary;
           }
 
@@ -1003,7 +1003,7 @@ class _QuestionBody extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.textSecondary.withOpacity(0.08),
+            color: AppColors.textSecondary.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
           child: const Text(
@@ -1033,7 +1033,7 @@ class _NavBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: AppColors.textSecondary.withOpacity(0.15))),
+        border: Border(top: BorderSide(color: AppColors.textSecondary.withValues(alpha: 0.15))),
       ),
       child: Row(
         children: [
@@ -1121,8 +1121,8 @@ class _QuestionPaletteSheet extends StatelessWidget {
                   _LegendDot(color: AppColors.primaryBlue, label: 'Current'),
                   _LegendDot(color: AppColors.accentGreen, label: 'Answered'),
                   _LegendDot(color: AppColors.highlightOrange, label: 'Flagged'),
-                  _LegendDot(color: bodyColor.withOpacity(0.5), label: 'Visited'),
-                  _LegendDot(color: bodyColor.withOpacity(0.2), label: 'Unvisited'),
+                  _LegendDot(color: bodyColor.withValues(alpha: 0.5), label: 'Visited'),
+                  _LegendDot(color: bodyColor.withValues(alpha: 0.2), label: 'Unvisited'),
                 ],
               ),
             ),
@@ -1151,17 +1151,17 @@ class _QuestionPaletteSheet extends StatelessWidget {
                     background = AppColors.primaryBlue;
                     foreground = Colors.white;
                   } else if (isFlagged) {
-                    background = AppColors.highlightOrange.withOpacity(0.18);
+                    background = AppColors.highlightOrange.withValues(alpha: 0.18);
                     foreground = AppColors.highlightOrange;
                   } else if (isAnswered) {
-                    background = AppColors.accentGreen.withOpacity(0.18);
+                    background = AppColors.accentGreen.withValues(alpha: 0.18);
                     foreground = AppColors.accentGreen;
                   } else if (isVisited) {
-                    background = bodyColor.withOpacity(0.18);
+                    background = bodyColor.withValues(alpha: 0.18);
                     foreground = bodyColor;
                   } else {
-                    background = bodyColor.withOpacity(0.08);
-                    foreground = bodyColor.withOpacity(0.7);
+                    background = bodyColor.withValues(alpha: 0.08);
+                    foreground = bodyColor.withValues(alpha: 0.7);
                   }
 
                   return InkWell(

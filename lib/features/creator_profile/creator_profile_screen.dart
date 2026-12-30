@@ -97,7 +97,7 @@ class _HeroSection extends StatelessWidget {
                 offset: Offset(0, profile.coverImageUrl.isNotEmpty ? -36 : 0),
                 child: CircleAvatar(
                   radius: 48,
-                  backgroundColor: AppColors.primaryBlue.withOpacity(0.12),
+                  backgroundColor: AppColors.primaryBlue.withValues(alpha: 0.12),
                   backgroundImage:
                       profile.profileImageUrl.isNotEmpty ? NetworkImage(profile.profileImageUrl) : null,
                   child: profile.profileImageUrl.isEmpty
@@ -346,7 +346,7 @@ class _DocumentsSection extends StatelessWidget {
                           margin: const EdgeInsets.only(bottom: 8),
                           child: ListTile(
                             leading: CircleAvatar(
-                              backgroundColor: AppColors.primaryBlue.withOpacity(0.12),
+                              backgroundColor: AppColors.primaryBlue.withValues(alpha: 0.12),
                               child: const Icon(Icons.description_outlined, color: AppColors.primaryBlue),
                             ),
                             title: Text(d.title),

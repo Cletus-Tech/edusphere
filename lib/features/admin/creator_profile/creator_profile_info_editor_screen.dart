@@ -193,7 +193,7 @@ class _ImagePickerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final placeholder = Container(
       decoration: BoxDecoration(
-        color: AppColors.primaryBlue.withOpacity(0.08),
+        color: AppColors.primaryBlue.withValues(alpha: 0.08),
         borderRadius: circular ? null : BorderRadius.circular(14),
         shape: circular ? BoxShape.circle : BoxShape.rectangle,
       ),

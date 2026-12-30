@@ -199,7 +199,7 @@ class _ContentPreview extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: bodyColor.withOpacity(0.06),
+        color: bodyColor.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(8),
       ),
       child: report.targetType == 'comment'

@@ -33,7 +33,7 @@ class _AuditLogDetailBody extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration:
-                      BoxDecoration(color: action.color.withOpacity(0.12), borderRadius: BorderRadius.circular(14)),
+                      BoxDecoration(color: action.color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
                   child: Icon(action.icon, color: action.color),
                 ),
                 const SizedBox(width: 12),
@@ -128,7 +128,7 @@ class _ValuesTable extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: bodyColor.withOpacity(0.06), borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: bodyColor.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: values.entries

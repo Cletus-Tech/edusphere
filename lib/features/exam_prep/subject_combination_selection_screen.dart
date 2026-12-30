@@ -291,8 +291,8 @@ class _SearchableSubjectGridState extends State<_SearchableSubjectGrid> {
                       label: Text(s.title),
                       onDeleted: () => widget.onToggle(s.courseId),
                       deleteIcon: const Icon(Icons.close_rounded, size: 16),
-                      backgroundColor: widget.accent.withOpacity(0.12),
-                      side: BorderSide(color: widget.accent.withOpacity(0.3)),
+                      backgroundColor: widget.accent.withValues(alpha: 0.12),
+                      side: BorderSide(color: widget.accent.withValues(alpha: 0.3)),
                     ))
                 .toList(),
           ),

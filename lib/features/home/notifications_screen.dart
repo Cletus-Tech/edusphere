@@ -106,7 +106,7 @@ class NotificationsScreen extends StatelessWidget {
                   backgroundColor: (notification.isRead
                           ? AppColors.textSecondary
                           : AppColors.primaryBlue)
-                      .withOpacity(0.12),
+                      .withValues(alpha: 0.12),
                   child: Icon(
                     _iconFor(notification.type),
                     color: notification.isRead

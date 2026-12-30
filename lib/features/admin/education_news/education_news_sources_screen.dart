@@ -97,7 +97,7 @@ class _EducationNewsSourcesScreenState extends State<EducationNewsSourcesScreen>
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryBlue.withOpacity(.08),
+                  color: AppColors.primaryBlue.withValues(alpha: .08),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

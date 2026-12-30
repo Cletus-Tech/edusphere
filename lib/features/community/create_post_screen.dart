@@ -337,7 +337,7 @@ class _ImagePreview extends StatelessWidget {
               child: Container(
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.white10
-                    : Colors.black.withOpacity(0.04),
+                    : Colors.black.withValues(alpha: 0.04),
                 child: AspectRatio(
                   aspectRatio: ratio,
                   child: Image.memory(bytes, fit: BoxFit.contain),

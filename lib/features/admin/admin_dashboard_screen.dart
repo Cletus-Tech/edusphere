@@ -194,7 +194,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: AppColors.accentGreen.withOpacity(.12),
+                          color: AppColors.accentGreen.withValues(alpha: .12),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(group.icon, color: AppColors.accentGreen, size: 21),
@@ -262,7 +262,7 @@ class _ToolCount extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     decoration: BoxDecoration(
-      color: AppColors.accentGreen.withOpacity(.12),
+      color: AppColors.accentGreen.withValues(alpha: .12),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Text('$count', style: TextStyle(color: AppColors.accentGreen, fontWeight: FontWeight.w700)),
@@ -281,7 +281,7 @@ class _AdminToolTile extends StatelessWidget {
       width: 38,
       height: 38,
       decoration: BoxDecoration(
-        color: AppColors.accentGreen.withOpacity(.10),
+        color: AppColors.accentGreen.withValues(alpha: .10),
         borderRadius: BorderRadius.circular(11),
       ),
       child: Icon(tool.icon, color: AppColors.accentGreen, size: 20),

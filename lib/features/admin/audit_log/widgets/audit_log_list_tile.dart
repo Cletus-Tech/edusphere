@@ -27,7 +27,7 @@ class AuditLogListTile extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: action.color.withOpacity(0.12), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(color: action.color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
             child: Icon(action.icon, color: action.color, size: 20),
           ),
           const SizedBox(width: 14),
@@ -90,7 +90,7 @@ class _ModuleChip extends StatelessWidget {
     final bodyColor = Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textSecondary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: bodyColor.withOpacity(0.08), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: bodyColor.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
       child: Text(AuditModules.label(module), style: AppTextStyles.caption(bodyColor)),
     );
   }

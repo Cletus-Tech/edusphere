@@ -37,7 +37,7 @@ class OnboardingPage extends StatelessWidget {
             width: 180,
             height: 180,
             decoration: BoxDecoration(
-              color: data.accent.withOpacity(0.12),
+              color: data.accent.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(data.icon, size: 76, color: data.accent),

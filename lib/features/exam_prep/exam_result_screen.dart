@@ -72,7 +72,7 @@ class ExamResultScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 28),
               decoration: BoxDecoration(
-                color: passColor.withOpacity(0.1),
+                color: passColor.withValues(alpha: 0.1),
                 borderRadius: AppRadius.card,
               ),
               child: Column(

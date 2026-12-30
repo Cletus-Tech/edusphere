@@ -852,7 +852,7 @@ class _BannerTile extends StatelessWidget {
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: banner.imageUrl.isEmpty
-                ? Container(width: 56, height: 56, color: AppColors.primaryBlue.withOpacity(0.1))
+                ? Container(width: 56, height: 56, color: AppColors.primaryBlue.withValues(alpha: 0.1))
                 : Image.network(banner.imageUrl, width: 56, height: 56, fit: BoxFit.cover),
           ),
           const SizedBox(width: 12),

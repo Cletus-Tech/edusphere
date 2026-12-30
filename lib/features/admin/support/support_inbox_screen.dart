@@ -101,7 +101,7 @@ class _SupportInboxScreenState extends State<SupportInboxScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: AppColors.error.withOpacity(0.12),
+                          color: AppColors.error.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text('$newCount unread', style: AppTextStyles.bodySmall(AppColors.error)),
@@ -243,7 +243,7 @@ class _StatusPill extends StatelessWidget {
             : AppColors.highlightOrange;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-      decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
       child: Text(label, style: AppTextStyles.bodySmall(color)),
     );
   }

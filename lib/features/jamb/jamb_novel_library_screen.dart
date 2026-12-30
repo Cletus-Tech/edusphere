@@ -64,7 +64,7 @@ class JambNovelLibraryScreen extends StatelessWidget {
                         width: 68,
                         height: 68,
                         decoration: BoxDecoration(
-                          color: AppColors.accentGreen.withOpacity(0.10),
+                          color: AppColors.accentGreen.withValues(alpha: 0.10),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Icon(

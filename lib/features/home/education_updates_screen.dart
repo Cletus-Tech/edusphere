@@ -107,7 +107,7 @@ class _EducationUpdatesScreenState extends State<EducationUpdatesScreen> {
               padding: const EdgeInsets.all(17),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [AppColors.primaryBlue, AppColors.primaryBlue.withOpacity(.82)],
+                  colors: [AppColors.primaryBlue, AppColors.primaryBlue.withValues(alpha: .82)],
                   begin: Alignment.topLeft, end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(18),
@@ -259,9 +259,9 @@ class _NewsFooter extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceVariant.withOpacity(.42),
+        color: Theme.of(context).colorScheme.surfaceVariant.withValues(alpha: .42),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Theme.of(context).dividerColor.withOpacity(.35)),
+        border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: .35)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -349,7 +349,7 @@ class _NewsCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Theme.of(context).dividerColor.withOpacity(0.45),
+              color: Theme.of(context).dividerColor.withValues(alpha: 0.45),
             ),
           ),
           child: Row(
@@ -366,7 +366,7 @@ class _NewsCard extends StatelessWidget {
                         errorBuilder: (_, __, ___) => Container(
                           width: 76,
                           height: 76,
-                          color: AppColors.accentGreen.withOpacity(0.10),
+                          color: AppColors.accentGreen.withValues(alpha: 0.10),
                           child: const Icon(Icons.image_not_supported_outlined,
                             color: AppColors.accentGreen, size: 25),
                         ),
@@ -374,7 +374,7 @@ class _NewsCard extends StatelessWidget {
                     : Container(
                         width: 76,
                         height: 76,
-                        color: AppColors.accentGreen.withOpacity(0.10),
+                        color: AppColors.accentGreen.withValues(alpha: 0.10),
                         child: const Icon(Icons.newspaper_rounded,
                           color: AppColors.accentGreen, size: 25),
                       ),
@@ -392,7 +392,7 @@ class _NewsCard extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.accentGreen.withOpacity(0.10),
+                            color: AppColors.accentGreen.withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
@@ -439,7 +439,7 @@ class _NewsCard extends StatelessWidget {
               Icon(
                 Icons.arrow_forward_ios_rounded,
                 size: 14,
-                color: bodyColor.withOpacity(0.7),
+                color: bodyColor.withValues(alpha: 0.7),
               ),
             ],
           ),
@@ -497,7 +497,7 @@ class EducationNewsDetailScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
             decoration: BoxDecoration(
-              color: AppColors.accentGreen.withOpacity(.10),
+              color: AppColors.accentGreen.withValues(alpha: .10),
               borderRadius: BorderRadius.circular(30),
             ),
             child: Text(
@@ -526,7 +526,7 @@ class EducationNewsDetailScreen extends StatelessWidget {
               Text(item.relativeDate, style: AppTextStyles.bodySmall(bodyColor)),
               const SizedBox(width: 10),
               Container(width: 4, height: 4, decoration: BoxDecoration(
-                color: bodyColor.withOpacity(.6), shape: BoxShape.circle,
+                color: bodyColor.withValues(alpha: .6), shape: BoxShape.circle,
               )),
               const SizedBox(width: 10),
               Expanded(
@@ -544,9 +544,9 @@ class EducationNewsDetailScreen extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(17),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceVariant.withOpacity(.45),
+              color: theme.colorScheme.surfaceVariant.withValues(alpha: .45),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: theme.dividerColor.withOpacity(.35)),
+              border: Border.all(color: theme.dividerColor.withValues(alpha: .35)),
             ),
             child: Text(
               item.summary.trim().isNotEmpty ? item.summary : item.title,

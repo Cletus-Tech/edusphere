@@ -212,7 +212,7 @@ class _ExamReviewScreenState extends State<ExamReviewScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
-                                    color: bodyColor.withOpacity(0.06),
+                                    color: bodyColor.withValues(alpha: 0.06),
                                     borderRadius: BorderRadius.circular(AppRadius.sm),
                                   ),
                                   child: Text(q.explanation!, style: AppTextStyles.bodySmall(bodyColor)),

@@ -197,6 +197,14 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                             await _saveNotificationSettings();
                           },
                         ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: _resetPreferences,
+                            icon: const Icon(Icons.restart_alt_rounded),
+                            label: const Text('Restore default preferences'),
+                          ),
+                        ),
                         const SizedBox(height: 28),
                         const Text(
                           'Change password',

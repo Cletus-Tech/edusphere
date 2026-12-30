@@ -108,7 +108,7 @@ class _JambNovelImportScreenState extends State<JambNovelImportScreen> {
     for (final file in List<PlatformFile>.from(_files)) {
       if (!mounted) return;
       try {
-        setState(() => _status = 'Extracting \${file.name}…');
+        setState(() => _status = 'Extracting ${file.name}…');
         final extracted = await _extract(file);
         final chapters = _chapters(extracted.text);
         if (chapters.isEmpty) throw Exception('No readable text was extracted. This PDF may contain scanned images.');
@@ -125,7 +125,7 @@ class _JambNovelImportScreenState extends State<JambNovelImportScreen> {
         );
         final saved = await _repository.createMaterial(material);
         if (saved case Failure(message: final message)) throw Exception(message);
-        setState(() => _status = 'Uploading original file \${file.name}…');
+        setState(() => _status = 'Uploading original file ${file.name}…');
         final queued = await _repository.queueFileUpload(
           material: material, bytes: file.bytes!, fileName: file.name, uid: uid,
         );
@@ -136,7 +136,7 @@ class _JambNovelImportScreenState extends State<JambNovelImportScreen> {
         final attached = await _repository.attachFile(material, latest);
         if (attached case Failure(message: final message)) throw Exception(message);
         imported++;
-      } catch (error) { errors.add('\${file.name}: $error'); }
+      } catch (error) { errors.add('${file.name}: $error'); }
       if (mounted) setState(() => _completed++);
     }
     if (!mounted) return;
@@ -145,7 +145,7 @@ class _JambNovelImportScreenState extends State<JambNovelImportScreen> {
       AppSnackbar.success(context, '\$imported novel file(s) imported as drafts. Review and publish them from Learning Materials.');
       Navigator.pop(context, true);
     } else {
-      AppSnackbar.error(context, '\$imported imported; \${errors.length} failed. \${errors.first}');
+      AppSnackbar.error(context, '\$imported imported; ${errors.length} failed. ${errors.first}');
     }
   }
 
@@ -169,16 +169,16 @@ class _JambNovelImportScreenState extends State<JambNovelImportScreen> {
         label: Text(_files.isEmpty ? 'Choose novel files' : 'Change selected files')),
       if (_files.isNotEmpty) ...[
         const SizedBox(height: 12),
-        Text('\${_files.length} file(s) selected', style: const TextStyle(fontWeight: FontWeight.w600)),
+        Text('${_files.length} file(s) selected', style: const TextStyle(fontWeight: FontWeight.w600)),
         ..._files.map((file) => ListTile(contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.description_outlined),
           title: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text('\${(file.size / 1024 / 1024).toStringAsFixed(2)} MB'))),
+          subtitle: Text('${(file.size / 1024 / 1024).toStringAsFixed(2)} MB'))),
       ],
       if (_processing) ...[
         const SizedBox(height: 18),
         LinearProgressIndicator(value: _files.isEmpty ? null : _completed / _files.length),
-        const SizedBox(height: 8), Text(_status), Text('\$_completed of \${_files.length} processed'),
+        const SizedBox(height: 8), Text(_status), Text('\$_completed of ${_files.length} processed'),
       ],
       const SizedBox(height: 20),
       FilledButton.icon(

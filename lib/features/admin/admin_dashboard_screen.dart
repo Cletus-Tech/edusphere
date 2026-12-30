@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/enums/content_type.dart';
 import '../../theme/app_colors.dart';
 import 'academic_structure/academic_structure_screen.dart';
 import 'academic_structure/academic_programme_manager_screen.dart';

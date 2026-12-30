@@ -4,7 +4,6 @@ import '../community/community_screen.dart';
 import '../learn/learn_screen.dart';
 import '../profile/profile_screen.dart';
 import 'home_screen.dart';
-import '../../core/enums/user_role.dart';
 import '../../models/user_model.dart';
 import '../../repositories/user_repository.dart';
 import '../../services/firebase/auth_service.dart';

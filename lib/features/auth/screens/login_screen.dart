@@ -6,6 +6,8 @@ import '../../../services/firebase/auth_service.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../shared/widgets/app_text_field.dart';
+import '../../../shared/widgets/brand_logo.dart';
+import '../../../services/config/branding_service.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../widgets/social_sign_in_button.dart';
@@ -88,11 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 24),
-                Row(children: [
-                  Container(width: 46, height: 46, decoration: BoxDecoration(gradient: AppColors.splashGradient, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.school_rounded, color: Colors.white, size: 26)),
-                  const SizedBox(width: 12),
-                  Text('Lenora', style: AppTextStyles.titleLarge(AppColors.primaryBlue).copyWith(fontWeight: FontWeight.w800)),
-                ]),
+                const BrandLogo(height: 72, width: 240),
                 const SizedBox(height: 28),
                 Text('Welcome back', style: AppTextStyles.displayLarge(textColor)),
                 const SizedBox(height: 8),

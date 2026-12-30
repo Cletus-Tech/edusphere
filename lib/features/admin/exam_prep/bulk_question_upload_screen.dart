@@ -53,21 +53,23 @@ T? _firstWhereOrNull<T>(Iterable<T> items, bool Function(T) test) {
 /// identical, just no longer duplicated when the next module is built.
 class BulkQuestionUploadScreen extends StatelessWidget {
   final ExamModel exam;
-  const BulkQuestionUploadScreen({super.key, required this.exam});
+  final String? initialTopic;
+  const BulkQuestionUploadScreen({super.key, required this.exam, this.initialTopic});
 
   @override
   Widget build(BuildContext context) {
-    return CsvImportScreen<QuestionModel>(spec: _QuestionImportSpec(exam));
+    return CsvImportScreen<QuestionModel>(spec: _QuestionImportSpec(exam, initialTopic: initialTopic));
   }
 }
 
 class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImportSpec {
   final ExamModel exam;
+  final String? initialTopic;
   final QuestionRepository repository = QuestionRepository();
   final Set<String> _existingQuestionTexts = {};
   final Set<String> _fileQuestionTexts = {};
   static const _jambClassifier = JambQuestionTopicClassifier();
-  _QuestionImportSpec(this.exam);
+  _QuestionImportSpec(this.exam, {this.initialTopic});
 
   String _normaliseQuestion(String value) => value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
@@ -86,7 +88,7 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
   }
 
   @override
-  String get screenTitle => 'Bulk Upload Questions';
+  String get screenTitle => exam.type == ExamType.jamb ? 'Bulk Upload JAMB Questions' : 'Bulk Upload Questions';
 
   @override
   List<String> get allowedExtensions => const ['csv', 'json'];
@@ -106,7 +108,8 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
       '• options: pipe-separated, e.g. Paris|London|Berlin (blank for fillInTheBlank/shortAnswer)\n'
       '• correct: pipe-separated — must match option text exactly for choice questions, '
       '"true"/"false" for trueFalse, or accepted answers for fillInTheBlank/shortAnswer\n'
-      '• explanation, difficulty, topic, aspect, points are optional';
+      '• explanation, difficulty, topic, aspect, points are optional\\n'
+      '${exam.type == ExamType.jamb ? 'Selected JAMB subject: ${exam.title}; selected year: ${exam.year}. Leave topic blank to use the topic chosen in the previous step.' : ''}';
 
   @override
   ImportRowResult<QuestionModel> parseRow(CsvRow row) {
@@ -180,6 +183,7 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
     }
     final difficulty = parsedDifficulty;
     var topic = fields.length > 6 ? fields[6].trim() : '';
+    if (topic.isEmpty && initialTopic != null) topic = initialTopic!.trim();
     var aspect = fields.length > 7 ? fields[7].trim() : '';
     var classificationStatus = topic.isEmpty ? 'needsReview' : 'manual';
     if (topic.isEmpty && exam.type == ExamType.jamb) {

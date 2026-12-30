@@ -90,6 +90,8 @@ class _ExamManagerScreenState extends State<ExamManagerScreen> {
         _ => 'Exams',
       };
 
+  bool get _jambOnly => widget.initialTypeFilter == ExamType.jamb;
+
   @override
   Widget build(BuildContext context) {
     final textColor = Theme.of(context).textTheme.headlineLarge?.color ?? AppColors.textPrimary;
@@ -129,19 +131,21 @@ class _ExamManagerScreenState extends State<ExamManagerScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               scrollDirection: Axis.horizontal,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: AppChip(label: 'All', selected: _typeFilter == null, onTap: () => setState(() => _typeFilter = null)),
-                ),
-                for (final type in ExamType.values)
+                if (!_jambOnly)
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: AppChip(
-                      label: type.name,
-                      selected: _typeFilter == type,
-                      onTap: () => setState(() => _typeFilter = type),
-                    ),
+                    child: AppChip(label: 'All', selected: _typeFilter == null, onTap: () => setState(() => _typeFilter = null)),
                   ),
+                if (!_jambOnly)
+                  for (final type in ExamType.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: AppChip(
+                        label: type.name,
+                        selected: _typeFilter == type,
+                        onTap: () => setState(() => _typeFilter = type),
+                      ),
+                    ),
               ],
             ),
           ),
@@ -157,7 +161,7 @@ class _ExamManagerScreenState extends State<ExamManagerScreen> {
                 }
                 final allExams = snapshot.data ?? const <ExamModel>[];
                 final exams = allExams.where((e) =>
-                  (_typeFilter == null || e.type == _typeFilter) &&
+                  (_jambOnly ? e.type == ExamType.jamb : (_typeFilter == null || e.type == _typeFilter)) &&
                   (_query.isEmpty || e.title.toLowerCase().contains(_query) || e.type.name.toLowerCase().contains(_query))
                 ).toList();
                 if (exams.isEmpty) {

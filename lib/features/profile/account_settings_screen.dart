@@ -170,7 +170,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                             if (value) {
                               final enabled = await MessagingService.instance
                                   .enablePushNotifications();
-                              if (!mounted) return;
+                              if (!context.mounted) return;
                               if (!enabled) {
                                 setState(() => _pushNotifications = false);
                                 AppSnackbar.error(
@@ -180,7 +180,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                                 return;
                               }
                             }
-                            if (!mounted) return;
+                            if (!context.mounted) return;
                             setState(() => _pushNotifications = value);
                             await _saveNotificationSettings();
                             if (!value) {

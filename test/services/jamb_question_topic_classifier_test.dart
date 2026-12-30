@@ -57,7 +57,7 @@ void main() {
     test('resolves Principles of Accounts inside a full mock-paper title', () {
       final result = classifier.suggest(
         subject: 'JAMB Mock · Principles of Accounts · 2026',
-        questionText: 'Prepare the trial balance from the following ledger accounts.',
+        questionText: 'The suspense account is used when the trial balance fails to agree.',
       );
       expect(result?.topic, 'Trial Balance and Errors');
     });

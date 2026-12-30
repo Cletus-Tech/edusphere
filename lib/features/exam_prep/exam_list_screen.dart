@@ -145,7 +145,7 @@ class ExamListScreen extends StatelessWidget {
 
     // Resuming an existing attempt is never blocked by an attempt
     // limit — the limit caps new attempts, not finishing a session.
-    final resumable = await ExamSessionRepository().findResumableSession(uid, exam.examId);
+    final resumable = await ExamSessionRepository().findResumableSession(uid, exam.examId, mode: mode);
     final globalFreeLimit = mode == ExamMode.practice && !isPremiumUser ? cbtSettings.freeAttemptLimit : null;
     if (resumable == null && (exam.attemptLimit != null || globalFreeLimit != null)) {
       final pastAttempts = await ExamAttemptRepository().fetchAttemptsForExam(uid, exam.examId);
@@ -159,7 +159,10 @@ class ExamListScreen extends StatelessWidget {
         }
         return;
       }
-      if (globalFreeLimit != null && pastAttempts.length >= globalFreeLimit) {
+      final practiceAttempts = globalFreeLimit == null
+          ? const <ExamAttemptModel>[]
+          : await ExamAttemptRepository().fetchAttemptsForExam(uid, exam.examId, mode: ExamMode.practice);
+      if (globalFreeLimit != null && practiceAttempts.length >= globalFreeLimit) {
         if (context.mounted) {
           _showBlockedDialog(context, 'Practice limit reached', 'You have used all $globalFreeLimit free practice attempts for this set.');
         }

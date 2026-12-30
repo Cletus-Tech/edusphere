@@ -29,7 +29,8 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _entrance = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 850),
+      duration: const Duration(milliseconds: 500),
+      value: 0.35,
     );
     _fade = CurvedAnimation(parent: _entrance, curve: Curves.easeOut);
     _scale = Tween<double>(begin: .94, end: 1).animate(
@@ -86,6 +87,8 @@ class _SplashScreenState extends State<SplashScreen>
         width: 340,
         height: 190,
         fit: BoxFit.contain,
+        loadingBuilder: (context, child, loadingProgress) =>
+            loadingProgress == null ? child : _fallbackWordmark(),
         errorBuilder: (_, __, ___) => _fallbackWordmark(),
       );
     }

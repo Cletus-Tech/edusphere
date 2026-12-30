@@ -224,16 +224,19 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
     super.initState();
     _motion = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2600),
+      duration: Duration(milliseconds: widget.animation == 'marquee' ? 9000 : 2600),
     )..repeat(reverse: widget.animation != 'marquee');
   }
 
   @override
   void didUpdateWidget(covariant _BrandDisplayPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.animation != widget.animation) {
+    if (oldWidget.animation != widget.animation ||
+        oldWidget.title != widget.title ||
+        oldWidget.subtitle != widget.subtitle) {
       _motion
         ..stop()
+        ..duration = Duration(milliseconds: widget.animation == 'marquee' ? 9000 : 2600)
         ..value = 0
         ..repeat(reverse: widget.animation != 'marquee');
     }
@@ -248,80 +251,127 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
   @override
   Widget build(BuildContext context) {
     final hasImage = (widget.imageUrl ?? '').isNotEmpty;
-    return Container(
-      constraints: const BoxConstraints(minHeight: 64),
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: widget.background,
-        borderRadius: BorderRadius.circular(14),
-        image: hasImage ? DecorationImage(
-          image: NetworkImage(widget.imageUrl!),
-          fit: BoxFit.cover,
-          colorFilter: ColorFilter.mode(Colors.black.withOpacity(.38), BlendMode.darken),
-        ) : null,
-      ),
-      child: AnimatedBuilder(
-        animation: _motion,
-        builder: (context, child) {
-          final t = _motion.value;
-          final offset = switch (widget.animation) {
-            // A true ticker: travel in one direction, leave the clipped
-            // display, then restart from the opposite edge.
-            'marquee' => Offset(1 - (2 * t), 0),
-            'bounce' => Offset(0, -.10 * (1 - (2 * t - 1).abs())),
-            'slide' => Offset(-.12 + .24 * t, 0),
-            _ => Offset.zero,
-          };
-          final scale = widget.animation == 'pulse' ? 1 + (.035 * t) : 1.0;
-          final opacity = widget.animation == 'fade' ? .68 + (.32 * t) : 1.0;
-          final angle = widget.animation == 'sway' ? -.018 + (.036 * t) : 0.0;
-          return ClipRect(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final horizontalTravel = widget.animation == 'marquee'
-                    ? constraints.maxWidth
-                    : offset.dx * 120;
-                return Center(
-                  child: Transform.translate(
-                    offset: Offset(horizontalTravel, offset.dy * 45),
-                    child: Transform.rotate(
-                      angle: angle,
-                      child: Transform.scale(
-                        scale: scale,
-                        child: Opacity(
-                          opacity: opacity,
-                          child: child,
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          );
-        },
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            if (widget.title.isNotEmpty)
-              Text(widget.title,
-                maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(color: widget.textColor, fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  shadows: const [Shadow(color: Colors.black54, blurRadius: 6)])),
-            if (widget.subtitle.isNotEmpty) ...[
-              const SizedBox(height: 3),
-              Text(widget.subtitle, maxLines: 1, softWrap: false,
-                overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                style: TextStyle(color: widget.textColor.withOpacity(.94), fontSize: 12,
-                  shadows: const [Shadow(color: Colors.black54, blurRadius: 5)])),
-            ],
-          ],
+    final message = [widget.title, widget.subtitle]
+        .where((part) => part.trim().isNotEmpty)
+        .join('   •   ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Keep the campaign artwork unobstructed. Message text is deliberately
+        // moved into its own strip below the image.
+        Container(
+          height: hasImage ? 112 : 14,
+          decoration: BoxDecoration(
+            color: widget.background,
+            borderRadius: BorderRadius.circular(12),
+            image: hasImage ? DecorationImage(
+              image: NetworkImage(widget.imageUrl!),
+              fit: BoxFit.cover,
+            ) : null,
+          ),
         ),
-      ),
+        if (message.isNotEmpty) ...[
+          const SizedBox(height: 5),
+          Container(
+            height: 38,
+            clipBehavior: Clip.hardEdge,
+            decoration: BoxDecoration(
+              color: widget.background,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: ClipRect(
+              child: widget.animation == 'marquee'
+                  ? _MarqueeMessage(
+                      text: message,
+                      color: widget.textColor,
+                      controller: _motion,
+                    )
+                  : AnimatedBuilder(
+                      animation: _motion,
+                      builder: (context, child) {
+                        final t = _motion.value;
+                        final offset = switch (widget.animation) {
+                          'bounce' => Offset(0, -.12 * (1 - (2 * t - 1).abs())),
+                          'slide' => Offset(-.10 + .20 * t, 0),
+                          _ => Offset.zero,
+                        };
+                        final scale = widget.animation == 'pulse' ? 1 + (.035 * t) : 1.0;
+                        final opacity = widget.animation == 'fade' ? .68 + (.32 * t) : 1.0;
+                        final angle = widget.animation == 'sway' ? -.018 + (.036 * t) : 0.0;
+                        return Center(
+                          child: Transform.translate(
+                            offset: Offset(offset.dx * 120, offset.dy * 28),
+                            child: Transform.rotate(
+                              angle: angle,
+                              child: Transform.scale(
+                                scale: scale,
+                                child: Opacity(opacity: opacity, child: child),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                      child: Text(message,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: widget.textColor,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: .2,
+                        )),
+                    ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _MarqueeMessage extends StatelessWidget {
+  final String text;
+  final Color color;
+  final AnimationController controller;
+
+  const _MarqueeMessage({
+    required this.text,
+    required this.color,
+    required this.controller,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return AnimatedBuilder(
+          animation: controller,
+          builder: (context, child) {
+            return Transform.translate(
+              offset: Offset(
+                constraints.maxWidth - (constraints.maxWidth + 360) * controller.value,
+                0,
+              ),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: child,
+              ),
+            );
+          },
+          child: Text(
+            text,
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              color: color,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              letterSpacing: .2,
+            ),
+          ),
+        );
+      },
     );
   }
 }

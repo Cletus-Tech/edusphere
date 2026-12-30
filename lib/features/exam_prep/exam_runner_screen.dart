@@ -23,8 +23,8 @@ import 'gigatic_candidate_camera.dart';
 /// bookmark any question, and auto-save every change.
 ///
 /// Stage 4.8C Part 1 adds the pieces that were deliberately deferred:
-/// a timer (hard countdown + auto-submit for [ExamMode.official]/
-/// [ExamMode.mock], elapsed-time display for [ExamMode.practice]),
+/// a hard countdown + auto-submit for official/mock exams, and an
+/// optional student-entered countdown (or elapsed-time display) for practice,
 /// the gated calculator ([ExamModel.calculatorType]),
 /// per-session option shuffling ([ExamModel.shuffleOptions]), and
 /// Submit — which scores the session via [scoreExamSession], writes

@@ -6,6 +6,7 @@ import '../../shared/widgets/state_views.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../learn/learning_materials/material_detail_screen.dart';
+import 'jamb_novel_reader_screen.dart';
 import '../learn/learning_materials/widgets/material_card.dart';
 
 /// Dedicated student library for the prescribed JAMB Literature-in-English
@@ -106,7 +107,9 @@ class JambNovelLibraryScreen extends StatelessWidget {
                   material: novel,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => MaterialDetailScreen(material: novel),
+                      builder: (_) => (novel.richTextContent?.contains('lenora_jamb_novel_v1') == true)
+                          ? JambNovelReaderScreen(material: novel)
+                          : MaterialDetailScreen(material: novel),
                     ),
                   ),
                 );

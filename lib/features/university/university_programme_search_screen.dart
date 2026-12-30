@@ -102,18 +102,23 @@ class _UniversityProgrammeSearchScreenState extends State<UniversityProgrammeSea
   Future<void> _showResults() async {
     if (_openingResults || !mounted) return;
     _openingResults = true;
-    await Navigator.of(context).push(PageRouteBuilder(
-      transitionDuration: Duration.zero,
-      reverseTransitionDuration: Duration.zero,
-      pageBuilder: (_, __, ___) => _UniversitySearchResultsPage(
-        query: _query,
-        ownership: _ownership,
-        location: _state,
-        courseArea: _courseArea,
-        priority: _priority,
-      ),
-    ));
-    _openingResults = false;
+    try {
+      await Navigator.of(context).push(PageRouteBuilder(
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        pageBuilder: (_, __, ___) => _UniversitySearchResultsPage(
+          query: _query,
+          ownership: _ownership,
+          location: _state,
+          courseArea: _courseArea,
+          priority: _priority,
+        ),
+      ));
+    } finally {
+      // A route transition can fail during teardown; never leave the
+      // preference page permanently locked against opening results again.
+      _openingResults = false;
+    }
   }
 
   Widget _choiceTile({required IconData icon, required String title, required String value, required VoidCallback onTap}) {

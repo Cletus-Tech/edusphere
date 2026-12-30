@@ -40,6 +40,7 @@ class CourseManagerScreen extends StatefulWidget {
 
 class _CourseManagerScreenState extends State<CourseManagerScreen> {
   final CourseRepository _repository = CourseRepository();
+  final TextEditingController _searchController = TextEditingController();
   late final Stream<List<CourseModel>> _stream;
 
   @override
@@ -51,6 +52,12 @@ class _CourseManagerScreenState extends State<CourseManagerScreen> {
           .where('levelId', isEqualTo: widget.levelId)
           .where('semesterId', isEqualTo: widget.semesterId),
     );
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _openForm({CourseModel? existing}) async {
@@ -182,6 +189,25 @@ class _CourseManagerScreenState extends State<CourseManagerScreen> {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
             child: Text('Under ${widget.parentLabel}', style: AppTextStyles.bodySmall(bodyColor)),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Search course title or code',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: () { _searchController.clear(); setState(() {}); },
+                        icon: const Icon(Icons.close),
+                      ),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ),
           Expanded(
             child: StreamBuilder<List<CourseModel>>(
               stream: _stream,
@@ -192,12 +218,16 @@ class _CourseManagerScreenState extends State<CourseManagerScreen> {
                 if (snapshot.hasError) {
                   return const ErrorView(message: 'Could not load courses.');
                 }
-                final courses = [...(snapshot.data ?? const <CourseModel>[])]
+                final allCourses = [...(snapshot.data ?? const <CourseModel>[])]
                   ..sort((a, b) => a.title.compareTo(b.title));
+                final query = _searchController.text.trim().toLowerCase();
+                final courses = allCourses.where((course) => query.isEmpty || course.title.toLowerCase().contains(query) || course.code.toLowerCase().contains(query)).toList();
                 if (courses.isEmpty) {
-                  return const EmptyView(
+                  return EmptyView(
                     icon: Icons.menu_book_outlined,
-                    message: 'No courses yet — tap + to add the first one.',
+                    message: allCourses.isEmpty
+                        ? 'No courses yet — tap + to add the first one.'
+                        : 'No courses match your search. Try another title or code.',
                   );
                 }
                 return ListView.builder(
@@ -217,6 +247,10 @@ class _CourseManagerScreenState extends State<CourseManagerScreen> {
                                   Text(course.title, style: AppTextStyles.titleMedium(textColor)),
                                   if (course.code.isNotEmpty)
                                     Text(course.code, style: AppTextStyles.bodySmall(bodyColor)),
+                                  if (course.description?.isNotEmpty == true) ...[
+                                    const SizedBox(height: 4),
+                                    Text(course.description!, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppTextStyles.bodySmall(bodyColor)),
+                                  ],
                                 ],
                               ),
                             ),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/enums/content_type.dart';
 import '../../theme/app_colors.dart';
 import 'academic_structure/academic_structure_screen.dart';
 import 'academic_structure/academic_programme_manager_screen.dart';
@@ -12,7 +11,6 @@ import 'cbt/cbt_control_center_screen.dart';
 import 'notifications/admin_notifications_screen.dart';
 import 'creator_profile/creator_profile_management_screen.dart';
 import 'exam_prep/subject_manager_screen.dart';
-import 'exam_prep/exam_manager_screen.dart';
 import 'exam_prep/jamb_question_bank_screen.dart';
 import 'exam_prep/jamb_mock_exam_bank_screen.dart';
 import 'exam_prep/bulk_jamb_syllabus_upload_screen.dart';

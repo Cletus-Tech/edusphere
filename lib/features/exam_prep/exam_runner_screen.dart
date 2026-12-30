@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/enums/content_type.dart';
 import '../../core/utils/result.dart';
+import '../../core/utils/app_logger.dart';
 import '../../models/exam_model.dart';
 import '../../models/exam_session_model.dart';
 import '../../repositories/learning_repository.dart';
@@ -115,114 +116,143 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
   }
 
   Future<void> _loadOrCreateSession() async {
-    final uid = AuthService().currentUser?.uid;
-    if (uid == null) {
+    if (mounted) {
       setState(() {
-        _loading = false;
-        _loadError = 'You need to be signed in to start an exam.';
+        _loading = true;
+        _loadError = null;
       });
-      return;
     }
-
-    final bankLimit = widget.exam.totalQuestions > 0
-        ? widget.exam.totalQuestions
-        : (widget.questionIdsOverride != null ? 500 : 50);
-    final fullBank = await _questionRepo.fetchPageForExam(widget.exam.examId, limit: bankLimit);
-    final override = widget.questionIdsOverride;
-    final bank = override == null
-        ? fullBank
-        : fullBank.where((q) => override.contains(q.questionId)).toList();
-    if (bank.isEmpty) {
-      setState(() {
-        _loading = false;
-        _loadError = 'No questions have been added to this exam yet.';
-      });
-      return;
-    }
-    final byId = {for (final q in bank) q.questionId: q};
-
-    // A retry (questionIdsOverride set) always starts a brand-new
-    // session scoped to just those questions — resuming an old session
-    // here would pull back the full original bank, defeating the point.
-    var session = override == null ? await _sessionRepo.findResumableSession(uid, widget.exam.examId) : null;
-    var createdNewSession = false;
-
-    if (session == null) {
-      createdNewSession = true;
-      final order = bank.map((q) => q.questionId).toList();
-      final shouldShuffle = widget.shuffleQuestionsOverride ?? widget.exam.shuffleQuestions;
-      if (shouldShuffle) order.shuffle();
-      final maxQuestions = widget.maxQuestionsOverride;
-      if (maxQuestions != null && maxQuestions > 0 && order.length > maxQuestions) {
-        order.removeRange(maxQuestions, order.length);
-      }
-
-      final optionOrder = <String, dynamic>{};
-      if (widget.exam.shuffleOptions) {
-        for (final q in bank) {
-          if (q.options.isEmpty) continue;
-          final indices = List<int>.generate(q.options.length, (i) => i)..shuffle();
-          optionOrder[q.questionId] = indices;
-        }
-      }
-
-      // Stage CBT-2: was `const mode = ExamMode.practice` — the runner's
-      // own doc comment called this "the mode picker" the day one
-      // existed. `widget.mode` defaults to practice, so every call site
-      // that doesn't pass one keeps today's exact behavior.
-      final mode = widget.mode;
-      final now = DateTime.now();
-      session = ExamSessionModel(
-        sessionId: _sessionRepo.newId(),
-        examId: widget.exam.examId,
-        userId: uid,
-        mode: mode,
-        status: ExamSessionStatus.inProgress,
-        questionOrder: order,
-        optionOrder: optionOrder,
-        remainingSeconds: mode == ExamMode.practice ? null : widget.exam.durationMinutes * 60,
-        startedAt: now,
-        lastSavedAt: now,
-      );
-      final savedSession = await _sessionRepo.save(session);
-      if (savedSession case Failure(message: final message)) {
+    try {
+      final uid = AuthService().currentUser?.uid;
+      if (uid == null) {
         if (!mounted) return;
         setState(() {
           _loading = false;
-          _loadError = 'Could not save this exam session: $message';
+          _loadError = 'You need to be signed in to start an exam.';
         });
         return;
       }
-    }
 
-    final ordered = session.questionOrder.map((id) => byId[id]).whereType<QuestionModel>().toList();
-    if (ordered.isEmpty) {
+      final bankLimit = widget.exam.totalQuestions > 0
+          ? widget.exam.totalQuestions
+          : (widget.questionIdsOverride != null ? 500 : 50);
+      final fullBank = await _questionRepo.fetchPageForExam(widget.exam.examId, limit: bankLimit);
+      if (!mounted) return;
+      final override = widget.questionIdsOverride;
+      final bank = override == null
+          ? fullBank
+          : fullBank.where((q) => override.contains(q.questionId)).toList();
+      if (bank.isEmpty) {
+        setState(() {
+          _loading = false;
+          _loadError = 'No questions have been added to this exam yet.';
+        });
+        return;
+      }
+      final byId = {for (final q in bank) q.questionId: q};
+
+      var session = override == null
+          ? await _sessionRepo.findResumableSession(uid, widget.exam.examId)
+          : null;
+      if (!mounted) return;
+      var createdNewSession = false;
+
+      if (session == null) {
+        createdNewSession = true;
+        final order = bank.map((q) => q.questionId).toList();
+        final shouldShuffle = widget.shuffleQuestionsOverride ?? widget.exam.shuffleQuestions;
+        if (shouldShuffle) order.shuffle();
+        final maxQuestions = widget.maxQuestionsOverride;
+        if (maxQuestions != null && maxQuestions > 0 && order.length > maxQuestions) {
+          order.removeRange(maxQuestions, order.length);
+        }
+
+        final optionOrder = <String, dynamic>{};
+        if (widget.exam.shuffleOptions) {
+          for (final q in bank) {
+            if (q.options.isEmpty) continue;
+            final indices = List<int>.generate(q.options.length, (i) => i)..shuffle();
+            optionOrder[q.questionId] = indices;
+          }
+        }
+
+        final mode = widget.mode;
+        final now = DateTime.now();
+        session = ExamSessionModel(
+          sessionId: _sessionRepo.newId(),
+          examId: widget.exam.examId,
+          userId: uid,
+          mode: mode,
+          status: ExamSessionStatus.inProgress,
+          questionOrder: order,
+          optionOrder: optionOrder,
+          remainingSeconds: mode == ExamMode.practice ? null : widget.exam.durationMinutes * 60,
+          startedAt: now,
+          lastSavedAt: now,
+        );
+        final savedSession = await _sessionRepo.save(session);
+        if (!mounted) return;
+        if (savedSession case Failure(message: final message)) {
+          setState(() {
+            _loading = false;
+            _loadError = 'Could not save this exam session: $message';
+          });
+          return;
+        }
+      }
+
+      final ordered = session.questionOrder.map((id) => byId[id]).whereType<QuestionModel>().toList();
+      if (ordered.isEmpty) {
+        setState(() {
+          _loading = false;
+          _loadError = "This session's questions could not be loaded.";
+        });
+        return;
+      }
+
+      for (final q in ordered) {
+        if (q.type == QuestionType.fillInTheBlank || q.type == QuestionType.shortAnswer) {
+          final existing = session.answers[q.questionId];
+          _textControllers[q.questionId] = TextEditingController(
+            text: existing is String ? existing : '',
+          );
+        }
+      }
+
+      setState(() {
+        _session = session;
+        _newSessionAwaitingCamera = createdNewSession;
+        _questions = ordered;
+        _currentIndex = session!.currentQuestionIndex.clamp(0, ordered.length - 1);
+        _elapsedSeconds = DateTime.now().difference(session.startedAt).inSeconds.clamp(0, 1 << 30);
+        _loading = false;
+      });
+      _markVisited(_currentIndex);
+      if (_gigaticSettingsResolved && (!_gigaticRequired || _gigaticCameraReady)) {
+        _startTicker();
+      }
+    } catch (error, stackTrace) {
+      AppLogger.error(
+        'Failed to load or resume exam session.',
+        tag: 'exam-runner',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadError = "This session's questions could not be loaded.";
+        _loadError = friendlyErrorMessage(error);
       });
-      return;
     }
+  }
 
-    for (final q in ordered) {
-      if (q.type == QuestionType.fillInTheBlank || q.type == QuestionType.shortAnswer) {
-        final existing = session.answers[q.questionId];
-        _textControllers[q.questionId] = TextEditingController(text: existing is String ? existing : '');
-      }
-    }
-
+  void _retryLoad() {
+    if (!mounted) return;
     setState(() {
-      _session = session;
-      _newSessionAwaitingCamera = createdNewSession;
-      _questions = ordered;
-      _currentIndex = session!.currentQuestionIndex.clamp(0, ordered.length - 1);
-      _elapsedSeconds = DateTime.now().difference(session.startedAt).inSeconds.clamp(0, 1 << 30);
-      _loading = false;
+      _loading = true;
+      _loadError = null;
     });
-    _markVisited(_currentIndex);
-    if (_gigaticSettingsResolved && (!_gigaticRequired || _gigaticCameraReady)) {
-      _startTicker();
-    }
+    _loadOrCreateSession();
   }
 
   void _onGigaticRequiredChanged(bool required) {
@@ -469,7 +499,23 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     if (_loadError != null || _session == null) {
       return Scaffold(
         appBar: AppBar(title: Text(widget.exam.title)),
-        body: ErrorView(message: _loadError ?? 'Something went wrong.'),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ErrorView(message: _loadError ?? 'Something went wrong.'),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: _retryLoad,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Try again'),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
     }
 

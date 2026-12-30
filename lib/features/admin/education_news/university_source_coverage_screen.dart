@@ -14,12 +14,20 @@ class UniversitySourceCoverageScreen extends StatefulWidget {
 class _UniversitySourceCoverageScreenState extends State<UniversitySourceCoverageScreen> {
   final _client = Supabase.instance.client;
   late final Stream<List<Map<String, dynamic>>> _coverage;
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
 
   @override
   void initState() {
     super.initState();
     _coverage = _client.from('lenora_university_source_coverage')
         .stream(primaryKey: ['id']).order('university_name');
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _addChannel(Map<String, dynamic> university) async {
@@ -151,6 +159,11 @@ class _UniversitySourceCoverageScreenState extends State<UniversitySourceCoverag
           final rows = snapshot.data!;
           final blocked = rows.where((e) => e['primary_status'] == 'blocked').length;
           final ready = rows.where((e) => e['fallback_status'] == 'available').length;
+          final visibleRows = rows.where((row) => _query.isEmpty ||
+            (row['university_name']?.toString().toLowerCase().contains(_query) ?? false) ||
+            (row['primary_url']?.toString().toLowerCase().contains(_query) ?? false) ||
+            (row['coverage_notes']?.toString().toLowerCase().contains(_query) ?? false)
+          ).toList();
           return ListView(padding: const EdgeInsets.all(16), children: [
             Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('Coverage health', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
@@ -164,7 +177,24 @@ class _UniversitySourceCoverageScreenState extends State<UniversitySourceCoverag
               ]),
             ]))),
             const SizedBox(height: 12),
-            ...rows.map((row) => _CoverageCard(
+            TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+              decoration: InputDecoration(
+                hintText: 'Search university or website',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isEmpty ? null : IconButton(
+                  tooltip: 'Clear search',
+                  onPressed: () { _searchController.clear(); setState(() => _query = ''); },
+                  icon: const Icon(Icons.close),
+                ),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (visibleRows.isEmpty)
+              const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No universities match this search.'))),
+            ...visibleRows.map((row) => _CoverageCard(
               row: row,
               onAdd: () => _addChannel(row),
               onPause: _pauseChannel,

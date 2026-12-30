@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 import '../../models/app_settings_models.dart';
 import '../../services/config/branding_service.dart';
 import '../../services/firebase/auth_service.dart';
@@ -135,6 +136,8 @@ class LenoraBrandHeader extends StatelessWidget {
                   title: branding.brandDisplayTitle,
                   subtitle: branding.brandDisplaySubtitle,
                   imageUrl: branding.brandDisplayImageUrl,
+                  mediaUrls: branding.brandDisplayMediaUrls,
+                  mediaTypes: branding.brandDisplayMediaTypes,
                   background: displayColor,
                   textColor: textColor,
                   animation: branding.brandDisplayAnimation,
@@ -203,6 +206,8 @@ class _BrandDisplayPanel extends StatefulWidget {
   final String title;
   final String subtitle;
   final String? imageUrl;
+  final List<String> mediaUrls;
+  final List<String> mediaTypes;
   final Color background;
   final Color textColor;
   final String animation;
@@ -215,6 +220,8 @@ class _BrandDisplayPanel extends StatefulWidget {
     required this.title,
     required this.subtitle,
     required this.imageUrl,
+    required this.mediaUrls,
+    required this.mediaTypes,
     required this.background,
     required this.textColor,
     required this.animation,
@@ -262,16 +269,39 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
   }
 
   Future<void> _openAction(String? rawUrl) async {
-    final value = rawUrl?.trim() ?? '';
+    var value = rawUrl?.trim() ?? '';
+    if (value.isEmpty) return;
+    if (!value.contains('://')) value = 'https://$value';
     final uri = Uri.tryParse(value);
     if (uri == null || !uri.hasAuthority ||
-        (uri.scheme != 'https' && uri.scheme != 'http')) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+        (uri.scheme != 'https' && uri.scheme != 'http')) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This billboard link is not valid. Check the URL in Admin Branding.')),
+      );
+      return;
+    }
+    try {
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open this billboard link. Please try again.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open this billboard link.')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final hasImage = (widget.imageUrl ?? '').isNotEmpty;
+    final mediaUrls = widget.mediaUrls.isNotEmpty
+        ? widget.mediaUrls
+        : ((widget.imageUrl ?? '').isNotEmpty ? [widget.imageUrl!] : <String>[]);
+    final mediaTypes = widget.mediaTypes.length == mediaUrls.length
+        ? widget.mediaTypes
+        : List<String>.filled(mediaUrls.length, 'image');
     final message = [widget.title, widget.subtitle]
         .where((part) => part.trim().isNotEmpty)
         .join('   •   ');
@@ -280,17 +310,14 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
       children: [
         // Keep the campaign artwork unobstructed. Message text is deliberately
         // moved into its own strip below the image.
-        Container(
-          height: hasImage ? 88 : 12,
-          decoration: BoxDecoration(
-            color: widget.background,
-            borderRadius: BorderRadius.zero,
-            image: hasImage ? DecorationImage(
-              image: NetworkImage(widget.imageUrl!),
-              fit: BoxFit.cover,
-            ) : null,
-          ),
-        ),
+        if (mediaUrls.isNotEmpty)
+          _BrandDisplayMediaCarousel(
+            urls: mediaUrls,
+            types: mediaTypes,
+            background: widget.background,
+          )
+        else if (message.isEmpty)
+          const SizedBox.shrink(),
         if (message.isNotEmpty) ...[
           const SizedBox(height: 5),
           Container(
@@ -448,6 +475,158 @@ class _MarqueeMessage extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+
+class _BrandDisplayMediaCarousel extends StatefulWidget {
+  final List<String> urls;
+  final List<String> types;
+  final Color background;
+  const _BrandDisplayMediaCarousel({
+    required this.urls, required this.types, required this.background,
+  });
+
+  @override
+  State<_BrandDisplayMediaCarousel> createState() => _BrandDisplayMediaCarouselState();
+}
+
+class _BrandDisplayMediaCarouselState extends State<_BrandDisplayMediaCarousel> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        SizedBox(
+          height: 88,
+          child: PageView.builder(
+            itemCount: widget.urls.length,
+            onPageChanged: (value) => setState(() => _index = value),
+            itemBuilder: (context, index) {
+              final isVideo = widget.types[index] == 'video';
+              return Container(
+                color: widget.background,
+                width: double.infinity,
+                child: isVideo
+                    ? _BrandDisplayVideo(url: widget.urls[index])
+                    : Image.network(
+                        widget.urls[index],
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Center(
+                          child: Icon(Icons.broken_image_outlined, color: Colors.white),
+                        ),
+                      ),
+              );
+            },
+          ),
+        ),
+        if (widget.urls.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(widget.urls.length, (index) => Container(
+                width: index == _index ? 14 : 5,
+                height: 4,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                decoration: BoxDecoration(
+                  color: index == _index ? Theme.of(context).colorScheme.primary : Colors.grey,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              )),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _BrandDisplayVideo extends StatefulWidget {
+  final String url;
+  const _BrandDisplayVideo({required this.url});
+
+  @override
+  State<_BrandDisplayVideo> createState() => _BrandDisplayVideoState();
+}
+
+class _BrandDisplayVideoState extends State<_BrandDisplayVideo> {
+  VideoPlayerController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialise();
+  }
+
+  Future<void> _initialise() async {
+    final controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+    _controller = controller;
+    try {
+      await controller.initialize();
+      await controller.setLooping(true);
+      await controller.setVolume(0);
+      if (mounted) {
+        setState(() {});
+        await controller.play();
+      }
+    } catch (_) {
+      if (mounted) setState(() {});
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _BrandDisplayVideo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) {
+      _controller?.dispose();
+      _controller = null;
+      _initialise();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) {
+      return const Center(child: Icon(Icons.play_circle_outline, color: Colors.white, size: 32));
+    }
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        SizedBox.expand(
+          child: FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: controller.value.size.width,
+              height: controller.value.size.height,
+              child: VideoPlayer(controller),
+            ),
+          ),
+        ),
+        IconButton(
+          onPressed: () {
+            if (controller.value.isPlaying) {
+              controller.pause();
+            } else {
+              controller.play();
+            }
+            setState(() {});
+          },
+          icon: Icon(
+            controller.value.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_fill,
+            color: Colors.white,
+            size: 32,
+          ),
+        ),
+      ],
     );
   }
 }

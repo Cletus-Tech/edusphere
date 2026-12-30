@@ -11,6 +11,18 @@ class JambTopicSuggestion {
 class JambQuestionTopicClassifier {
   const JambQuestionTopicClassifier();
 
+  static const Map<String, String> _subjectAliases = {
+    'english': 'use of english',
+    'english language': 'use of english',
+    'lit in english': 'literature in english',
+    'literature': 'literature in english',
+    'crs': 'christian religious studies',
+    'christian religious knowledge': 'christian religious studies',
+    'irs': 'islamic religious studies',
+    'islamic religious knowledge': 'islamic religious studies',
+    'agricultural science': 'agriculture',
+  };
+
   static const Map<String, Map<String, List<String>>> _rules = {
     'use of english': {
       'Comprehension': ['passage', 'according to the passage', 'the writer', 'the author', 'paragraph', 'implied', 'inference'],
@@ -46,29 +58,116 @@ class JambQuestionTopicClassifier {
       'Heat and Thermodynamics': ['temperature', 'specific heat', 'latent heat', 'thermal', 'gas law'],
       'Modern Physics': ['radioactivity', 'half-life', 'photoelectric', 'nuclear', 'isotope'],
     },
+    'economics': {
+      'Demand and Supply': ['law of demand', 'law of supply', 'demand curve', 'supply curve', 'elasticity of demand', 'elasticity of supply'],
+      'Production and Costs': ['factors of production', 'division of labour', 'economies of scale', 'marginal cost', 'total cost', 'opportunity cost'],
+      'Market Structures': ['perfect competition', 'monopoly', 'oligopoly', 'monopolistic competition', 'market equilibrium'],
+      'National Income': ['gross domestic product', 'gross national product', 'national income', 'per capita income', 'circular flow'],
+      'Money and Inflation': ['money supply', 'inflation', 'deflation', 'purchasing power', 'central bank'],
+      'Banking and Finance': ['commercial bank', 'credit creation', 'interest rate', 'monetary policy', 'capital market'],
+      'Public Finance': ['public expenditure', 'taxation', 'government revenue', 'fiscal policy', 'budget deficit'],
+      'International Trade': ['balance of payments', 'balance of trade', 'exchange rate', 'tariff', 'comparative advantage'],
+      'Economic Development': ['economic growth', 'unemployment', 'poverty', 'industrialization', 'development planning'],
+    },
+    'government': {
+      'Political Concepts and Principles': ['sovereignty', 'legitimacy', 'political culture', 'political socialization', 'rule of law'],
+      'Constitution and Constitutionalism': ['constitution', 'constitutionalism', 'federalism', 'separation of powers', 'checks and balances'],
+      'Institutions of Government': ['legislature', 'executive', 'judiciary', 'civil service', 'local government'],
+      'Political Parties and Elections': ['political party', 'electoral system', 'election', 'voting', 'party system'],
+      'Public Administration': ['public administration', 'bureaucracy', 'public corporation', 'local government reform'],
+      'Nigerian Political Development': ['nationalism', 'colonial rule', 'military rule', 'first republic', 'independence'],
+      'International Relations': ['foreign policy', 'united nations', 'ecowas', 'african union', 'diplomacy'],
+    },
+    'literature in english': {
+      'Literary Terms and Devices': ['metaphor', 'simile', 'personification', 'irony', 'imagery', 'alliteration', 'symbolism'],
+      'Poetry': ['stanza', 'rhyme scheme', 'rhythm', 'poetic persona', 'sonnet', 'enjambment', 'verse'],
+      'Prose': ['protagonist', 'narrator', 'plot', 'setting', 'characterization', 'point of view', 'novel'],
+      'Drama': ['soliloquy', 'monologue', 'stage direction', 'tragic hero', 'dramatic irony', 'act', 'scene'],
+      'Literary Appreciation': ['theme', 'tone', 'mood', 'style', 'conflict', 'symbol', 'satire'],
+    },
+    'geography': {
+      'Map Reading and Techniques': ['map scale', 'contour', 'bearing', 'latitude', 'longitude', 'grid reference', 'topographical map'],
+      'Weather and Climate': ['rainfall', 'humidity', 'temperature', 'climate', 'wind system', 'pressure belt', 'monsoon'],
+      'Landforms and Processes': ['erosion', 'weathering', 'deposition', 'volcano', 'earthquake', 'river valley', 'glaciation'],
+      'Population and Settlement': ['population density', 'migration', 'urbanization', 'settlement pattern', 'population distribution'],
+      'Economic Geography': ['agriculture', 'mineral resources', 'manufacturing', 'transportation', 'trade route', 'industrial location'],
+      'Environmental Geography': ['desertification', 'deforestation', 'pollution', 'conservation', 'climate change'],
+    },
+    'commerce': {
+      'Trade and Business': ['home trade', 'foreign trade', 'retail trade', 'wholesale trade', 'trade by barter', 'e-commerce'],
+      'Business Organization': ['sole proprietorship', 'partnership', 'limited liability', 'cooperative society', 'joint stock'],
+      'Marketing': ['marketing mix', 'advertising', 'market segmentation', 'branding', 'sales promotion'],
+      'Banking and Finance': ['commercial bank', 'central bank', 'cheque', 'credit', 'capital market', 'stock exchange'],
+      'Insurance': ['insurance premium', 'indemnity', 'insurable interest', 'reinsurance', 'risk pooling'],
+      'Transport and Warehousing': ['warehousing', 'shipping', 'air transport', 'containerization', 'distribution channel'],
+    },
+    'accounting': {
+      'Bookkeeping and Source Documents': ['source document', 'journal', 'cash book', 'petty cash', 'ledger'],
+      'Trial Balance and Errors': ['trial balance', 'suspense account', 'error of omission', 'error of commission', 'rectification'],
+      'Financial Statements': ['income statement', 'balance sheet', 'statement of financial position', 'depreciation', 'accrual'],
+      'Partnership and Company Accounts': ['partnership appropriation', 'goodwill', 'share capital', 'dividend', 'debenture'],
+      'Cost Accounting': ['marginal costing', 'break-even', 'fixed cost', 'variable cost', 'overhead'],
+      'Public Sector Accounting': ['public fund', 'appropriation account', 'government accounting', 'budgetary control'],
+    },
+    'agriculture': {
+      'Soil Science': ['soil profile', 'soil texture', 'soil fertility', 'soil erosion', 'soil pH', 'humus'],
+      'Crop Production': ['crop rotation', 'planting distance', 'germination', 'photosynthesis', 'harvesting', 'nursery'],
+      'Animal Production': ['ruminant', 'poultry', 'livestock', 'incubation', 'weaning', 'animal nutrition'],
+      'Farm Management and Economics': ['farm records', 'farm budgeting', 'farm machinery', 'farm manager', 'agricultural credit'],
+      'Agricultural Ecology': ['pest control', 'weed control', 'disease control', 'agroforestry', 'irrigation'],
+      'Agricultural Extension': ['extension worker', 'extension services', 'demonstration method', 'farm settlement'],
+    },
+    'christian religious studies': {
+      'Old Testament': ['creation', 'abraham', 'moses', 'exodus', 'ten commandments', 'covenant', 'prophet'],
+      'Life and Teachings of Jesus': ['parable', 'miracle', 'sermon on the mount', 'beatitudes', 'crucifixion', 'resurrection'],
+      'Acts and Early Church': ['pentecost', 'apostle', 'early church', 'paul', 'missionary journey', 'holy spirit'],
+      'Christian Ethics': ['forgiveness', 'love your neighbour', 'humility', 'honesty', 'stewardship', 'christian living'],
+    },
+    'islamic religious studies': {
+      'Quran and Hadith': ['quran', 'surah', 'hadith', 'sunnah', 'revelation', 'tajwid'],
+      'Faith and Belief': ['tawhid', 'shirk', 'iman', 'angels', 'articles of faith', 'day of judgement'],
+      'Worship and Practices': ['salah', 'zakat', 'sawm', 'hajj', 'ablution', 'wudu'],
+      'Prophets and Messengers': ['prophet muhammad', 'ibrahim', 'musa', 'isa', 'messenger', 'hijrah'],
+      'Islamic History and Ethics': ['caliphate', 'hijrah', 'ummah', 'justice', 'charity', 'islamic civilization'],
+    },
   };
 
   JambTopicSuggestion? suggest({required String subject, required String questionText}) {
-    final key = subject.trim().toLowerCase();
-    final rules = _rules.entries.where((entry) => key == entry.key || key.contains(entry.key) || entry.key.contains(key)).toList();
+    final rawSubject = subject.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), ' ').replaceAll(RegExp(r'\\s+'), ' ');
+    final key = _subjectAliases[rawSubject] ?? rawSubject;
+    final rules = _rules.entries.where((entry) => key == entry.key || key.contains(entry.key)).toList();
     if (rules.isEmpty) return null;
+
     final text = ' ${questionText.toLowerCase().replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')} ';
     String? bestTopic;
     int bestScore = 0;
     int secondScore = 0;
+    List<String> bestMatches = const [];
+
     for (final topic in rules.first.value.entries) {
-      final score = topic.value.where((term) => text.contains(' ${term.toLowerCase()} ') || text.contains(term.toLowerCase())).length;
+      final matched = topic.value.where((term) {
+        final normalized = term.toLowerCase();
+        return text.contains(' $normalized ') || text.contains(normalized);
+      }).toList();
+      final score = matched.length;
       if (score > bestScore) {
         secondScore = bestScore;
         bestScore = score;
         bestTopic = topic.key;
+        bestMatches = matched;
       } else if (score > secondScore) {
         secondScore = score;
       }
     }
-    // Require at least two matching signals, or one distinctive phrase.
-    // Ties are intentionally unresolved to prevent confident mislabelling.
-    if (bestTopic == null || bestScore == 0 || (bestScore == secondScore && secondScore > 0)) return null;
+
+    // Require two independent signals, or one distinctive multi-word phrase.
+    // Ties and weak matches remain for administrator review.
+    final hasDistinctivePhrase = bestMatches.any((term) => term.contains(' ') || term.length >= 12);
+    if (bestTopic == null || bestScore == 0 ||
+        (bestScore < 2 && !hasDistinctivePhrase) ||
+        (bestScore == secondScore && secondScore > 0)) {
+      return null;
+    }
     return JambTopicSuggestion(bestTopic, matchedTerms: bestScore);
   }
 }

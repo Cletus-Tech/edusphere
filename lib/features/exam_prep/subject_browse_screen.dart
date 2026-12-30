@@ -6,6 +6,7 @@ import '../../shared/widgets/state_views.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../university/course_detail_screen.dart';
+import 'practice_question_selector_screen.dart';
 
 /// Stage 4.5 — deliberately generic, not `WaecSubjectBrowseScreen`.
 /// [SubjectRepository.watchByCategory] already took a plain
@@ -26,12 +27,14 @@ class SubjectBrowseScreen extends StatefulWidget {
   final String categoryId;
   final String categoryLabel;
   final CourseSection? initialSection;
+  final bool openPracticeSelector;
 
   const SubjectBrowseScreen({
     super.key,
     required this.categoryId,
     required this.categoryLabel,
     this.initialSection,
+    this.openPracticeSelector = false,
   });
 
   @override
@@ -98,10 +101,9 @@ class _SubjectBrowseScreenState extends State<SubjectBrowseScreen> {
                           borderRadius: BorderRadius.circular(14),
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => CourseDetailScreen(
-                                course: subject,
-                                initialSection: widget.initialSection,
-                              ),
+                              builder: (_) => widget.openPracticeSelector
+                                  ? PracticeQuestionSelectorScreen(subject: subject)
+                                  : CourseDetailScreen(course: subject, initialSection: widget.initialSection),
                             ),
                           ),
                           child: Padding(

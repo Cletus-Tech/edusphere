@@ -222,7 +222,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
       if (supportedOrder.length != session.questionOrder.length) {
         session = session.copyWith(
           questionOrder: supportedOrder,
-          currentQuestionIndex: session.currentQuestionIndex.clamp(0, supportedOrder.length - 1),
+          currentQuestionIndex: session.currentQuestionIndex.clamp(0, supportedOrder.length - 1).toInt(),
         );
         await _sessionRepo.autoSave(session);
       }

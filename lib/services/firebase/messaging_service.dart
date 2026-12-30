@@ -66,17 +66,21 @@ class MessagingService {
     });
 
     _authSubscription = Supabase.instance.client.auth.onAuthStateChange.listen((state) async {
-      final nextUid = state.session?.user.id;
-      if (nextUid == null) {
-        await _removeCurrentRegistration(fallbackUid: _lastAuthUid);
-        _lastAuthUid = null;
-        return;
+      try {
+        final nextUid = state.session?.user.id;
+        if (nextUid == null) {
+          await _removeCurrentRegistration(fallbackUid: _lastAuthUid);
+          _lastAuthUid = null;
+          return;
+        }
+        if (_registeredUid != null && _registeredUid != nextUid) {
+          await _removeCurrentRegistration(fallbackUid: _lastAuthUid);
+        }
+        _lastAuthUid = nextUid;
+        await _registerIfAlreadyAllowed(nextUid);
+      } catch (error) {
+        if (kDebugMode) debugPrint('Lenora push registration could not be synchronized: $error');
       }
-      if (_registeredUid != null && _registeredUid != nextUid) {
-        await _removeCurrentRegistration(fallbackUid: _lastAuthUid);
-      }
-      _lastAuthUid = nextUid;
-      await _registerIfAlreadyAllowed(nextUid);
     });
 
     try {
@@ -167,20 +171,17 @@ class MessagingService {
     final previousToken = _lastToken;
     final previousUid = _registeredUid;
     if (previousToken != null && previousToken != token && previousUid == uid) {
-      await Supabase.instance.client
-          .from('lenora_device_tokens')
-          .delete()
-          .eq('user_id', uid)
-          .eq('token', previousToken);
+      await Supabase.instance.client.rpc(
+        'lenora_unregister_device_token',
+        params: {'p_token': previousToken},
+      );
     }
-    final now = DateTime.now().toUtc().toIso8601String();
-    await Supabase.instance.client.from('lenora_device_tokens').upsert({
-      'user_id': uid,
-      'token': token,
-      'platform': platform,
-      'updated_at': now,
-      'last_seen_at': now,
-    }, onConflict: 'token');
+    // The authenticated RPC derives user_id from auth.uid() and safely
+    // transfers a refreshed FCM token if it was left under a prior account.
+    await Supabase.instance.client.rpc(
+      'lenora_register_device_token',
+      params: {'p_token': token, 'p_platform': platform},
+    );
     _registeredUid = uid;
     _lastAuthUid = uid;
     _lastToken = token;
@@ -196,19 +197,20 @@ class MessagingService {
         // Firebase may be unavailable on this platform or during sign-out.
       }
     }
-    if (uid != null && token != null) {
+    if (uid != null && token != null &&
+        Supabase.instance.client.auth.currentUser?.id == uid) {
       try {
-        await Supabase.instance.client
-            .from('lenora_device_tokens')
-            .delete()
-            .eq('user_id', uid)
-            .eq('token', token);
+        await Supabase.instance.client.rpc(
+          'lenora_unregister_device_token',
+          params: {'p_token': token},
+        );
       } catch (error) {
         if (kDebugMode) debugPrint('Could not unregister Lenora push token: $error');
       }
     }
     _registeredUid = null;
     _lastToken = null;
+    _lastAuthUid = null;
   }
 
   void _openMessageTarget(RemoteMessage message) {

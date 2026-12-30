@@ -187,6 +187,10 @@ class _BrandingTabState extends State<_BrandingTab> {
   final _tagline = TextEditingController();
   final _displayTitle = TextEditingController();
   final _displaySubtitle = TextEditingController();
+  final _displayCtaLabel = TextEditingController();
+  final _displayCtaUrl = TextEditingController();
+  final _displaySecondaryCtaLabel = TextEditingController();
+  final _displaySecondaryCtaUrl = TextEditingController();
   bool _hydrated = false;
   bool _saving = false;
   bool _displayEnabled = false;
@@ -206,6 +210,10 @@ class _BrandingTabState extends State<_BrandingTab> {
     _tagline.dispose();
     _displayTitle.dispose();
     _displaySubtitle.dispose();
+    _displayCtaLabel.dispose();
+    _displayCtaUrl.dispose();
+    _displaySecondaryCtaLabel.dispose();
+    _displaySecondaryCtaUrl.dispose();
     super.dispose();
   }
 
@@ -316,6 +324,10 @@ class _BrandingTabState extends State<_BrandingTab> {
       brandDisplayBackgroundHex: resetDisplayStyle ? '#102747' : current.brandDisplayBackgroundHex,
       brandDisplayTextColorHex: resetDisplayStyle ? '#FFFFFF' : current.brandDisplayTextColorHex,
       brandDisplayAnimation: resetDisplayStyle ? 'marquee' : current.brandDisplayAnimation,
+      brandDisplayCtaLabel: resetDisplayContent ? '' : current.brandDisplayCtaLabel,
+      brandDisplayCtaUrl: resetDisplayContent ? null : current.brandDisplayCtaUrl,
+      brandDisplaySecondaryCtaLabel: resetDisplayContent ? '' : current.brandDisplaySecondaryCtaLabel,
+      brandDisplaySecondaryCtaUrl: resetDisplayContent ? null : current.brandDisplaySecondaryCtaUrl,
     );
     try {
       await BrandingService.instance.update(updated);
@@ -325,6 +337,10 @@ class _BrandingTabState extends State<_BrandingTab> {
         _tagline.text = updated.tagline;
         _displayTitle.text = updated.brandDisplayTitle;
         _displaySubtitle.text = updated.brandDisplaySubtitle;
+        _displayCtaLabel.text = updated.brandDisplayCtaLabel;
+        _displayCtaUrl.text = updated.brandDisplayCtaUrl ?? '';
+        _displaySecondaryCtaLabel.text = updated.brandDisplaySecondaryCtaLabel;
+        _displaySecondaryCtaUrl.text = updated.brandDisplaySecondaryCtaUrl ?? '';
         _displayEnabled = updated.brandDisplayEnabled;
         if (selected.contains('logo')) {
           _logoBytes = null;
@@ -406,6 +422,10 @@ class _BrandingTabState extends State<_BrandingTab> {
         brandDisplayBackgroundHex: _displayBackground,
         brandDisplayTextColorHex: _displayTextColor,
         brandDisplayAnimation: _displayAnimation,
+        brandDisplayCtaLabel: _displayCtaLabel.text.trim(),
+        brandDisplayCtaUrl: _displayCtaUrl.text.trim().isEmpty ? null : _displayCtaUrl.text.trim(),
+        brandDisplaySecondaryCtaLabel: _displaySecondaryCtaLabel.text.trim(),
+        brandDisplaySecondaryCtaUrl: _displaySecondaryCtaUrl.text.trim().isEmpty ? null : _displaySecondaryCtaUrl.text.trim(),
       ));
     } catch (e) {
       if (mounted) AppSnackbar.error(context, 'Could not save branding: $e');
@@ -430,6 +450,10 @@ class _BrandingTabState extends State<_BrandingTab> {
           _logoUrl = branding.logoUrl;
           _displayTitle.text = branding.brandDisplayTitle;
           _displaySubtitle.text = branding.brandDisplaySubtitle;
+          _displayCtaLabel.text = branding.brandDisplayCtaLabel;
+          _displayCtaUrl.text = branding.brandDisplayCtaUrl ?? '';
+          _displaySecondaryCtaLabel.text = branding.brandDisplaySecondaryCtaLabel;
+          _displaySecondaryCtaUrl.text = branding.brandDisplaySecondaryCtaUrl ?? '';
           _displayImageUrl = branding.brandDisplayImageUrl;
           _displayEnabled = branding.brandDisplayEnabled;
           _displayBackground = branding.brandDisplayBackgroundHex;
@@ -477,7 +501,19 @@ class _BrandingTabState extends State<_BrandingTab> {
                 AppTextField(controller: _displayTitle, hintText: 'Display headline (e.g. Merry Christmas)'),
                 const SizedBox(height: 10),
                 AppTextField(controller: _displaySubtitle, hintText: 'Supporting message (optional)'),
+                const SizedBox(height: 16),
+                Text('SMALL BILLBOARD ACTION BUTTONS', style: AppTextStyles.titleMedium(Theme.of(context).colorScheme.primary)),
+                const SizedBox(height: 4),
+                const Text('Add up to two buttons below the moving message. Leave the title blank to hide a button.'),
+                const SizedBox(height: 10),
+                AppTextField(controller: _displayCtaLabel, hintText: 'First button title (e.g. Apply Now)'),
                 const SizedBox(height: 8),
+                AppTextField(controller: _displayCtaUrl, hintText: 'First button destination URL (https://...)'),
+                const SizedBox(height: 12),
+                AppTextField(controller: _displaySecondaryCtaLabel, hintText: 'Second button title (optional)'),
+                const SizedBox(height: 8),
+                AppTextField(controller: _displaySecondaryCtaUrl, hintText: 'Second button destination URL (https://...)'),
+                const SizedBox(height: 12),
                 if (_displayImageBytes != null)
                   Image.memory(_displayImageBytes!, height: 100, width: double.infinity, fit: BoxFit.cover)
                 else if ((_displayImageUrl ?? '').isNotEmpty)

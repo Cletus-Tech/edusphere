@@ -10,6 +10,14 @@ class AcademicAdmissionCriteriaManagerScreen extends StatefulWidget {
 
 class _AcademicAdmissionCriteriaManagerScreenState extends State<AcademicAdmissionCriteriaManagerScreen> {
   final _client = Supabase.instance.client;
+  final _searchController = TextEditingController();
+  bool _publishedOnly = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
   List<Map<String, dynamic>> _institutions = [];
   List<Map<String, dynamic>> _programmes = [];
   List<Map<String, dynamic>> _criteria = [];
@@ -206,26 +214,115 @@ class _AcademicAdmissionCriteriaManagerScreenState extends State<AcademicAdmissi
 
   @override
   Widget build(BuildContext context) {
+    final query = _searchController.text.trim().toLowerCase();
+    final visible = _criteria.where((row) {
+      final school = _institutions.where((i) => i['id'].toString() == row['institution_id'].toString()).firstOrNull;
+      final programme = _programmes.where((p) => p['id'].toString() == (row['programme_id'] ?? '').toString()).firstOrNull;
+      final published = row['published'] == true;
+      final text = '${school?['name'] ?? ''} ${programme?['name'] ?? ''} ${row['admission_session'] ?? ''} ${row['verification_status'] ?? ''}'.toLowerCase();
+      return (!_publishedOnly || published) && (query.isEmpty || text.contains(query));
+    }).toList();
+    final publishedCount = _criteria.where((r) => r['published'] == true).length;
     return Scaffold(
-      appBar: AppBar(title: const Text('Admission Requirements & Cut-offs'), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
+      appBar: AppBar(title: const Text('Admission requirements'), actions: [
+        IconButton(onPressed: _load, icon: const Icon(Icons.refresh_rounded), tooltip: 'Refresh'),
+      ]),
       floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: const Text('Add criteria')),
       body: _loading ? const Center(child: CircularProgressIndicator())
         : _error != null ? Center(child: Padding(padding: const EdgeInsets.all(20), child: Text('Could not load admission records. $_error')))
-        : RefreshIndicator(onRefresh: _load, child: _criteria.isEmpty
-          ? ListView(children: const [SizedBox(height: 100), Center(child: Text('No admission criteria have been entered yet.'))])
-          : ListView.builder(padding: const EdgeInsets.fromLTRB(16, 12, 16, 100), itemCount: _criteria.length, itemBuilder: (_, index) {
-            final row = _criteria[index];
-            final school = _institutions.where((i) => i['id'].toString() == row['institution_id'].toString()).firstOrNull;
-            final programme = _programmes.where((p) => p['id'].toString() == (row['programme_id'] ?? '').toString()).firstOrNull;
-            return Card(child: ListTile(
-              title: Text(school?['name']?.toString() ?? 'Institution'),
-              subtitle: Text('${programme?['name'] ?? 'Institution-wide'} · ${row['admission_session']} · ${row['verification_status']} · ${row['published'] == true ? 'Published' : 'Draft'}'),
-              trailing: PopupMenuButton<String>(
-                onSelected: (v) { if (v == 'publish') _toggle(row); },
-                itemBuilder: (_) => [PopupMenuItem(value: 'publish', child: Text(row['published'] == true ? 'Unpublish' : 'Publish if verified'))],
+        : RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+            children: [
+              Card(child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Admission information', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  Text('Keep entry requirements tied to the correct school, programme and admission session.', style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Expanded(child: _AdmissionMetric(label: 'All records', value: '${_criteria.length}')),
+                    const SizedBox(width: 10),
+                    Expanded(child: _AdmissionMetric(label: 'Published', value: '$publishedCount')),
+                  ]),
+                  const SizedBox(height: 10),
+                  Text('Only verified records with an official source URL can be published.', style: Theme.of(context).textTheme.bodySmall),
+                ]),
+              )),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _searchController,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Search school, programme or session',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: query.isEmpty ? null : IconButton(onPressed: () { _searchController.clear(); setState(() {}); }, icon: const Icon(Icons.close_rounded)),
+                  border: const OutlineInputBorder(),
+                ),
               ),
-            ));
-          })),
+              const SizedBox(height: 8),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('All records')),
+                  ButtonSegment(value: true, label: Text('Published')),
+                ],
+                selected: {_publishedOnly},
+                onSelectionChanged: (value) => setState(() => _publishedOnly = value.first),
+              ),
+              const SizedBox(height: 12),
+              Text('${visible.length} records', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              if (visible.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 30),
+                  child: Center(child: Text(_criteria.isEmpty ? 'No admission criteria have been added yet.' : 'No records match your search.')),
+                )
+              else
+                ...visible.map((row) {
+                  final school = _institutions.where((i) => i['id'].toString() == row['institution_id'].toString()).firstOrNull;
+                  final programme = _programmes.where((p) => p['id'].toString() == (row['programme_id'] ?? '').toString()).firstOrNull;
+                  final isPublished = row['published'] == true;
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                      leading: const CircleAvatar(child: Icon(Icons.fact_check_outlined)),
+                      title: Text(school?['name']?.toString() ?? 'Institution', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text(
+                        '${programme?['name'] ?? 'Institution-wide'} · ${row['admission_session']}\n${row['verification_status']} · ${isPublished ? 'Published' : 'Draft'}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      isThreeLine: true,
+                      trailing: PopupMenuButton<String>(
+                        tooltip: 'Admission record actions',
+                        onSelected: (v) { if (v == 'publish') _toggle(row); },
+                        itemBuilder: (_) => [PopupMenuItem(value: 'publish', child: Text(isPublished ? 'Unpublish' : 'Publish if verified'))],
+                      ),
+                    ),
+                  );
+                }),
+            ],
+          ),
+        ),
     );
   }
+}
+
+class _AdmissionMetric extends StatelessWidget {
+  final String label;
+  final String value;
+  const _AdmissionMetric({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(.55), borderRadius: BorderRadius.circular(12)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+      Text(label, style: Theme.of(context).textTheme.bodySmall),
+    ]),
+  );
 }

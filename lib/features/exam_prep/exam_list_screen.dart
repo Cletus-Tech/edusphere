@@ -214,7 +214,15 @@ class ExamListScreen extends StatelessWidget {
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) return const LoadingView();
             if (snapshot.hasError) return const ErrorView(message: 'Could not load exams right now.');
-            final exams = snapshot.data ?? const <ExamModel>[];
+            var exams = snapshot.data ?? const <ExamModel>[];
+            // Mock CBT must draw only from the separately curated mock-paper
+            // collection. Past-question bank records remain available to
+            // official/practice flows and are never silently treated as mocks.
+            if (mode == ExamMode.mock) {
+              exams = exams.where((e) => e.metadata['mockExamBank'] == true).toList();
+            } else {
+              exams = exams.where((e) => e.metadata['mockExamBank'] != true).toList();
+            }
             if (exams.isEmpty) {
               return EmptyView(
                 message: _hasFilters

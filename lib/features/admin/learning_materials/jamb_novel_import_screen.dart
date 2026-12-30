@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
+import '../../../services/novel/jamb_novel_ocr_service.dart';
 import '../../../core/enums/learning_material_type.dart';
 import '../../../core/enums/material_publication_status.dart';
 import '../../../core/utils/result.dart';
@@ -45,7 +46,28 @@ class _JambNovelImportScreenState extends State<JambNovelImportScreen> {
     }
     final document = PdfDocument(inputBytes: bytes);
     try {
-      return (text: PdfTextExtractor(document).extractText(), pages: document.pages.count);
+      final pageCount = document.pages.count;
+      final embeddedText = PdfTextExtractor(document).extractText();
+      // Searchable PDFs take the fast path. Image-only/scanned PDFs fall
+      // through to on-device OCR; the source PDF never leaves this device
+      // until the normal material-file upload step.
+      if (embeddedText.trim().length >= 40) {
+        return (text: embeddedText, pages: pageCount);
+      }
+      if (!JambNovelOcrService.isSupported) {
+        throw Exception('This scanned PDF needs the Lenora Android/iOS app for offline OCR. Open the importer in the mobile app.');
+      }
+      final recognised = await JambNovelOcrService.extractPdf(
+        bytes,
+        onPage: (page, total) {
+          if (mounted) setState(() => _status = 'Recognising scanned page $page of $total…');
+        },
+      );
+      final combined = [embeddedText, recognised].where((value) => value.trim().isNotEmpty).join('\n');
+      if (combined.trim().length < 40) {
+        throw Exception('OCR could not recognise enough readable text. Check the PDF page quality or scan resolution.');
+      }
+      return (text: combined, pages: pageCount);
     } finally { document.dispose(); }
   }
 
@@ -111,7 +133,7 @@ class _JambNovelImportScreenState extends State<JambNovelImportScreen> {
         setState(() => _status = 'Extracting ${file.name}…');
         final extracted = await _extract(file);
         final chapters = _chapters(extracted.text);
-        if (chapters.isEmpty) throw Exception('No readable text was extracted. This PDF may contain scanned images.');
+        if (chapters.isEmpty) throw Exception('No readable text was extracted. The PDF may be image-based or have poor scan quality.');
         final now = DateTime.now();
         final material = LearningMaterialModel(
           materialId: _repository.newId(), title: _titleFromFile(file.name),

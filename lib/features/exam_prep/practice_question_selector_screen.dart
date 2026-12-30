@@ -38,6 +38,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
   Future<List<QuestionModel>>? _questionsFuture;
   String? _topic;
   String? _aspect;
+  int? _year;
   int _questionCount = 0;
   bool _shuffle = true;
   bool _starting = false;
@@ -55,6 +56,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
       _selectedExam = exam;
       _topic = null;
       _aspect = null;
+      _year = null;
       _questionCount = 0;
       _questionsFuture = QuestionRepository().fetchPageForExam(
         exam.examId,
@@ -90,6 +92,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
   List<QuestionModel> _filtered(List<QuestionModel> questions) => questions.where((q) {
         if (_topic != null && q.topic?.trim() != _topic) return false;
         if (_aspect != null && q.aspect?.trim() != _aspect) return false;
+        if (_year != null && q.year != _year) return false;
         return true;
       }).toList();
 
@@ -265,6 +268,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                     final taxonomy = taxonomySnapshot.data ?? const <QuestionTaxonomyModel>[];
                     final topics = _topics(questions, taxonomy);
                     final aspects = _aspects(questions, taxonomy);
+                    final years = questions.map((q) => q.year).whereType<int>().toSet().toList()..sort((a, b) => b.compareTo(a));
                     final matching = _filtered(questions);
                     final counts = [0, 10, 20, 30, 50].where((n) => n == 0 || matching.length >= n).toList();
                     if (!counts.contains(_questionCount)) _questionCount = 0;
@@ -284,9 +288,24 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text('Choose a topic or practise across the entire question bank.',
+                        Text('Choose a year and topic, or practise across the entire question bank.',
                             style: AppTextStyles.bodySmall(bodyColor)),
                         const SizedBox(height: 18),
+                        if (years.isNotEmpty) ...[
+                          Text('Past-question year', style: AppTextStyles.titleMedium(textColor)),
+                          const SizedBox(height: 8),
+                          DropdownButtonFormField<int?>(
+                            value: _year,
+                            isExpanded: true,
+                            decoration: const InputDecoration(labelText: 'Question year'),
+                            items: [
+                              const DropdownMenuItem<int?>(value: null, child: Text('All available years')),
+                              ...years.map((year) => DropdownMenuItem<int?>(value: year, child: Text('$year'))),
+                            ],
+                            onChanged: (value) => setState(() { _year = value; _questionCount = 0; }),
+                          ),
+                          const SizedBox(height: 18),
+                        ],
                         Text('Topic', style: AppTextStyles.titleMedium(textColor)),
                         const SizedBox(height: 8),
                         DropdownButtonFormField<String?>(

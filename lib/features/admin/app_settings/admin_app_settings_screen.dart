@@ -1052,14 +1052,11 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
       return;
     }
     final primaryUrl = _externalUrlController.text.trim();
-    final primaryRoute = _deepLinkController.text.trim();
     if (primaryUrl.isNotEmpty && !_isSupportedWebUrl(primaryUrl)) {
       AppSnackbar.error(context, 'Enter a valid external URL beginning with https:// or http://.');
       return;
     }
-    final secondaryLabel = _secondaryCtaLabelController.text.trim();
     final secondaryUrl = _secondaryExternalUrlController.text.trim();
-    final secondaryRoute = _secondaryDeepLinkController.text.trim();
     if (secondaryUrl.isNotEmpty && !_isSupportedWebUrl(secondaryUrl)) {
       AppSnackbar.error(context, 'Enter a valid second external URL beginning with https:// or http://.');
       return;

@@ -11,16 +11,11 @@ import '../../services/firebase/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../theme/app_theme.dart';
-import '../../shared/widgets/app_avatar.dart';
-import '../../shared/widgets/app_badge.dart';
-import '../../shared/widgets/custom_card.dart';
 import '../../shared/widgets/search_field.dart';
 import '../../shared/widgets/section_header.dart';
-import '../../shared/widgets/state_views.dart';
 import '../../shared/widgets/lenora_brand_header.dart';
 import 'notifications_screen.dart';
 import 'education_updates_screen.dart';
-import '../university/university_programme_search_screen.dart';
 
 /// Home tab. Stage 2 replaces every no-op button from the Stage 1 mockup
 /// with a real destination: [DashboardConfigService] (already running

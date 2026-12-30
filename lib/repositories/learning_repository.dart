@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import '../core/constants/app_constants.dart';
 import '../core/constants/storage_paths.dart';
 import '../core/enums/audit_action_type.dart';
+import '../core/enums/content_type.dart';
 import '../core/utils/result.dart';
 import '../models/exam_model.dart';
 import '../models/exam_session_model.dart';
@@ -363,6 +364,7 @@ class ExamSessionRepository extends BaseRepository<ExamSessionModel> {
           ..where('examId', isEqualTo: examId)
           ..where('status', whereIn: ['inProgress', 'paused']);
         if (mode != null) q.where('mode', isEqualTo: mode.id);
+        return q;
       },
       limit: 1,
     );

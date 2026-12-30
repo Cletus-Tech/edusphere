@@ -193,6 +193,11 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
 
         final mode = widget.mode;
         final now = DateTime.now();
+        final remainingSeconds = mode == ExamMode.practice
+            ? (widget.practiceDurationMinutesOverride == null
+                ? null
+                : widget.practiceDurationMinutesOverride! * 60)
+            : widget.exam.durationMinutes * 60;
         session = ExamSessionModel(
           sessionId: _sessionRepo.newId(),
           examId: widget.exam.examId,
@@ -201,9 +206,10 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
           status: ExamSessionStatus.inProgress,
           questionOrder: order,
           optionOrder: optionOrder,
-          remainingSeconds: mode == ExamMode.practice
-              ? (widget.practiceDurationMinutesOverride == null ? null : widget.practiceDurationMinutesOverride! * 60)
-              : widget.exam.durationMinutes * 60,
+          remainingSeconds: remainingSeconds,
+          deadlineAt: remainingSeconds == null
+              ? null
+              : now.add(Duration(seconds: remainingSeconds)),
           startedAt: now,
           lastSavedAt: now,
         );
@@ -216,6 +222,19 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
           });
           return;
         }
+      }
+
+      if (session.remainingSeconds != null && session.deadlineAt == null) {
+        final elapsed = DateTime.now().difference(session.lastSavedAt).inSeconds;
+        final elapsedSeconds = elapsed < 0 ? 0 : elapsed;
+        final remaining = (session.remainingSeconds! - elapsedSeconds)
+            .clamp(0, session.remainingSeconds!)
+            .toInt();
+        session = session.copyWith(
+          remainingSeconds: remaining,
+          deadlineAt: DateTime.now().add(Duration(seconds: remaining)),
+        );
+        await _sessionRepo.autoSave(session);
       }
 
       final supportedOrder = session.questionOrder.where(byId.containsKey).toList();
@@ -337,8 +356,11 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
       return;
     }
 
-    // Official/mock and timed guided practice use a hard countdown.
-    final remaining = (session.remainingSeconds ?? widget.exam.durationMinutes * 60) - 1;
+    // Use an absolute deadline so background/suspended time still counts.
+    // Legacy sessions without a deadline fall back to the previous countdown.
+    final remaining = session.deadlineAt != null
+        ? session.deadlineAt!.difference(DateTime.now()).inSeconds
+        : (session.remainingSeconds ?? widget.exam.durationMinutes * 60) - 1;
     if (remaining <= 0) {
       _ticker?.cancel();
       setState(() {

@@ -255,10 +255,13 @@ abstract class BaseRepository<T extends FirestoreModel> {
           .maybeSingle();
       if (current == null) return const Result.failure('The requested record was not found.');
       final data = Map<String, dynamic>.from(current['data'] as Map)..addAll(fields);
-      await _client.from('lenora_documents').update({
-        'data': data,
+      final updated = await _client.from('lenora_documents').update({
+        'data': _jsonSafe(data),
         'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }).eq('collection_name', collection).eq('document_id', id);
+      }).eq('collection_name', collection).eq('document_id', id).select('document_id').maybeSingle();
+      if (updated == null) {
+        return const Result.failure('The requested record could not be updated.');
+      }
       return const Result.success(null);
     } catch (e) {
       return resultFailureFrom(e);
@@ -269,12 +272,21 @@ abstract class BaseRepository<T extends FirestoreModel> {
     try {
       for (var i = 0; i < orderedIds.length; i++) {
         final existing = await getById(orderedIds[i]);
-        if (existing case Success(data: final model) when model != null) {
-          final data = model.toMap()..['sortOrder'] = i;
-          await _client.from('lenora_documents').update({
-            'data': data,
-            'updated_at': DateTime.now().toUtc().toIso8601String(),
-          }).eq('collection_name', collection).eq('document_id', orderedIds[i]);
+        switch (existing) {
+          case Failure(message: final message):
+            return Result.failure(message);
+          case Success(data: final model):
+            if (model == null) {
+              return Result.failure('Record ${orderedIds[i]} was not found while reordering.');
+            }
+            final data = model.toMap()..['sortOrder'] = i;
+            final updated = await _client.from('lenora_documents').update({
+              'data': _jsonSafe(data),
+              'updated_at': DateTime.now().toUtc().toIso8601String(),
+            }).eq('collection_name', collection).eq('document_id', orderedIds[i]).select('document_id').maybeSingle();
+            if (updated == null) {
+              return Result.failure('Record ${orderedIds[i]} could not be reordered.');
+            }
         }
       }
       return const Result.success(null);

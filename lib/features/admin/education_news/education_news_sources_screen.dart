@@ -18,7 +18,15 @@ class EducationNewsSourcesScreen extends StatefulWidget {
 class _EducationNewsSourcesScreenState extends State<EducationNewsSourcesScreen> {
   final _client = Supabase.instance.client;
   String _filter = 'all';
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
   late final Stream<List<Map<String, dynamic>>> _sources;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -69,11 +77,18 @@ class _EducationNewsSourcesScreenState extends State<EducationNewsSourcesScreen>
           final publishers = all.where((s) => s['source_type'] == 'publisher').length;
           final institutions = all.where((s) => s['source_type'] == 'institution').length;
           final filtered = all.where((s) {
-            if (_filter == 'enabled') return s['enabled'] == true;
-            if (_filter == 'paused') return s['enabled'] != true;
-            if (_filter == 'publisher') return s['source_type'] == 'publisher';
-            if (_filter == 'institution') return s['source_type'] == 'institution';
-            return true;
+            final matchesFilter = switch (_filter) {
+              'enabled' => s['enabled'] == true,
+              'paused' => s['enabled'] != true,
+              'publisher' => s['source_type'] == 'publisher',
+              'institution' => s['source_type'] == 'institution',
+              _ => true,
+            };
+            final matchesQuery = _query.isEmpty ||
+                (s['source_name']?.toString().toLowerCase().contains(_query) ?? false) ||
+                (s['source_url']?.toString().toLowerCase().contains(_query) ?? false) ||
+                (s['source_notes']?.toString().toLowerCase().contains(_query) ?? false);
+            return matchesFilter && matchesQuery;
           }).toList();
 
           return ListView(
@@ -101,6 +116,21 @@ class _EducationNewsSourcesScreenState extends State<EducationNewsSourcesScreen>
                 ]),
               ),
               const SizedBox(height: 16),
+              TextField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+                decoration: InputDecoration(
+                  hintText: 'Search source name or website',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchController.text.isEmpty ? null : IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: () { _searchController.clear(); setState(() => _query = ''); },
+                    icon: const Icon(Icons.close),
+                  ),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(children: [

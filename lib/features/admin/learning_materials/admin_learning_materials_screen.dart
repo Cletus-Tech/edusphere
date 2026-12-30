@@ -124,6 +124,17 @@ class _AdminLearningMaterialsScreenState extends State<AdminLearningMaterialsScr
             ),
           ] else ...[
             IconButton(
+              tooltip: 'Import JAMB novels',
+              icon: const Icon(Icons.auto_stories_rounded),
+              onPressed: () async {
+                final imported = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const JambNovelImportScreen()),
+                );
+                if (imported == true && mounted) setState(_refreshStream);
+              },
+            ),
+            IconButton(
               tooltip: 'Select multiple',
               icon: const Icon(Icons.checklist_rounded),
               onPressed: () => setState(() => _selectMode = true),

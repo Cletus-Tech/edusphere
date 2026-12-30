@@ -10,6 +10,7 @@ import '../../../repositories/question_taxonomy_repository.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../theme/app_colors.dart';
 import 'bulk_question_upload_screen.dart';
+import 'bulk_question_taxonomy_upload_screen.dart';
 import 'question_manager_screen.dart';
 
 /// JAMB-only upload entry point. The admin chooses a catalogue subject,
@@ -27,6 +28,7 @@ class _JambQuestionBankScreenState extends State<JambQuestionBankScreen> {
   final _exams = ExamRepository();
   CourseModel? _subject;
   String? _topic;
+  String? _aspect;
   final _year = TextEditingController(text: DateTime.now().year.toString());
   bool _busy = false;
 
@@ -77,7 +79,7 @@ class _JambQuestionBankScreenState extends State<JambQuestionBankScreen> {
       final exam = await _getOrCreateSet();
       if (exam == null || !mounted) return;
       await Navigator.push(context, MaterialPageRoute(
-        builder: (_) => BulkQuestionUploadScreen(exam: exam, initialTopic: _topic),
+        builder: (_) => BulkQuestionUploadScreen(exam: exam, initialTopic: _topic, initialAspect: _aspect),
       ));
     } finally { if (mounted) setState(() => _busy = false); }
   }
@@ -110,7 +112,7 @@ class _JambQuestionBankScreenState extends State<JambQuestionBankScreen> {
                 value: subjects.any((s) => s.courseId == _subject?.courseId) ? _subject!.courseId : null,
                 decoration: const InputDecoration(labelText: '1. JAMB subject', border: OutlineInputBorder()),
                 items: subjects.map((s) => DropdownMenuItem(value: s.courseId, child: Text(s.title))).toList(),
-                onChanged: snapshot.hasData ? (id) { setState(() { _subject = subjects.firstWhere((s) => s.courseId == id); _topic = null; }); } : null,
+                onChanged: snapshot.hasData ? (id) { setState(() { _subject = subjects.firstWhere((s) => s.courseId == id); _topic = null; _aspect = null; }); } : null,
                 hint: Text(snapshot.hasError ? 'Could not load JAMB subjects' : 'Select a subject already uploaded'),
               );
             },
@@ -126,17 +128,36 @@ class _JambQuestionBankScreenState extends State<JambQuestionBankScreen> {
             StreamBuilder<List<QuestionTaxonomyModel>>(
               stream: _taxonomy.watchBySubject(_subject!.courseId),
               builder: (context, snapshot) {
-                final topics = (snapshot.data ?? const <QuestionTaxonomyModel>[])
-                    .map((t) => t.topic.trim()).where((t) => t.isNotEmpty).toSet().toList()..sort();
-                return DropdownButtonFormField<String>(
-                  value: _topic != null && topics.contains(_topic) ? _topic : '',
-                  decoration: const InputDecoration(labelText: '3. Topic (optional)', border: OutlineInputBorder()),
-                  items: [
-                    const DropdownMenuItem(value: '', child: Text('General drilling — all topics in this subject')),
-                    ...topics.map((t) => DropdownMenuItem(value: t, child: Text(t))),
+                final taxonomy = snapshot.data ?? const <QuestionTaxonomyModel>[];
+                final topics = taxonomy.map((t) => t.topic.trim()).where((t) => t.isNotEmpty).toSet().toList()..sort();
+                final aspects = taxonomy.where((t) => _topic == null || t.topic == _topic)
+                    .map((t) => t.aspect?.trim() ?? '').where((a) => a.isNotEmpty).toSet().toList()..sort();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      value: _topic != null && topics.contains(_topic) ? _topic : '',
+                      decoration: const InputDecoration(labelText: '3. Topic (optional)', border: OutlineInputBorder()),
+                      items: [
+                        const DropdownMenuItem(value: '', child: Text('General drilling — all topics in this subject')),
+                        ...topics.map((t) => DropdownMenuItem(value: t, child: Text(t))),
+                      ],
+                      onChanged: (value) => setState(() { _topic = value == null || value.isEmpty ? null : value; _aspect = null; }),
+                      hint: Text(snapshot.hasError ? 'Could not load topics' : topics.isEmpty ? 'No topics uploaded for this subject yet' : 'Select a topic'),
+                    ),
+                    if (_topic != null && aspects.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        value: _aspect != null && aspects.contains(_aspect) ? _aspect : '',
+                        decoration: const InputDecoration(labelText: '4. Subtopic / aspect (optional)', border: OutlineInputBorder()),
+                        items: [
+                          const DropdownMenuItem(value: '', child: Text('All aspects in this topic')),
+                          ...aspects.map((a) => DropdownMenuItem(value: a, child: Text(a))),
+                        ],
+                        onChanged: (value) => setState(() => _aspect = value == null || value.isEmpty ? null : value),
+                      ),
+                    ],
                   ],
-                  onChanged: (value) => setState(() => _topic = value == null || value.isEmpty ? null : value),
-                  hint: Text(snapshot.hasError ? 'Could not load topics' : topics.isEmpty ? 'No topics uploaded for this subject yet' : 'Select a topic'),
                 );
               },
             )
@@ -151,6 +172,16 @@ class _JambQuestionBankScreenState extends State<JambQuestionBankScreen> {
           OutlinedButton(
             onPressed: _busy ? null : _manageQuestions,
             child: const Text('Manage questions for this subject and year'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : () async {
+              await Navigator.push(context, MaterialPageRoute(
+                builder: (_) => const BulkQuestionTaxonomyUploadScreen(categoryId: 'jamb', categoryLabel: 'JAMB'),
+              ));
+            },
+            icon: const Icon(Icons.account_tree_outlined),
+            label: const Text('Manage JAMB topics and subtopics'),
           ),
           const SizedBox(height: 14),
           Text('Upload file format: CSV or JSON. Each question is saved under the selected JAMB subject and year. Topic can be supplied per row; otherwise the selected topic is applied.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary)),

@@ -286,7 +286,6 @@ class _QuestionImportSpec implements CsvImportSpec<QuestionModel>, PreparableImp
     final updated = ExamModel.fromMap({
       ...exam.toMap(),
       'totalQuestions': questions.length,
-      'updatedAt': DateTime.now(),
     }, exam.examId);
     final saved = await ExamRepository().save(updated);
     if (saved case Failure(message: final message)) throw Exception(message);

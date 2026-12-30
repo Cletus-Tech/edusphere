@@ -162,11 +162,11 @@ class AppTheme {
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: AppColors.primaryGreen,
-        foregroundColor: AppColors.darkBackground,
+        foregroundColor: AppColors.surfaceWhite,
         minimumSize: const Size.fromHeight(56),
         elevation: 0,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.button),
-        textStyle: AppTextStyles.labelLarge(AppColors.darkBackground),
+        textStyle: AppTextStyles.labelLarge(AppColors.surfaceWhite),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(

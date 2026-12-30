@@ -346,25 +346,25 @@ class _BrandDisplayPanelState extends State<_BrandDisplayPanel>
             ),
           ),
         ],
-        if (ctaLabel.trim().isNotEmpty && (ctaUrl?.trim().isNotEmpty ?? false) ||
-            secondaryCtaLabel.trim().isNotEmpty && (secondaryCtaUrl?.trim().isNotEmpty ?? false)) ...[
+        if (widget.ctaLabel.trim().isNotEmpty && (widget.ctaUrl?.trim().isNotEmpty ?? false) ||
+            widget.secondaryCtaLabel.trim().isNotEmpty && (widget.secondaryCtaUrl?.trim().isNotEmpty ?? false)) ...[
           const SizedBox(height: 7),
           Wrap(
             spacing: 8,
             runSpacing: 6,
             children: [
-              if (ctaLabel.trim().isNotEmpty && (ctaUrl?.trim().isNotEmpty ?? false))
-                _displayActionButton(ctaLabel, textColor, widget.background, () => _openAction(ctaUrl)),
-              if (secondaryCtaLabel.trim().isNotEmpty && (secondaryCtaUrl?.trim().isNotEmpty ?? false))
+              if (widget.ctaLabel.trim().isNotEmpty && (widget.ctaUrl?.trim().isNotEmpty ?? false))
+                _displayActionButton(widget.ctaLabel, widget.textColor, widget.background, () => _openAction(widget.ctaUrl)),
+              if (widget.secondaryCtaLabel.trim().isNotEmpty && (widget.secondaryCtaUrl?.trim().isNotEmpty ?? false))
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: textColor,
-                    side: BorderSide(color: textColor.withOpacity(.75)),
+                    foregroundColor: widget.textColor,
+                    side: BorderSide(color: widget.textColor.withOpacity(.75)),
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
                   ),
                   onPressed: () => _openAction(secondaryCtaUrl),
-                  child: Text(secondaryCtaLabel.trim()),
+                  child: Text(widget.secondaryCtaLabel.trim()),
                 ),
             ],
           ),

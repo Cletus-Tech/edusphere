@@ -230,6 +230,11 @@ class QuestionModel extends Equatable implements FirestoreModel {
   final String? topic;
   /// Optional subtopic/aspect within [topic], used by focused practice filters.
   final String? aspect;
+  /// JAMB/board past-question year attached to this individual question.
+  /// Nullable for legacy and non-past-question content.
+  final int? year;
+  /// auto, manual, or needsReview — records rule-based topic classification.
+  final String classificationStatus;
   final List<String> tags;
   final String? imageUrl;
 
@@ -261,6 +266,8 @@ class QuestionModel extends Equatable implements FirestoreModel {
     this.difficulty = QuestionDifficulty.medium,
     this.topic,
     this.aspect,
+    this.year,
+    this.classificationStatus = 'manual',
     this.tags = const [],
     this.imageUrl,
     this.type = QuestionType.singleChoice,
@@ -282,6 +289,8 @@ class QuestionModel extends Equatable implements FirestoreModel {
       difficulty: QuestionDifficulty.fromId(map['difficulty'] as String? ?? ''),
       topic: map['topic'] as String?,
       aspect: map['aspect'] as String?,
+      year: map['year'] as int?,
+      classificationStatus: map['classificationStatus'] as String? ?? 'manual',
       tags: FirestoreConvert.stringList(map['tags']),
       imageUrl: map['imageUrl'] as String?,
       type: QuestionType.fromId(map['type'] as String? ?? ''),
@@ -303,6 +312,8 @@ class QuestionModel extends Equatable implements FirestoreModel {
         'difficulty': difficulty.id,
         'topic': topic,
         'aspect': aspect,
+        'year': year,
+        'classificationStatus': classificationStatus,
         'tags': tags,
         'imageUrl': imageUrl,
         'type': type.id,
@@ -316,5 +327,5 @@ class QuestionModel extends Equatable implements FirestoreModel {
   String get id => questionId;
 
   @override
-  List<Object?> get props => [questionId, examId, text, correctOptionIndex, type, topic, aspect];
+  List<Object?> get props => [questionId, examId, text, correctOptionIndex, type, topic, aspect, year, classificationStatus];
 }

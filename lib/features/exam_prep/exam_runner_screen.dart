@@ -89,6 +89,7 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
 
   bool _loading = true;
   bool _submitting = false;
+  bool _autoSubmitFailed = false;
   bool _gigaticSettingsResolved = false;
   bool _gigaticRequired = false;
   bool _gigaticCameraReady = false;
@@ -322,6 +323,10 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     final remaining = (session.remainingSeconds ?? widget.exam.durationMinutes * 60) - 1;
     if (remaining <= 0) {
       _ticker?.cancel();
+      setState(() {
+        _elapsedSeconds++;
+        _session = session.copyWith(remainingSeconds: 0);
+      });
       _submitExam(auto: true);
       return;
     }
@@ -368,14 +373,20 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     }
 
     _ticker?.cancel();
-    setState(() => _submitting = true);
+    setState(() {
+      _submitting = true;
+      _autoSubmitFailed = false;
+    });
 
     final result = scoreExamSession(exam: widget.exam, session: session, questions: _questions);
     final now = DateTime.now();
 
     final attemptRepo = ExamAttemptRepository();
     final attempt = ExamAttemptModel(
-      attemptId: attemptRepo.newId(),
+      // A session can only produce one attempt. Reusing its ID makes an
+      // automatic retry idempotent if the first write succeeded but the
+      // session status update or network acknowledgement failed.
+      attemptId: session.sessionId,
       examId: widget.exam.examId,
       userId: session.userId,
       sessionId: session.sessionId,
@@ -395,9 +406,15 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     final attemptSave = await attemptRepo.save(attempt);
     if (attemptSave case Failure(message: final message)) {
       if (!mounted) return;
-      setState(() => _submitting = false);
-      _startTicker();
-      AppSnackbar.error(context, 'Could not save your exam result: $message');
+      setState(() {
+        _submitting = false;
+        _autoSubmitFailed = auto;
+        if (auto) _session = session.copyWith(remainingSeconds: 0);
+      });
+      if (!auto) _startTicker();
+      AppSnackbar.error(context, auto
+          ? 'Time expired, but your result could not be saved. Check your connection and tap Retry.'
+          : 'Could not save your exam result: $message');
       return;
     }
 
@@ -407,9 +424,15 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
     if (sessionSave case Failure(message: final message)) {
       await attemptRepo.delete(attempt.attemptId);
       if (!mounted) return;
-      setState(() => _submitting = false);
-      _startTicker();
-      AppSnackbar.error(context, 'Could not finish saving your exam session: $message');
+      setState(() {
+        _submitting = false;
+        _autoSubmitFailed = auto;
+        if (auto) _session = session.copyWith(remainingSeconds: 0);
+      });
+      if (!auto) _startTicker();
+      AppSnackbar.error(context, auto
+          ? 'Time expired, but submission could not be finalized. Check your connection and tap Retry.'
+          : 'Could not finish saving your exam session: $message');
       return;
     }
 
@@ -585,6 +608,12 @@ class _ExamRunnerScreenState extends State<ExamRunnerScreen> {
                 style: TextStyle(color: AppColors.primaryBlue, fontWeight: FontWeight.w600),
               ),
             ),
+            if (_autoSubmitFailed)
+              TextButton.icon(
+                onPressed: _submitting ? null : () => _submitExam(auto: true),
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: const Text('Retry'),
+              ),
           ],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(28),

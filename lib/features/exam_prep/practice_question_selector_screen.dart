@@ -273,7 +273,8 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                     final aspects = _aspects(questions, taxonomy);
                     final years = questions.map((q) => q.year).whereType<int>().toSet().toList()..sort((a, b) => b.compareTo(a));
                     final matching = _filtered(questions);
-                    final counts = [0, 10, 20, 30, 50].where((n) => n == 0 || matching.length >= n).toList();
+                    final counts = [0, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100]
+                        .where((n) => n == 0 || matching.length >= n).toList();
                     if (!counts.contains(_questionCount)) _questionCount = 0;
                     return ListView(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),

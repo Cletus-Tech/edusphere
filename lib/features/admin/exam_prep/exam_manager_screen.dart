@@ -86,6 +86,7 @@ class _ExamManagerScreenState extends State<ExamManagerScreen> {
         ExamType.cbt => 'Official Exams',
         ExamType.practiceTest => 'Practice Exams',
         ExamType.mockExam => 'Mock Exams',
+        ExamType.jamb => 'JAMB Question Bank',
         _ => 'Exams',
       };
 
@@ -99,7 +100,7 @@ class _ExamManagerScreenState extends State<ExamManagerScreen> {
       floatingActionButton: FloatingActionButton(
         onPressed: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const ExamEditorScreen()),
+          MaterialPageRoute(builder: (_) => ExamEditorScreen(initialType: widget.initialTypeFilter)),
         ),
         child: const Icon(Icons.add_rounded),
       ),

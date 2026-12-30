@@ -790,6 +790,14 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
     return null;
   }
 
+  bool _isSupportedWebUrl(String value) {
+    final uri = Uri.tryParse(value);
+    return uri != null &&
+        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.host.isNotEmpty &&
+        uri.host.contains('.');
+  }
+
   Future<void> _save() async {
     if (_mediaType == 'image' && _imageBytes == null) {
       AppSnackbar.error(context, 'Choose an image for this billboard slide.');
@@ -801,6 +809,27 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
     }
     if (_mediaType == 'text' && _titleController.text.trim().isEmpty) {
       AppSnackbar.error(context, 'Add a title for this text-only slide.');
+      return;
+    }
+    final primaryUrl = _externalUrlController.text.trim();
+    final primaryRoute = _deepLinkController.text.trim();
+    if (primaryUrl.isEmpty && primaryRoute.isEmpty) {
+      AppSnackbar.error(context, 'Add a destination URL or an internal app route for the primary action button.');
+      return;
+    }
+    if (primaryUrl.isNotEmpty && !_isSupportedWebUrl(primaryUrl)) {
+      AppSnackbar.error(context, 'Enter a valid external URL beginning with https:// or http://.');
+      return;
+    }
+    final secondaryLabel = _secondaryCtaLabelController.text.trim();
+    final secondaryUrl = _secondaryExternalUrlController.text.trim();
+    final secondaryRoute = _secondaryDeepLinkController.text.trim();
+    if (secondaryLabel.isNotEmpty && secondaryUrl.isEmpty && secondaryRoute.isEmpty) {
+      AppSnackbar.error(context, 'Add a destination URL or internal route for the second action button.');
+      return;
+    }
+    if (secondaryUrl.isNotEmpty && !_isSupportedWebUrl(secondaryUrl)) {
+      AppSnackbar.error(context, 'Enter a valid second external URL beginning with https:// or http://.');
       return;
     }
     setState(() => _saving = true);
@@ -942,19 +971,26 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
             const SizedBox(height: 12),
             AppTextField(controller: _subtitleController, hintText: 'Supporting text (optional)'),
             const SizedBox(height: 12),
-            AppTextField(controller: _ctaLabelController, hintText: 'Button text (e.g. Buy Now, Apply Now, Learn More)'),
+            const SizedBox(height: 18),
+            Text('PRIMARY ACTION BUTTON', style: AppTextStyles.titleMedium(Theme.of(context).colorScheme.primary)),
+            const SizedBox(height: 8),
+            AppTextField(controller: _ctaLabelController, hintText: 'Action button title (e.g. Buy Now, Apply Now)'),
             const SizedBox(height: 12),
-            AppTextField(controller: _externalUrlController, hintText: 'External website URL (https://...)'),
-            const SizedBox(height: 12),
-            AppTextField(controller: _deepLinkController, hintText: 'Internal app route (optional; used if no external URL)'),
+            AppTextField(controller: _externalUrlController, hintText: 'Destination website URL (https://example.com)'),
+            const SizedBox(height: 4),
+            const Text('Enter the full website link that should open when this button is tapped.'),
+            const SizedBox(height: 10),
+            AppTextField(controller: _deepLinkController, hintText: 'Internal Lenora route (optional alternative)'),
             const SizedBox(height: 18),
             Text('SECOND ACTION BUTTON (OPTIONAL)', style: AppTextStyles.titleMedium(Theme.of(context).colorScheme.primary)),
             const SizedBox(height: 8),
-            AppTextField(controller: _secondaryCtaLabelController, hintText: 'Second button text (e.g. Details, Register)'),
+            AppTextField(controller: _secondaryCtaLabelController, hintText: 'Second action button title (e.g. View Details)'),
             const SizedBox(height: 12),
-            AppTextField(controller: _secondaryExternalUrlController, hintText: 'Second external website URL (https://...)'),
-            const SizedBox(height: 12),
-            AppTextField(controller: _secondaryDeepLinkController, hintText: 'Second internal app route (optional)'),
+            AppTextField(controller: _secondaryExternalUrlController, hintText: 'Second destination website URL (https://example.com)'),
+            const SizedBox(height: 4),
+            const Text('This link opens when the second button is tapped.'),
+            const SizedBox(height: 10),
+            AppTextField(controller: _secondaryDeepLinkController, hintText: 'Second internal Lenora route (optional alternative)'),
             const SizedBox(height: 12),
             _choice('Text entrance effect', _textAnimation, const [
               DropdownMenuItem(value: 'fade', child: Text('Fade in')),

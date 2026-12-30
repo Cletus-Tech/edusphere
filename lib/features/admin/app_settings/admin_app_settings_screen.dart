@@ -932,12 +932,20 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
   }
 
   Future<void> _save() async {
-    if (_mediaType == 'image' && _imageBytes == null) {
+    final existingImage = widget.banner?.imageUrl.trim() ?? '';
+    if (_mediaType == 'image' && _imageBytes == null &&
+        (widget.banner == null || existingImage.isEmpty)) {
       AppSnackbar.error(context, 'Choose an image for this billboard slide.');
       return;
     }
-    if (_mediaType == 'video' && (_videoBytes == null || _imageBytes == null)) {
-      AppSnackbar.error(context, 'Choose a video and its poster image.');
+    if (_mediaType == 'video' &&
+        (_videoBytes == null && (widget.banner?.mediaUrl?.isEmpty ?? true))) {
+      AppSnackbar.error(context, 'Choose a video file for this slide.');
+      return;
+    }
+    if (_mediaType == 'video' && _imageBytes == null &&
+        (widget.banner == null || existingImage.isEmpty)) {
+      AppSnackbar.error(context, 'Choose a poster image for the video.');
       return;
     }
     if (_mediaType == 'text' && _titleController.text.trim().isEmpty) {
@@ -946,10 +954,6 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
     }
     final primaryUrl = _externalUrlController.text.trim();
     final primaryRoute = _deepLinkController.text.trim();
-    if (primaryUrl.isEmpty && primaryRoute.isEmpty) {
-      AppSnackbar.error(context, 'Add a destination URL or an internal app route for the primary action button.');
-      return;
-    }
     if (primaryUrl.isNotEmpty && !_isSupportedWebUrl(primaryUrl)) {
       AppSnackbar.error(context, 'Enter a valid external URL beginning with https:// or http://.');
       return;
@@ -957,10 +961,6 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
     final secondaryLabel = _secondaryCtaLabelController.text.trim();
     final secondaryUrl = _secondaryExternalUrlController.text.trim();
     final secondaryRoute = _secondaryDeepLinkController.text.trim();
-    if (secondaryLabel.isNotEmpty && secondaryUrl.isEmpty && secondaryRoute.isEmpty) {
-      AppSnackbar.error(context, 'Add a destination URL or internal route for the second action button.');
-      return;
-    }
     if (secondaryUrl.isNotEmpty && !_isSupportedWebUrl(secondaryUrl)) {
       AppSnackbar.error(context, 'Enter a valid second external URL beginning with https:// or http://.');
       return;
@@ -1085,6 +1085,22 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
                   child: Image.memory(_imageBytes!, height: 120, width: double.infinity, fit: BoxFit.cover),
                 ),
               ),
+            if (_imageBytes == null &&
+                (widget.banner?.imageUrl.trim().isNotEmpty ?? false) &&
+                _mediaType != 'text')
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.network(
+                    widget.banner!.imageUrl,
+                    height: 120,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const Text('Existing image is saved. Upload a replacement only if you want to change it.'),
+                  ),
+                ),
+              ),
             if (_mediaType != 'text')
               TextButton.icon(
                 onPressed: _pickImage,
@@ -1111,7 +1127,7 @@ class _BannerEditorSheetState extends State<_BannerEditorSheet> {
             const SizedBox(height: 12),
             AppTextField(controller: _externalUrlController, hintText: 'Destination website URL (https://example.com)'),
             const SizedBox(height: 4),
-            const Text('Enter the full website link that should open when this button is tapped.'),
+            const Text('Optional. Add a destination only if this slide needs a clickable action.'),
             const SizedBox(height: 10),
             AppTextField(controller: _deepLinkController, hintText: 'Internal Lenora route (optional alternative)'),
             const SizedBox(height: 18),

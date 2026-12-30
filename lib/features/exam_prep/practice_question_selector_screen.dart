@@ -36,8 +36,9 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
   late final Stream<List<QuestionTaxonomyModel>> _taxonomy;
   ExamModel? _selectedExam;
   Future<List<QuestionModel>>? _questionsFuture;
-  String? _topic;
+  final Set<String> _selectedTopics = <String>{};
   String? _aspect;
+  int _durationMinutes = 0;
   int? _year;
   int _questionCount = 0;
   bool _shuffle = true;
@@ -54,8 +55,9 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
   void _chooseExam(ExamModel exam) {
     setState(() {
       _selectedExam = exam;
-      _topic = null;
+      _selectedTopics.clear();
       _aspect = null;
+      _durationMinutes = 0;
       _year = null;
       _questionCount = 0;
       _questionsFuture = QuestionRepository().fetchPageForExam(
@@ -77,11 +79,11 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
   List<String> _aspects(List<QuestionModel> questions, List<QuestionTaxonomyModel> taxonomy) {
     final values = <String>{
       ...questions
-          .where((q) => _topic == null || q.topic?.trim() == _topic)
+          .where((q) => _selectedTopics.isEmpty || _selectedTopics.contains(q.topic?.trim()))
           .map((q) => q.aspect?.trim() ?? '')
           .where((v) => v.isNotEmpty),
       ...taxonomy
-          .where((t) => _topic == null || t.topic == _topic)
+          .where((t) => _selectedTopics.isEmpty || _selectedTopics.contains(t.topic))
           .map((t) => t.aspect?.trim() ?? '')
           .where((v) => v.isNotEmpty),
     };
@@ -90,7 +92,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
   }
 
   List<QuestionModel> _filtered(List<QuestionModel> questions) => questions.where((q) {
-        if (_topic != null && q.topic?.trim() != _topic) return false;
+        if (_selectedTopics.isNotEmpty && !_selectedTopics.contains(q.topic?.trim())) return false;
         if (_aspect != null && q.aspect?.trim() != _aspect) return false;
         if (_year != null && q.year != _year) return false;
         return true;
@@ -171,6 +173,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
           mode: ExamMode.practice,
           questionIdsOverride: ids,
           shuffleQuestionsOverride: _shuffle,
+          practiceDurationMinutesOverride: _durationMinutes == 0 ? null : _durationMinutes,
         ),
       ),
     );
@@ -219,7 +222,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                 children: [
                   Text('Choose what to practise', style: AppTextStyles.titleMedium(textColor)),
                   const SizedBox(height: 6),
-                  Text('Select a practice set. You can then practise everything or focus on a topic and aspect.',
+                  Text('Select a practice set, then choose your topics, question count and time limit.',
                       style: AppTextStyles.bodySmall(bodyColor)),
                   const SizedBox(height: 16),
                   for (final exam in exams)
@@ -288,7 +291,7 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text('Choose a year and topic, or practise across the entire question bank.',
+                        Text('Choose the question year, one or more topics (or General drilling), question count and your own time limit.',
                             style: AppTextStyles.bodySmall(bodyColor)),
                         const SizedBox(height: 18),
                         if (years.isNotEmpty) ...[
@@ -308,20 +311,38 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                         ],
                         Text('Topic', style: AppTextStyles.titleMedium(textColor)),
                         const SizedBox(height: 8),
-                        DropdownButtonFormField<String?>(
-                          value: _topic,
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: 'Question coverage'),
-                          hint: const Text('All topics / mixed practice'),
-                          items: [
-                            const DropdownMenuItem<String?>(value: null, child: Text('All topics / mixed practice')),
-                            ...topics.map((t) => DropdownMenuItem<String?>(value: t, child: Text(t))),
+                        Text('Topics to practise', style: AppTextStyles.titleMedium(textColor)),
+                        const SizedBox(height: 6),
+                        Text('Leave General drilling selected to mix every topic in this subject. Or select one or more topics below.',
+                            style: AppTextStyles.bodySmall(bodyColor)),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            FilterChip(
+                              label: const Text('General drilling · all topics'),
+                              selected: _selectedTopics.isEmpty,
+                              onSelected: (_) => setState(() {
+                                _selectedTopics.clear();
+                                _aspect = null;
+                                _questionCount = 0;
+                              }),
+                            ),
+                            ...topics.map((topic) => FilterChip(
+                              label: Text(topic),
+                              selected: _selectedTopics.contains(topic),
+                              onSelected: (selected) => setState(() {
+                                if (selected) {
+                                  _selectedTopics.add(topic);
+                                } else {
+                                  _selectedTopics.remove(topic);
+                                }
+                                _aspect = null;
+                                _questionCount = 0;
+                              }),
+                            )),
                           ],
-                          onChanged: (value) => setState(() {
-                            _topic = value;
-                            _aspect = null;
-                            _questionCount = 0;
-                          }),
                         ),
                         if (aspects.isNotEmpty) ...[
                           const SizedBox(height: 16),
@@ -350,6 +371,27 @@ class _PracticeQuestionSelectorScreenState extends State<PracticeQuestionSelecto
                                 child: Text(n == 0 ? 'All available (${matching.length})' : '$n questions'),
                               )).toList(),
                           onChanged: (value) => setState(() => _questionCount = value ?? 0),
+                        ),
+                        const SizedBox(height: 18),
+                        Text('Time limit', style: AppTextStyles.titleMedium(textColor)),
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<int>(
+                          value: _durationMinutes,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Choose practice duration'),
+                          items: const [
+                            DropdownMenuItem(value: 0, child: Text('No time limit')),
+                            DropdownMenuItem(value: 10, child: Text('10 minutes')),
+                            DropdownMenuItem(value: 15, child: Text('15 minutes')),
+                            DropdownMenuItem(value: 20, child: Text('20 minutes')),
+                            DropdownMenuItem(value: 30, child: Text('30 minutes')),
+                            DropdownMenuItem(value: 45, child: Text('45 minutes')),
+                            DropdownMenuItem(value: 60, child: Text('1 hour')),
+                            DropdownMenuItem(value: 90, child: Text('1 hour 30 minutes')),
+                            DropdownMenuItem(value: 120, child: Text('2 hours')),
+                            DropdownMenuItem(value: 180, child: Text('3 hours')),
+                          ],
+                          onChanged: (value) => setState(() => _durationMinutes = value ?? 0),
                         ),
                         const SizedBox(height: 8),
                         SwitchListTile(

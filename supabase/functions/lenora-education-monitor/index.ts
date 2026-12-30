@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 const db=createClient(Deno.env.get("SUPABASE_URL")!,Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,{auth:{persistSession:false,autoRefreshToken:false}});
-const SECRET="f840397fc097f0bd36bfccd1e8c1bf4c2609ba228cc6b12e5ec37d9d1cb56794";
+
 const KEYWORDS=/\b(admission|post[- ]?utme|screening|direct entry|utme|jamb|waec|wassce|neco|ssce|nabteb|ijmb|jupeb|examination|exam timetable|registration|result|scholarship|academic calendar|resumption|matriculation|application form|school fees|cut[- ]?off mark|mock exam|nelfund|student loan|upkeep|disbursement|nans|student union|nysc|mobilization|call[- ]?up|corps members?|siwes|asuu|bursary|allowance|university|universities|varsity|varsities|polytechnic|polytechnics|college of education|nuc|tetfund|lecturer|professor|convocation|campus|faculty|department|tuition|research grant|academic policy)\b/i;
 const DATE_HINT=/\b(date|deadline|schedule|timetable|registration|commence|commences|begins|starts|ends|extended|extension|released|result released|admission list|application|screening|cut[- ]?off|payment|disbursement|upkeep|loan|allowance|mobilization|call[- ]?up|orientation|camp|strike|press release|announcement|update|nysc|corps members?)\b/i;
 function decode(s:string){return s.replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(Number(n))).replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCharCode(parseInt(n,16)));}
@@ -49,8 +49,10 @@ function audienceFor(source:any,item:any):string{
 }
 Deno.serve(async req=>{
  if(req.method!=="POST")return new Response("Method not allowed",{status:405});
+ const {data:expectedSecret,error:secretError}=await db.rpc("lenora_get_education_monitor_secret");
+ if(secretError||!expectedSecret)return Response.json({error:"Education monitor authentication is not configured"},{status:500});
  const monitorSecret=req.headers.get("x-lenora-monitor-secret");
- if(monitorSecret!==SECRET){
+ if(monitorSecret!==expectedSecret){
   const authorization=req.headers.get("Authorization");
   const anonKey=Deno.env.get("SUPABASE_ANON_KEY")??Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   if(!authorization||!anonKey)return Response.json({error:"Unauthorized"},{status:401});
@@ -120,7 +122,7 @@ Deno.serve(async req=>{
      }
      continue;
     }
-    const {error:insertError}=await db.from("academic_news").insert({title:item.title.slice(0,180),summary:sourceExcerpt,body:"",source_excerpt:sourceExcerpt,image_url:imageUrl,news_type:type,audience,source_name:source.source_name,source_url:item.url,institution_id:source.institution_id??null,tags:[source.source_category,type,"automatically-collected"],verification_status:"pending_review",editorial_status:"pending_review",published:false,published_at:new Date().toISOString()});
+    const {error:insertError}=await db.from("academic_news").insert({title:item.title.slice(0,180),summary:sourceExcerpt,body:"",source_excerpt:sourceExcerpt,image_url:imageUrl,news_type:type,audience,source_name:source.source_name,source_url:item.url,institution_id:source.institution_id??null,tags:[source.source_category,type,"automatically-collected"],verification_status:"pending",editorial_status:"pending_review",published:false,published_at:new Date().toISOString()});
     if(!insertError)added++;else if(!/duplicate key|academic_news_source_url_unique/i.test(insertError.message))console.error("Insert failed",item.url,insertError.message);
    }
   }catch(e){err=e instanceof Error?e.message:String(e);status=/Access blocked by source|HTTP 403|HTTP 429|HTTP 530/i.test(err)?"blocked":"error";}

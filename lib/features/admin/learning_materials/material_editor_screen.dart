@@ -22,6 +22,7 @@ import '../../../shared/widgets/searchable_course_picker.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_text_styles.dart';
+import '../../jamb/jamb_novel_reader_screen.dart';
 
 /// Create/edit screen for one [LearningMaterialModel] — Stage 3.5 Part 5.
 ///
@@ -456,6 +457,20 @@ class _MaterialEditorScreenState extends State<MaterialEditorScreen> {
               activeTask: _activeFileTask,
               onPick: _pickAndUploadFile,
             ),
+          if (_isJambNovel && _saved?.richTextContent?.contains('lenora_jamb_novel_v1') == true) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.menu_book_rounded, color: AppColors.accentGreen),
+                title: const Text('Extracted novel chapters'),
+                subtitle: const Text('Preview the automatically organised chapters and reading layout.'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => JambNovelReaderScreen(material: _saved!),
+                )),
+              ),
+            ),
+          ],
           const SizedBox(height: 20),
           Text('Thumbnail & Banner', style: AppTextStyles.titleMedium(AppColors.textPrimary)),
           if (_type == LearningMaterialType.video)
